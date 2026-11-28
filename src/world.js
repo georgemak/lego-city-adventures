@@ -15,6 +15,12 @@ export const WATER_Y = -2;
 export const SHORE = 6;
 export const inPark = (i, j) => i >= PARK.i0 && i <= PARK.i1 && j >= PARK.j0 && j <= PARK.j1;
 
+// Blocks kept empty (bare pavement) for a landmark that an adventure builds itself: the car wash, the depot …
+// Call reserveBlock(i, j) when your module loads, before the World is built (main builds it after every import).
+const RESERVED = new Set();
+export function reserveBlock(i, j) { RESERVED.add(i + ',' + j); }
+export const isReserved = (i, j) => RESERVED.has(i + ',' + j);
+
 export class GeoBuf {
   constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; this.count = 0; }
   quad(a, b, c, d, nx, ny, nz, u0, v0, u1, v1, col, sb = 1) {
@@ -253,6 +259,14 @@ export class World {
   }
 
   _block(i, j) {
+    if (!this._dry && isReserved(i, j)) {
+      // build it as usual into throw-away buffers: the same random numbers are drawn, so the rest of the city stays as it was
+      const keep = { chunks: this.chunks, colliders: this.colliders, hash: this.hash, rooftops: this.rooftops, billboards: this.billboards, props: this.props };
+      Object.assign(this, { chunks: new Map(), colliders: [], hash: new Map(), rooftops: [], billboards: [], props: { tanks: [], acs: [], antennas: [] }, _dry: true });
+      this._block(i, j);
+      Object.assign(this, keep, { _dry: false });
+      return;
+    }
     const rnd = this.rnd, X0 = bx(i) + 3.5, Z0 = bz(j) + 3.5;
     if (i === 4 && j === 12) {
       const cx = bx(i) + 32, cz = bz(j) + 32;

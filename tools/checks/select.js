@@ -44,16 +44,30 @@ module.exports = async (page, assert, shot) => {
   });
   assert(r.a === 'select' && r.still && r.b === 'pause', 'pause → adventures opens the screen with the world frozen, Esc returns to pause');
 
-  // a coming-soon mission points the way and cheers when you get there
+  // Driving Lessons is built: picking it starts the lesson (and leaving it again is clean)
   r = await ev(() => {
     const g = window.__game; g.openSelect('pause'); g.step(1);
     document.querySelector('#select .tile[data-id="m1"]').click(); g.step(2);
+    const a = g.missions.active, started = { mode: g.mode, id: a && a.meta.id, stage: a && a.stage };
+    g.missions.stop(); g.goHome(); g.step(2);
+    return started;
+  });
+  assert(r.mode === 'play' && r.id === 'm1' && r.stage === 'meet', 'picking Driving Lessons starts the lesson ' + JSON.stringify(r));
+
+  // a coming-soon adventure (any side quest that is not built yet) points the way and cheers when you get there
+  r = await ev(() => {
+    const g = window.__game, soon = g.missions.list.find((a) => !a.cls && g.missions.isUnlocked(a));
+    if (!soon) return { none: true };
+    g.openSelect('pause'); g.step(1);
+    document.querySelector(`#select .tile[data-id="${soon.id}"]`).click(); g.step(2);
     const wp = g.ui.waypoint, at = wp && { x: wp.pos.x, z: wp.pos.z, label: wp.label };
     g.player.teleport({ x: at.x + 3, y: 0.2, z: at.z }); g.player.pos.set(at.x + 3, 0.2, at.z); g.step(5);
-    return { mode: g.mode, at, banner: document.querySelector('#banner .sub').textContent, after: !!g.ui.waypoint, preview: !!g.missions.preview };
+    return { title: soon.title, mode: g.mode, at, banner: document.querySelector('#banner .sub').textContent, after: !!g.ui.waypoint, preview: !!g.missions.preview };
   });
-  assert(r.mode === 'play' && r.at && r.at.label.includes('Driving Lessons') && Math.abs(r.at.x + 84) < 0.01 && Math.abs(r.at.z - 32) < 0.01, 'picking Driving Lessons points to the driving school gate ' + JSON.stringify(r.at));
-  assert(!r.after && !r.preview && r.banner.includes('starts here soon'), 'arriving there clears the pointer and says it starts here soon');
+  if (!r.none) {
+    assert(r.mode === 'play' && r.at && r.at.label.includes(r.title), 'picking ' + r.title + ' points to where it starts ' + JSON.stringify(r.at));
+    assert(!r.after && !r.preview && r.banner.includes('starts here soon'), 'arriving there clears the pointer and says it starts here soon');
+  }
 
   // finishing Driving Lessons unlocks the jobs, but not the escape or the jailbreak yet
   r = await ev(() => {
@@ -77,9 +91,11 @@ module.exports = async (page, assert, shot) => {
     k.add('ArrowDown'); g.step(1); k.clear(); g.step(1);
     const id = document.activeElement.dataset.id;
     g.input.pressed.add('Space'); g.step(2);
-    return { first, id, mode: g.mode, preview: g.missions.preview && g.missions.preview.meta.id };
+    // a built adventure starts, one still coming soon shows its pointer: either way it is the card in focus
+    const picked = (g.missions.active && g.missions.active.meta.id) || (g.missions.preview && g.missions.preview.meta.id);
+    return { first, id, mode: g.mode, picked };
   });
   assert(r.first === 'freeBtn' && /^m\d$/.test(r.id || ''), `arrow down moves from Free Play (${r.first}) to a mission card (${r.id})`);
-  assert(r.mode === 'play' && r.preview === r.id, 'Space picks the card in focus');
+  assert(r.mode === 'play' && r.picked === r.id, 'Space picks the card in focus');
   await ev(() => { const g = window.__game; g.missions.stop(); g.save.progress = {}; g.save.coins = 20; });
 };

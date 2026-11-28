@@ -12,7 +12,7 @@ export class Input {
     this.moveX = 0; this.moveY = 0; this.lookX = 0; this.lookY = 0;
     this.jump = false; this.jumpPressed = false;
     this.action = false; this.actionPressed = false; // click / F / Enter: free for scenarios to use
-    this.sprint = false;
+    this.sprint = false; this.handbrake = false;
     this.hornPressed = false; this.pausePressed = false; this.mutePressed = false;
     this.vehiclePressed = false; // the special key: hop in or out of the car
     this._padPrev = [];
@@ -70,6 +70,7 @@ export class Input {
     let pausePressed = p.has('Escape') || p.has('KeyP');
     const mutePressed = p.has('KeyM');
     let vehiclePressed = p.has('KeyC');
+    let handbrake = k.has('KeyX'); // slide the car round corners
     this.homePressed = p.has('KeyH');
 
     // Gamepad (standard mapping)
@@ -89,6 +90,7 @@ export class Input {
       if (bp(3)) hornPressed = true;
       if (bp(9)) pausePressed = true;
       if (bp(8) || bp(12)) vehiclePressed = true;
+      if (b(13)) handbrake = true;
       this._padPrev = pad.buttons.map((x) => x.pressed);
       if (b(0) || b(2)) this.usedPad = true;
     }
@@ -99,7 +101,7 @@ export class Input {
     this.action = action; this.actionPressed = actionPressed;
     this.sprint = sprint;
     this.hornPressed = hornPressed; this.pausePressed = pausePressed; this.mutePressed = mutePressed;
-    this.vehiclePressed = vehiclePressed;
+    this.vehiclePressed = vehiclePressed; this.handbrake = handbrake;
   }
 
   endFrame() {

@@ -1,5 +1,26 @@
 # Mission 1 — Driving Lessons
 
+> **Status: built and playable.** What shipped, where it differs from the plan below:
+>
+> - **Code:** `src/missions/m1-driving/` — `index.js` (stages), `course.js` (yard props, stop line, turn-arrow sign,
+>   30-zone signs, learner livery), `rules.js` (red lights, pavement, crashes, 30 zone; the seed of WP-E's
+>   `TrafficRules`), `hud.js` (objective, Ivy's bubble, light widget, speedo, warnings, fail and licence cards;
+>   seed of WP-A's HUD), `ivy.js` (hand-built instructor). Landmark: `src/city/landmarks/driving-school.js`
+>   (`reserveBlock(3, 10)`, office, fenced yard, gate at x −70…−58 on the south fence, its own traffic light, all
+>   coordinates in `SCHOOL`). Check: `tools/checks/m1.js` + `tools/checks/lib/autopilot.js` (a robot driver).
+> - **Physics** for all driving landed in `src/car.js`: momentum with tyre grip, handbrake slide on **X**, steering
+>   inertia, nose-dip / lean / bounce on springs, kerb bumps, wall bounce, and `car.events` (`bonk`, `hit`, `kerb`,
+>   `land`, `skid`, `hop`). Speeds are unchanged. Also `car.allowTurbo`, `allowHop`, `frozen`, `seatX`, `place()`,
+>   and paint vs mud (`setColors` / `setDirt`).
+> - **Learner car** = the hero's own car in a white-and-red learner livery with L plates and a LEARNER roof sign
+>   (no separate model yet). Turbo and hop are off during the lesson. Ivy rides in the passenger seat.
+> - **Yard:** car starts at (−64, −23) facing south down the east lane; green box at z −11, blue box at z −21,
+>   **3 cone gates** (pairs of cones, 5 m gaps, swinging ±3 m) at z −2, 6, 14, yard light stop line at z 22.5.
+> - **Held lights:** lights 2 and 4 turn yellow when the car is `max(25, speed × 2.2 + 8)` m away and stay red until
+>   the learner has stopped; after 3 s waiting they turn green.
+> - **H** stops the lesson; **F** on the fail card retries from 60 m before the light the car was heading for.
+> - Winning keeps the hero in the car where it parked; quitting sends the car back to its parking spot.
+
 | | |
 | --- | --- |
 | id / folder | `m1` · `src/missions/m1-driving/` · check `tools/checks/m1.js` |
