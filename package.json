@@ -1,0 +1,29 @@
+{
+  "name": "brick-city-adventures",
+  "version": "1.0.0",
+  "description": "Open-world toy-city adventure game",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=game.js",
+    "dev": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=game.js --sourcemap",
+    "play": "node tools/serve.mjs . 5173"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/georgemak/lego-city-adventures.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/georgemak/lego-city-adventures/issues"
+  },
+  "homepage": "https://github.com/georgemak/lego-city-adventures#readme",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

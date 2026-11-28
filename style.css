@@ -1,0 +1,54 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb6f0; font-family: "Comic Sans MS", "Trebuchet MS", "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+#ui { position: fixed; inset: 0; pointer-events: none; color: #fff; }
+.hidden { display: none !important; }
+b { font-weight: 900; }
+
+/* ---------- HUD ---------- */
+#hud { position: absolute; inset: 0; overflow: hidden; }
+#minimap { position: absolute; right: 14px; top: 14px; border-radius: 12px; background: rgba(47, 143, 214, 0.75); border: 3px solid rgba(255, 255, 255, 0.85); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); }
+#keys { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: rgba(29, 21, 48, 0.55); font-size: 14px; white-space: nowrap; opacity: 0.85; }
+#keys b { color: #ffe14d; }
+#prompt { position: absolute; left: 50%; bottom: 150px; transform: translate(-50%, 20px); padding: 10px 22px; border-radius: 18px; background: #ffe14d; color: #1d1530; border: 4px solid #1d1530; box-shadow: 0 5px 0 #1d1530; font-size: 24px; font-weight: 900; white-space: nowrap; opacity: 0; transition: opacity 0.2s, transform 0.2s; }
+#prompt.on { opacity: 1; transform: translate(-50%, 0); }
+#prompt b { color: #e8352c; }
+#hint { position: absolute; left: 50%; bottom: 60px; transform: translate(-50%, 30px); max-width: 80vw; padding: 14px 26px; border-radius: 22px; background: #fff; color: #1d1530; border: 4px solid #1d1530; box-shadow: 0 6px 0 #1d1530; font-size: 26px; text-align: center; opacity: 0; transition: opacity 0.3s, transform 0.3s; }
+#hint.on { opacity: 1; transform: translate(-50%, 0); }
+#hint b { color: #e8352c; }
+#banner { position: absolute; left: 50%; top: 20%; transform: translate(-50%, -50%) scale(0.2); text-align: center; opacity: 0; transition: opacity 0.4s; --c: #ffe14d; }
+#banner.on { opacity: 1; animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) forwards; }
+@keyframes pop { 0% { transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); } 100% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); } }
+#banner .big { font: italic 900 9vmin Impact, "Arial Black", sans-serif; color: var(--c); -webkit-text-stroke: 0.6vmin #1d1530; paint-order: stroke fill; text-shadow: 0 0.9vmin 0 #1d1530; letter-spacing: 0.02em; white-space: nowrap; }
+#banner .sub { margin-top: 1vmin; font-size: 3.4vmin; font-weight: 900; color: #fff; -webkit-text-stroke: 0.35vmin #1d1530; paint-order: stroke fill; }
+#pointer { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; will-change: transform; --c: #ff5fd6; }
+#pointer .arrow { font-size: 40px; line-height: 1; color: var(--c); -webkit-text-stroke: 3px #1d1530; paint-order: stroke fill; animation: nudge 0.7s ease-in-out infinite alternate; }
+@keyframes nudge { from { opacity: 0.75; } to { opacity: 1; } }
+#pointer .tag { padding: 2px 10px; border-radius: 999px; background: rgba(29, 21, 48, 0.85); border: 2px solid var(--c); font-size: 16px; font-weight: 900; white-space: nowrap; }
+
+/* ---------- menus ---------- */
+.screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; background: radial-gradient(ellipse at center, rgba(29, 21, 48, 0.15), rgba(29, 21, 48, 0.6)); }
+#pause.screen { background: rgba(29, 21, 48, 0.72); }
+.card { width: min(560px, 92vw); max-height: 94vh; overflow: auto; padding: 22px 30px 24px; border-radius: 28px; background: rgba(255, 255, 255, 0.95); color: #1d1530; border: 5px solid #1d1530; box-shadow: 0 10px 0 #1d1530; text-align: center; }
+.card h1 { margin: 0; font: italic 900 76px/0.95 Impact, "Arial Black", sans-serif; color: #ff5a1f; -webkit-text-stroke: 4px #1d1530; paint-order: stroke fill; text-shadow: 0 6px 0 #1d1530; letter-spacing: 0.02em; transform: rotate(-3deg); }
+.card h1.small { font-size: 56px; color: #2c9be8; margin-bottom: 14px; }
+.card h2 { margin: 6px 0 0; font: italic 900 34px Impact, "Arial Black", sans-serif; color: #12b5b0; -webkit-text-stroke: 2px #1d1530; paint-order: stroke fill; transform: rotate(-3deg); }
+.card .tag { margin: 12px 0 14px; font-size: 18px; font-weight: 900; }
+.card label { display: block; font-size: 18px; font-weight: 900; margin-bottom: 10px; }
+.card input { margin-left: 8px; width: 210px; padding: 8px 12px; font: 900 20px "Comic Sans MS", sans-serif; text-align: center; color: #1d1530; border: 3px solid #1d1530; border-radius: 14px; outline: none; background: #fff8dc; user-select: text; -webkit-user-select: text; }
+.row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0; font-size: 18px; font-weight: 900; }
+.row > span { width: 56px; text-align: right; margin-right: 10px; }
+.swatches { display: flex; gap: 6px; }
+.swatches button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #1d1530; cursor: pointer; padding: 0; transition: transform 0.1s; }
+.swatches button.on { transform: scale(1.25); box-shadow: 0 0 0 3px #ffe14d, 0 0 0 6px #1d1530; }
+#playBtn, #resumeBtn { margin: 16px 0 12px; padding: 12px 54px; font: italic 900 40px Impact, "Arial Black", sans-serif; letter-spacing: 0.04em; color: #fff; background: #35b85a; border: 4px solid #1d1530; border-radius: 22px; box-shadow: 0 7px 0 #1d1530; cursor: pointer; -webkit-text-stroke: 2px #1d1530; paint-order: stroke fill; animation: wiggle 1.2s ease-in-out infinite; }
+#playBtn:hover, #resumeBtn:hover { background: #45d06c; }
+#playBtn:active, #resumeBtn:active { transform: translateY(5px); box-shadow: 0 2px 0 #1d1530; animation: none; }
+@keyframes wiggle { 0%, 100% { transform: rotate(-2deg) scale(1); } 50% { transform: rotate(2deg) scale(1.05); } }
+.how { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 14px; text-align: left; padding: 10px 14px; border-radius: 14px; background: #eef4ff; border: 2px dashed #9fb4d8; }
+.how b { color: #e8352c; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 12px; }
+.opts button, .ghost { padding: 9px 8px; font: 900 16px "Comic Sans MS", sans-serif; color: #1d1530; background: #fff8dc; border: 3px solid #1d1530; border-radius: 14px; cursor: pointer; }
+.opts button:hover { background: #ffe9a0; }
+.ghost { margin-top: 12px; background: transparent; border: 2px solid #b9b4c4; color: #7a7490; font-size: 13px; }
+
+@media (min-width: 1150px) { #menu.screen { justify-content: flex-start; padding-left: 5vw; background: linear-gradient(90deg, rgba(29, 21, 48, 0.55), rgba(29, 21, 48, 0) 70%); } }
