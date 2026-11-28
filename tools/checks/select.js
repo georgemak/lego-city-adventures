@@ -1,0 +1,85 @@
+// The adventure select screen: PLAY! leads to it, Free Play starts the city, locked missions stay shut, a coming-soon
+// mission points the way there, finishing Driving Lessons unlocks the next ones, keys move between the cards,
+// and the screen also opens from the pause menu.
+module.exports = async (page, assert, shot) => {
+  const ev = (f, a) => page.evaluate(f, a);
+  // run.cjs starts in play mode: go back to the start menu and press PLAY!
+  let r = await ev(() => {
+    const g = window.__game; g.setMode('menu'); g.step(1);
+    document.getElementById('playBtn').click(); g.step(2);
+    const tiles = [...document.querySelectorAll('#select .tile')];
+    return {
+      mode: g.mode, shown: !document.getElementById('select').classList.contains('hidden'), hud: document.getElementById('hud').classList.contains('hidden'),
+      missions: document.querySelectorAll('#selMissions .tile').length, side: document.querySelectorAll('#selSide .tile').length,
+      locked: tiles.filter((t) => t.classList.contains('locked')).map((t) => t.dataset.id), focus: document.activeElement && document.activeElement.id,
+      coins: document.getElementById('selCoins').textContent,
+    };
+  });
+  assert(r.mode === 'select' && r.shown && r.hud, 'PLAY! opens the adventure select screen, HUD hidden');
+  assert(r.missions === 8 && r.side === 6, `8 missions and 6 side quests listed (${r.missions}, ${r.side})`);
+  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
+  assert(r.coins.includes('20'), 'a new game starts with 20 coins: ' + r.coins);
+  await shot('select.png');
+
+  // a locked mission does nothing but explain why
+  r = await ev(() => {
+    const g = window.__game; document.querySelector('#select .tile[data-id="m2"]').click(); g.step(1);
+    return { mode: g.mode, info: document.getElementById('selInfo').textContent };
+  });
+  assert(r.mode === 'select' && r.info.includes('Finish Driving Lessons first'), 'a locked mission stays shut and says why');
+
+  // Free Play: straight into the city, no adventure running
+  r = await ev(() => {
+    const g = window.__game; document.getElementById('freeBtn').click(); g.step(2);
+    return { mode: g.mode, active: !!g.missions.active, preview: !!g.missions.preview, wp: !!g.ui.waypoint };
+  });
+  assert(r.mode === 'play' && !r.active && !r.preview && !r.wp, 'Free Play starts the city with no adventure and no pointer');
+
+  // from pause: the adventure button opens the screen, Esc goes back to pause, the world stays still
+  r = await ev(() => {
+    const g = window.__game; g.setMode('pause'); document.getElementById('advBtn').click(); g.step(1);
+    const a = g.mode, t0 = g.props.phase; g.step(30); const still = g.props.phase === t0;
+    g.input.pressed.add('Escape'); g.step(1);
+    return { a, still, b: g.mode };
+  });
+  assert(r.a === 'select' && r.still && r.b === 'pause', 'pause → adventures opens the screen with the world frozen, Esc returns to pause');
+
+  // a coming-soon mission points the way and cheers when you get there
+  r = await ev(() => {
+    const g = window.__game; g.openSelect('pause'); g.step(1);
+    document.querySelector('#select .tile[data-id="m1"]').click(); g.step(2);
+    const wp = g.ui.waypoint, at = wp && { x: wp.pos.x, z: wp.pos.z, label: wp.label };
+    g.player.teleport({ x: at.x + 3, y: 0.2, z: at.z }); g.player.pos.set(at.x + 3, 0.2, at.z); g.step(5);
+    return { mode: g.mode, at, banner: document.querySelector('#banner .sub').textContent, after: !!g.ui.waypoint, preview: !!g.missions.preview };
+  });
+  assert(r.mode === 'play' && r.at && r.at.label.includes('Driving Lessons') && Math.abs(r.at.x + 84) < 0.01 && Math.abs(r.at.z - 32) < 0.01, 'picking Driving Lessons points to the driving school gate ' + JSON.stringify(r.at));
+  assert(!r.after && !r.preview && r.banner.includes('starts here soon'), 'arriving there clears the pointer and says it starts here soon');
+
+  // finishing Driving Lessons unlocks the jobs, but not the escape or the jailbreak yet
+  r = await ev(() => {
+    const g = window.__game; g.goHome(); g.step(2); // away from the driving school, so the next pick is not "arrived" at once
+    g.missions.complete('m1', { stars: 2, coins: 15 }); g.openSelect('pause'); g.step(1);
+    const tiles = [...document.querySelectorAll('#select .tile')];
+    return {
+      locked: tiles.filter((t) => t.classList.contains('locked')).map((t) => t.dataset.id), stars: document.querySelector('#select .tile[data-id="m1"] .stars').textContent,
+      coins: g.save.coins, saved: JSON.parse(localStorage.getItem('brickcity.test') || '{}').progress,
+    };
+  });
+  assert(r.locked.join() === 'm5,m6', 'after Driving Lessons only The Great Escape and Jailbreak Patrol stay locked: ' + r.locked.join());
+  assert(r.stars === '⭐⭐☆' && r.coins === 35, `stars and coins are kept (${r.stars}, ${r.coins} coins)`);
+  assert(r.saved && r.saved.m1 && r.saved.m1.done, 'progress is saved');
+  await shot('select_unlocked.png');
+
+  // keys: down moves from Free Play to a mission card, Space picks it
+  r = await ev(() => {
+    const g = window.__game, k = g.input.keys;
+    const first = document.activeElement.id;
+    k.add('ArrowDown'); g.step(1); k.clear(); g.step(1);
+    const id = document.activeElement.dataset.id;
+    g.input.pressed.add('Space'); g.step(2);
+    return { first, id, mode: g.mode, preview: g.missions.preview && g.missions.preview.meta.id };
+  });
+  assert(r.first === 'freeBtn' && /^m\d$/.test(r.id || ''), `arrow down moves from Free Play (${r.first}) to a mission card (${r.id})`);
+  assert(r.mode === 'play' && r.preview === r.id, 'Space picks the card in focus');
+  await ev(() => { const g = window.__game; g.missions.stop(); g.save.progress = {}; g.save.coins = 20; });
+};

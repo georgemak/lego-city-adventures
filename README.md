@@ -41,6 +41,12 @@ Pressing **H** takes you back to the start and puts the car back in its parking 
 - Graphics quality adapts automatically to the machine (*Pause → Graphics* to force Low / Medium / High).
 - Your name and outfit colours are saved. *Pause → Start a new game* resets them.
 
+## Adventures (planned)
+
+The missions and side quests are specified in [`adventures/`](adventures/README.md): eight missions (driving lessons,
+taxi, ambulance, prisoner transport, the biker escape, the jailbreak, deliveries, fire rescue) and six side quests,
+with a shared foundation split into work packages that can be built in parallel.
+
 ## Changing the game
 
 Source is in `src/`. After editing, rebuild the bundle:

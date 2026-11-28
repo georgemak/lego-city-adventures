@@ -1,0 +1,57 @@
+// Every adventure in the game: eight missions and six side quests. The adventure select screen reads this list.
+// The full scenario for each one is in adventures/missions/*.md and adventures/side-quests/*.md.
+//
+// Each adventure's code lives in its own folder (./m1-driving/index.js …). That file exports its Mission class
+// (see ./core.js), or null while it is not built yet: then the card shows "coming soon" and picking it points the
+// player to where it will start. Building an adventure only means replacing its own folder; this list stays as it is.
+// `hero` is the hero's title on the card; {name} becomes the player's name.
+import M1 from './m1-driving/index.js';
+import M2 from './m2-taxi/index.js';
+import M3 from './m3-ambulance/index.js';
+import M4 from './m4-transport/index.js';
+import M5 from './m5-escape/index.js';
+import M6 from './m6-jailbreak/index.js';
+import M7 from './m7-delivery/index.js';
+import M8 from './m8-fire/index.js';
+import CarWash from './sq-carwash/index.js';
+import HotDog from './sq-hotdog/index.js';
+import IceCream from './sq-icecream/index.js';
+import Balloons from './sq-balloons/index.js';
+import SkyTour from './sq-heli/index.js';
+import GarbageDay from './sq-garbage/index.js';
+
+export const ADVENTURES = [
+  // ---------- missions ----------
+  { id: 'm1', kind: 'mission', n: 1, title: 'Driving Lessons', icon: '🚗', color: '#35b85a', hero: 'Learner {name}', start: 'drivingSchool', requires: [],
+    blurb: 'Learn to go, stop and steer. Red means STOP!', cls: M1 },
+  { id: 'm2', kind: 'mission', n: 2, title: 'Taxi Dash', icon: '🚕', color: '#ffc91f', hero: 'Cabbie {name}', start: 'taxiRank', requires: ['m1'],
+    blurb: 'Pick up three passengers and beat the clock.', cls: M2 },
+  { id: 'm3', kind: 'mission', n: 3, title: 'Ambulance Rescue', icon: '🚑', color: '#1fb8a6', hero: 'Medic {name}', start: 'hospital', requires: ['m1'],
+    blurb: 'Answer five calls and rush patients to the hospital.', cls: M3 },
+  { id: 'm4', kind: 'mission', n: 4, title: 'Prisoner Transport', icon: '🚓', color: '#2c5fd6', hero: 'Officer {name}', start: 'policeStation', requires: ['m1'],
+    blurb: 'Drive Rusty Rivers safely to Brick Rock Prison.', cls: M4 },
+  { id: 'm5', kind: 'mission', n: 5, title: 'The Great Escape', icon: '🏍️', color: '#b0243a', hero: 'Raven', start: 'diner', requires: ['m4'],
+    blurb: 'Free Rusty from the police van and sneak past the patrols.', cls: M5 },
+  { id: 'm6', kind: 'mission', n: 6, title: 'Jailbreak Patrol', icon: '🚨', color: '#e8352c', hero: 'Officer {name}', start: 'policeStation', requires: ['m5'],
+    blurb: 'The villains broke out! Catch them before the bridges.', cls: M6 },
+  { id: 'm7', kind: 'mission', n: 7, title: 'Special Delivery', icon: '📦', color: '#ff8a1f', hero: 'Courier {name}', start: 'warehouse', requires: ['m1'],
+    blurb: 'Lift the gate and wheel boxes to shops all over town.', cls: M7 },
+  { id: 'm8', kind: 'mission', n: 8, title: 'Fire Rescue', icon: '🚒', color: '#d62b1f', hero: 'Firefighter {name}', start: 'fireStation', requires: ['m1'],
+    blurb: 'Race to the fires and spray them out with your ladder hose.', cls: M8 },
+
+  // ---------- side quests: open from the start ----------
+  { id: 'sq-carwash', kind: 'side', title: 'Bubbles Car Wash', icon: '🫧', color: '#2c9be8', hero: '{name}', start: 'carWash', requires: [],
+    blurb: 'Drive slowly through soap, brushes and dryers until your car sparkles.', cls: CarWash },
+  { id: 'sq-hotdog', kind: 'side', title: "Frank's Hot Dog", icon: '🌭', color: '#e8452c', hero: '{name}', start: 'hotDog', requires: [],
+    blurb: 'Pick your toppings, eat up and run super fast!', cls: HotDog },
+  { id: 'sq-icecream', kind: 'side', title: 'Scoops Ice Cream', icon: '🍦', color: '#ff7eb6', hero: '{name}', start: 'iceCream', requires: [],
+    blurb: 'Build a three-scoop cone and eat it before it melts!', cls: IceCream },
+  { id: 'sq-balloons', kind: 'side', title: 'Balloons for Pip', icon: '🎈', color: '#8a4be8', hero: '{name}', start: 'balloons', requires: [],
+    blurb: "Pick the right colours and carry them to Pip's party without popping.", cls: Balloons },
+  { id: 'sq-heli', kind: 'side', title: 'Sky Tour', icon: '🚁', color: '#2c7be8', hero: 'Pilot {name}', start: 'helipad', requires: [],
+    blurb: 'Fly the police helicopter through the sky hoops and land on the H.', cls: SkyTour },
+  { id: 'sq-garbage', kind: 'side', title: 'Garbage Day', icon: '🗑️', color: '#3f9a3c', hero: '{name}', start: 'depot', requires: [],
+    blurb: 'Gus is sick and the city smells! Collect the stinky trash.', cls: GarbageDay },
+];
+
+export const byId = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));

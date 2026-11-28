@@ -14,10 +14,11 @@ import { ChaseCam } from './camera.js';
 import { Props } from './props.js';
 import { PlayerCar } from './car.js';
 import { UI } from './ui.js';
+import { MissionManager } from './missions/core.js';
 
 // ---------- save ----------
 const SAVE_KEY = location.search.includes('test') ? 'brickcity.test' : 'brickcity.v1';
-const DEFAULTS = { name: '', shirt: '#e8352c', pants: '#2c7be8', music: true, voice: true, quality: 'Auto', time: 'Day & Night', tut: 0 };
+const DEFAULTS = { name: '', shirt: '#e8352c', pants: '#2c7be8', music: true, voice: true, quality: 'Auto', time: 'Day & Night', tut: 0, progress: {}, coins: 20 };
 let save = { ...DEFAULTS };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* fresh start */ }
 let dirty = false;
@@ -48,6 +49,9 @@ const cam = new ChaseCam(camera, world);
 const car = new PlayerCar(scene, world, props, fx, audio, save.shirt, save.pants);
 player.car = car;
 const ui = new UI(save);
+// everything adventures need, in one place (adventures/foundation.md §4.1 lists what gets added later)
+const game = { scene, camera, renderer, world, props, sky, fx, input, audio, player, cam, car, ui, get save() { return save; }, persist: () => persist() };
+const missions = (game.missions = new MissionManager(game));
 
 // ---------- quality ----------
 const QUALITY = {
@@ -93,6 +97,7 @@ applyQuality(save.quality === 'Auto' ? 'Medium' : save.quality);
 
 // ---------- game state ----------
 let mode = 'menu', time = 0, moved = 0, sprinted = 0, tutT = 0;
+let selectFrom = 'menu'; // the adventure select screen was opened from the start menu or from pause
 const playerName = () => save.name || 'friend';
 const NOINPUT = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, mouseDX: 0, mouseDY: 0, jump: false, jumpPressed: false, sprint: false, hornPressed: false, vehiclePressed: false };
 const WATER_NIGHT = new THREE.Color(0x0d245c);
@@ -120,14 +125,26 @@ function lockPointer() { try { const p = canvas.requestPointerLock(); if (p && p
 function setMode(m) {
   mode = m; ui.show(m); input.active = m === 'play';
   if (m === 'pause') { input.releasePointer(); audio.suspend(); optionLabels(); persist(); }
+  if (m === 'select') { input.releasePointer(); audio.init(); audio.resume(); ui.showSelect(missions.list.map((a) => missions.card(a)), save.coins); }
   if (m === 'play') { audio.init(); audio.resume(); clock.getDelta(); }
 }
 ui.onColors = () => { player.setColors(save.shirt, save.pants); car.setColors(save.shirt, save.pants); dirty = true; };
-ui.onPlay = () => {
-  persist(); setMode('play'); lockPointer();
+// PLAY! on the start menu leads to the adventure select screen
+ui.onPlay = () => { persist(); openSelect('menu'); };
+function openSelect(from) { selectFrom = from; setMode('select'); }
+function welcome() {
   ui.showBanner('BRICK CITY', `Welcome, ${playerName()}!`, 3.5);
   if (save.tut >= HINTS.length) audio.speak(`Welcome to Brick City, ${playerName()}!`, 1.2, 1);
+}
+ui.onAdventures = () => openSelect('pause');
+ui.onSelectBack = () => setMode(selectFrom === 'pause' ? 'pause' : 'menu');
+ui.onFreePlay = () => {
+  missions.stop(); const fresh = selectFrom === 'menu';
+  setMode('play'); lockPointer();
+  if (fresh) welcome(); else ui.showBanner('FREE PLAY', 'Go anywhere you like!', 2.5, '#8fe39f');
 };
+ui.onPick = (id) => { if (missions.start(id) === 'locked') return; setMode('play'); lockPointer(); };
+ui.onLocked = (c) => audio.speak(c.reason, 1.1, 1);
 ui.onResume = () => { setMode('play'); lockPointer(); };
 ui.onReset = () => { save = { ...DEFAULTS, music: save.music, voice: save.voice, quality: save.quality, time: save.time }; persist(); location.reload(); };
 ui.onOption = (id) => {
@@ -173,6 +190,7 @@ function update(dt) {
   audio.engine(player.state === 'drive', car.speed, car.turbo);
   props.update(dt, time, sky.night);
   audio.wind(player.speed);
+  missions.update(dt);
   tutorial(dt);
   ui.update(dt, time, camera, player, car);
   if (input.mutePressed) audio.setMuted(!audio.muted);
@@ -184,14 +202,17 @@ function update(dt) {
 function tick(raw) {
   const dt = Math.min(raw, 1 / 24);
   input.update();
+  const frozen = mode === 'pause' || (mode === 'select' && selectFrom === 'pause'); // the world waits behind these screens
   if (mode === 'play') { update(dt); autoQuality(raw); }
-  else if (mode === 'menu') {
+  else if (!frozen) { // start menu, and the select screen opened from it: the camera circles the hero
     time += dt; cam.yaw += dt * 0.22; cam.idle = 0; cam.pitch = 0.22;
     player.update(dt, NOINPUT, cam); player.events.length = 0;
     cam.update(dt, NOINPUT, player, 0);
     props.update(dt, time, sky.night);
-  } else if (input.pausePressed) ui.onResume();
-  if (mode !== 'pause') {
+  }
+  if (mode === 'select') { ui.selectInput(dt, input.moveX, input.moveY, input.jumpPressed); if (input.pausePressed) ui.onSelectBack(); }
+  else if (mode === 'pause' && input.pausePressed) ui.onResume();
+  if (!frozen) {
     if (save.time === 'Always Day') sky.tod = 0.2; else if (save.time === 'Always Night') sky.tod = 0.75;
     sky.update(dt, player.pos, camera, time);
     for (const [m, k] of world.nightMats) m.emissiveIntensity = sky.night * k;
@@ -211,4 +232,4 @@ function frame() {
 }
 frame();
 
-window.__game = { scene, camera, renderer, world, player, cam, sky, fx, input, audio, props, car, ui, save, setMode, applyQuality, goHome, get quality() { return qName; }, step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); } };
+window.__game = { scene, camera, renderer, world, player, cam, sky, fx, input, audio, props, car, ui, save, missions, g: game, setMode, openSelect, applyQuality, goHome, get mode() { return mode; }, get quality() { return qName; }, step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); } };

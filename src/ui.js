@@ -41,13 +41,34 @@ export class UI {
         <div class="card">
           <h1 class="small">PAUSED</h1>
           <button id="resumeBtn">KEEP PLAYING</button>
+          <button id="advBtn" class="wide">🗺️ Choose an adventure</button>
           <div class="opts">
             <button id="optMusic"></button><button id="optVoice"></button><button id="optQuality"></button><button id="optTime"></button><button id="optFull">⛶ Full screen</button><button id="optHome">🏠 Back to the start</button>
           </div>
           <button id="resetBtn" class="ghost">Start a new game</button>
         </div>
+      </div>
+      <div id="select" class="screen hidden">
+        <div class="selcard">
+          <div class="selhead">
+            <button id="selBack" class="pill nav">◀ Back</button>
+            <div class="seltitle">Choose your adventure!</div>
+            <div id="selCoins" class="pill coins"></div>
+          </div>
+          <button id="freeBtn" class="free nav" data-id="free">
+            <span class="ico">🏙️</span>
+            <span class="txt"><b>FREE PLAY</b><small>Explore Brick City on foot or by car. No rules, no clock!</small></span>
+            <span class="go">GO!</span>
+          </button>
+          <h3>Missions</h3>
+          <div id="selMissions" class="tiles"></div>
+          <h3>Side quests</h3>
+          <div id="selSide" class="tiles side"></div>
+          <div id="selInfo" class="selinfo"></div>
+        </div>
       </div>`;
-    this.hud = $('#hud'); this.menu = $('#menu'); this.pause = $('#pause');
+    this.hud = $('#hud'); this.menu = $('#menu'); this.pause = $('#pause'); this.select = $('#select');
+    this.selFocus = null; this.selNav = { x: 0, y: 0, t: 0 }; this.selCards = [];
     this.prompt = $('#prompt'); this.keys = $('#keys'); this.promptText = ''; this.driving = false;
     this.hint = $('#hint'); this.banner = $('#banner'); this.pointer = $('#pointer');
     this.map = $('#minimap'); this.mctx = this.map.getContext('2d'); this.mapT = 0; this._mapBase();
@@ -64,12 +85,80 @@ export class UI {
     $('#resumeBtn').onclick = () => this.onResume && this.onResume();
     $('#resetBtn').onclick = () => this.onReset && this.onReset();
     for (const id of ['optMusic', 'optVoice', 'optQuality', 'optTime', 'optFull', 'optHome']) $('#' + id).onclick = () => this.onOption && this.onOption(id);
+    // adventure select
+    $('#advBtn').onclick = () => this.onAdventures && this.onAdventures();
+    $('#selBack').onclick = () => this.onSelectBack && this.onSelectBack();
+    $('#freeBtn').onclick = () => this.onFreePlay && this.onFreePlay();
+    this.select.addEventListener('focusin', (e) => { const b = e.target.closest('.nav'); if (b) this._selInfo(b); });
+    this.select.addEventListener('mouseover', (e) => { const b = e.target.closest('.nav'); if (b) this._selInfo(b); });
   }
 
-  show(which) { // 'menu' | 'play' | 'pause'
+  show(which) { // 'menu' | 'select' | 'play' | 'pause'
     this.menu.classList.toggle('hidden', which !== 'menu');
     this.pause.classList.toggle('hidden', which !== 'pause');
-    this.hud.classList.toggle('hidden', which === 'menu');
+    this.select.classList.toggle('hidden', which !== 'select');
+    this.hud.classList.toggle('hidden', which === 'menu' || which === 'select');
+  }
+
+  // ---------- adventure select ----------
+  // cards: [{ meta, locked, reason, ready, done, stars, hero }] from MissionManager.card()
+  showSelect(cards, coins) {
+    this.selCards = cards;
+    $('#selCoins').textContent = `🪙 ${coins}`;
+    const tile = (c) => {
+      const m = c.meta, b = document.createElement('button');
+      b.className = 'tile nav' + (c.locked ? ' locked' : '') + (c.done ? ' done' : '');
+      b.dataset.id = m.id; b.style.setProperty('--c', m.color);
+      const stars = c.done ? '⭐'.repeat(c.stars) + '☆'.repeat(3 - c.stars) : '';
+      const badge = c.locked ? '🔒' : !c.ready ? '<span class="soon">SOON</span>' : c.done ? '✅' : '';
+      b.innerHTML = `${m.n ? `<span class="num">${m.n}</span>` : ''}<span class="badge">${badge}</span>`
+        + `<span class="ico">${m.icon}</span><span class="t">${m.title}</span><span class="stars">${stars}</span>`;
+      b.onclick = () => { if (c.locked) this._selLocked(b, c); else if (this.onPick) this.onPick(m.id); };
+      return b;
+    };
+    const fill = (el, kind) => { el.innerHTML = ''; for (const c of cards) if (c.meta.kind === kind) el.appendChild(tile(c)); };
+    fill($('#selMissions'), 'mission'); fill($('#selSide'), 'side');
+    const free = $('#freeBtn');
+    this._selInfo(free); free.focus({ preventScroll: true });
+  }
+
+  _selInfo(b) {
+    this.selFocus = b;
+    const info = $('#selInfo'), c = this.selCards.find((x) => x.meta.id === b.dataset.id);
+    if (!c) { info.innerHTML = b.dataset.id === 'free' ? '🏙️ <b>Free Play</b> — drive, run and jump anywhere you like.' : ''; return; }
+    const m = c.meta;
+    const state = c.locked ? `🔒 ${c.reason}` : !c.ready ? '🚧 Coming soon — pick it to see where it starts!' : c.done ? '✅ Done! Play again for more stars.' : '▶ Ready to play!';
+    info.innerHTML = `${m.icon} <b>${m.title}</b> · You are <b>${c.hero}</b><br>${m.blurb}<br><span class="state">${state}</span>`;
+  }
+
+  _selLocked(b, c) {
+    b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    this._selInfo(b);
+    if (this.onLocked) this.onLocked(c);
+  }
+
+  // gamepad / WASD / arrows: move between the select buttons; Space or A presses the one in focus
+  selectInput(dt, mx, my, press) {
+    const n = this.selNav, dx = Math.abs(mx) > 0.5 ? Math.sign(mx) : 0, dy = Math.abs(my) > 0.5 ? -Math.sign(my) : 0;
+    if (dx !== n.x || dy !== n.y) { n.x = dx; n.y = dy; n.t = 0; if (dx || dy) this._selMove(dx, dy); }
+    else if (dx || dy) { n.t += dt; if (n.t > 0.42) { n.t -= 0.14; this._selMove(dx, dy); } }
+    if (press && this.selFocus) this.selFocus.click();
+  }
+
+  _selMove(dx, dy) {
+    const all = [...this.select.querySelectorAll('.nav')];
+    const cur = this.selFocus && all.includes(this.selFocus) ? this.selFocus : all[0];
+    const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bestD = Infinity;
+    for (const b of all) {
+      if (b === cur) continue;
+      const q = b.getBoundingClientRect(), qx = q.left + q.width / 2, qy = q.top + q.height / 2;
+      const along = (qx - cx) * dx + (qy - cy) * dy, side = Math.abs((qx - cx) * dy) + Math.abs((qy - cy) * dx);
+      if (along <= 4) continue;
+      const d = along + side * 2.5;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); this._selInfo(best); }
   }
   setOptions(o) {
     $('#optMusic').textContent = `🎵 Music: ${o.music ? 'ON' : 'OFF'}`; $('#optVoice').textContent = `🗣️ Voices: ${o.voice ? 'ON' : 'OFF'}`;
