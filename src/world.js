@@ -66,11 +66,11 @@ export class GeoBuf {
 }
 
 const TINTS = [
-  ['#c25a40', '#a84c35', '#d68a5e', '#e6c092', '#99604a', '#ecd4ae', '#b8503e', '#d9a066'],
-  ['#f0e8d8', '#dedad0', '#f8eeda', '#d2cabd', '#efe1c6', '#e2e8ee'],
+  ['#d63a26', '#f2c12e', '#3579c8', '#e8cd98', '#b5482f', '#4a9b4a', '#f08a33', '#f4efe4'], // brick colours
+  ['#f4efe4', '#e6d6ae', '#ffffff', '#c9ccd0', '#f2dca0', '#b9d3e8'],
   ['#ffffff', '#c4ecff', '#aaffea', '#ffe6b4', '#d6dcff', '#ffcfde', '#b8f0c8'],
-  ['#ffffff', '#f8ecd8', '#e2ecf6', '#ffdcc4', '#dcf4e4', '#ffe9a8'],
-  ['#efe2c8', '#dfccac', '#cfbd9f', '#f6ecdc', '#c0ccd4', '#e8c8a8'],
+  ['#ffffff', '#ffd75e', '#8cc4ee', '#ffa765', '#9fd79a', '#f2766a'],
+  ['#e8cd98', '#f2c12e', '#c9703f', '#f6ecdc', '#7fa8c9', '#d98a6a'],
 ];
 const rgb = (c) => [c.r, c.g, c.b];
 
@@ -80,6 +80,7 @@ export class World {
     this.rnd = mulberry32(20240607);
     this.colliders = []; this.hash = new Map(); this.HC = 42;
     this.rooftops = []; this.billboards = [];
+    this.lands = []; // land beyond the island's shore that can be driven and walked on (addLand)
     this.props = { tanks: [], acs: [], antennas: [] };
     this.nightMats = []; this.cityMeshes = [];
     this.res = { ground: false, wall: false, ceil: false, nx: 0, nz: 0, box: null };
@@ -104,8 +105,25 @@ export class World {
     return b;
   }
 
+  // more land out in the sea, level with the promenade; it must overlap the shore (or other land) to be reachable
+  addLand(x0, z0, x1, z1) { this.lands.push({ x0, z0, x1, z1 }); }
+  // keeps a point m metres inside the island or any other land; true if it had to be moved
+  keepOnLand(p, m) {
+    const x1 = HW + SHORE - m, z1 = HL + SHORE - m;
+    let nx = clamp(p.x, -x1, x1), nz = clamp(p.z, -z1, z1), best = Math.hypot(p.x - nx, p.z - nz);
+    for (const l of this.lands) {
+      const x = clamp(p.x, l.x0 + m, l.x1 - m), z = clamp(p.z, l.z0 + m, l.z1 - m), d = Math.hypot(p.x - x, p.z - z);
+      if (d < best) { best = d; nx = x; nz = z; }
+    }
+    if (best === 0) return false;
+    p.x = nx; p.z = nz; return true;
+  }
+
   groundHeight(x, z) {
-    if (Math.abs(x) > HW + SHORE || Math.abs(z) > HL + SHORE) return -50;
+    if (Math.abs(x) > HW + SHORE || Math.abs(z) > HL + SHORE) {
+      for (const l of this.lands) if (x >= l.x0 && x <= l.x1 && z >= l.z0 && z <= l.z1) return 0.2;
+      return -50;
+    }
     if (x > PARK.x0 && x < PARK.x1 && z > PARK.z0 && z < PARK.z1) return 0.2;
     if (Math.abs(x) > HW || Math.abs(z) > HL) return 0.2;
     const fx = x + HW - STREET, fz = z + HL - STREET;
@@ -307,7 +325,7 @@ export class World {
     const rnd = this.rnd, col = rgb(tint);
     const fb = this._buf(i, j, 'f' + style), tb = this._buf(i, j, 'trim'), rb = this._buf(i, j, 'roof');
     const uo = ((rnd() * 8) | 0) / 8, vo = ((rnd() * 8) | 0) / 8;
-    const trimCol = col.map((v) => v * 0.72), roofCol = [0.75 + rnd() * 0.25, 0.75 + rnd() * 0.25, 0.75 + rnd() * 0.25];
+    const trimCol = col.map((v) => v * 0.72), roofCol = col.map((v) => v * (0.85 + rnd() * 0.15)); // roofs in the building's own colour, like one big brick
     if (o.start) { rnd(); rnd(); } // a lobby instead of shops, drawing the same two random numbers so the rest of the city stays as it was
     if (o.commercial) this._buf(i, j, 'shop' + ((rnd() * 2) | 0)).walls(x0, z0, x1, z1, 0.2, 4.6, 48, 4.4, ((rnd() * 4) | 0) / 4, 0, [1, 1, 1], 0.85);
     else this._buf(i, j, 'lobby').walls(x0, z0, x1, z1, 0.2, 4.6, 12, 4.4, 0, 0, col.map((v) => v * 0.5 + 0.5), 0.85);
@@ -331,7 +349,7 @@ export class World {
       this.addCollider(tx0, ya === 4.6 ? 0 : ya, tz0, tx1, yb + 0.6, tz1, true);
     }
     const ry = top + 0.62, tw = tx1 - tx0, td = tz1 - tz0, cx = (tx0 + tx1) / 2, cz = (tz0 + tz1) / 2;
-    this.rooftops.push({ x: cx, z: cz, y: ry, w: tw, d: td, i, j });
+    this.rooftops.push({ x: cx, z: cz, y: ry, w: tw, d: td, i, j, col: roofCol });
     if (o.spire) this.props.antennas.push([cx, ry, cz, o.spire, 2.2]);
     if (!o.noProps) {
       if (h < 80 && tw >= 12 && td >= 12 && rnd() < 0.55) {

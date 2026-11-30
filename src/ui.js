@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { HW, HL, NX, NZ, BLOCK, bx, bz, PARK, inPark, SHORE } from './world.js';
 import { POND } from './props.js';
+import { ISLAND } from './city/prison-island.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const KEYS_FOOT = '<b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>C</b> car · <b>Q/E</b> turn · <b>H</b> back to start · <b>P</b> pause';
-const KEYS_CAR = '<b>W/S</b> drive · <b>A/D</b> steer · <b>Shift</b> turbo · <b>Space</b> hop · <b>B</b> horn · <b>C</b> get out · <b>H</b> back to start · <b>P</b> pause';
+const KEYS_CAR = '<b>W/S</b> drive · <b>A/D</b> steer · <b>Shift</b> turbo · <b>Space</b> handbrake · <b>B</b> horn · <b>C</b> get out · <b>H</b> back to start · <b>P</b> pause';
 export const SHIRTS = ['#e8352c', '#ff7a1a', '#ffd21f', '#35b85a', '#2c7be8', '#8a4be8', '#ff5fa2', '#20242e'];
 export const PANTS = ['#2c7be8', '#20242e', '#5a3c28', '#35b85a', '#e8352c', '#ffffff', '#8a4be8', '#7a8494'];
 
@@ -15,7 +16,7 @@ export class UI {
     this.root = $('#ui');
     this.root.innerHTML = `
       <div id="hud" class="hidden">
-        <canvas id="minimap" width="132" height="296"></canvas>
+        <canvas id="minimap" width="156" height="296"></canvas>
         <div id="prompt"></div>
         <div id="hint"></div>
         <div id="banner"><div class="big"></div><div class="sub"></div></div>
@@ -175,9 +176,13 @@ export class UI {
   setWaypoint(w) { this.waypoint = w; }
 
   _mapBase() {
-    const c = document.createElement('canvas'); c.width = 132; c.height = 296; const g = c.getContext('2d');
-    this.ms = 290 / (2 * HL + 2 * SHORE); this.mx = (x) => 66 + x * this.ms; this.mz = (z) => 148 + z * this.ms;
+    const c = document.createElement('canvas'); c.width = 156; c.height = 296; const g = c.getContext('2d');
+    this.ms = 290 / (2 * HL + 2 * SHORE); this.mx = (x) => 90 + x * this.ms; this.mz = (z) => 148 + z * this.ms;
     g.fillStyle = '#b9bcc4'; g.beginPath(); g.roundRect(this.mx(-HW - SHORE), this.mz(-HL - SHORE), (2 * HW + 2 * SHORE) * this.ms, (2 * HL + 2 * SHORE) * this.ms, 5); g.fill();
+    // Prison Island and its causeway
+    g.fillRect(this.mx(ISLAND.x - 24), this.mz(ISLAND.z - 34), 58 * this.ms, 68 * this.ms);
+    g.fillRect(this.mx(ISLAND.x), this.mz(ISLAND.z) - 1.5, (-HW - ISLAND.x) * this.ms, 3);
+    g.fillStyle = '#a9552c'; g.fillRect(this.mx(ISLAND.x - 12), this.mz(ISLAND.z - 23), 18 * this.ms, 46 * this.ms);
     g.fillStyle = '#6f7684';
     for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { if (inPark(i, j)) continue; g.fillRect(this.mx(bx(i)), this.mz(bz(j)), BLOCK * this.ms, BLOCK * this.ms); }
     g.fillStyle = '#5fc24f'; g.fillRect(this.mx(PARK.x0), this.mz(PARK.z0), (PARK.x1 - PARK.x0) * this.ms, (PARK.z1 - PARK.z0) * this.ms);
@@ -187,11 +192,11 @@ export class UI {
     this.mapBase = c;
   }
   _drawMap(player, car) {
-    const g = this.mctx; g.clearRect(0, 0, 132, 296); g.drawImage(this.mapBase, 0, 0);
+    const g = this.mctx; g.clearRect(0, 0, 156, 296); g.drawImage(this.mapBase, 0, 0);
     if (!car.driven) { g.fillStyle = '#1d1530'; g.fillRect(this.mx(car.pos.x) - 3, this.mz(car.pos.z) - 3, 6, 6); g.fillStyle = '#' + car.mA.color.getHexString(); g.fillRect(this.mx(car.pos.x) - 2, this.mz(car.pos.z) - 2, 4, 4); }
     const w = this.waypoint;
     if (w) { g.fillStyle = w.color || '#ff5fd6'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(this.mx(w.pos.x), this.mz(w.pos.z), 5, 0, 7); g.fill(); g.stroke(); }
-    const px = Math.max(4, Math.min(128, this.mx(player.pos.x))), py = Math.max(4, Math.min(292, this.mz(player.pos.z)));
+    const px = Math.max(4, Math.min(152, this.mx(player.pos.x))), py = Math.max(4, Math.min(292, this.mz(player.pos.z)));
     g.save(); g.translate(px, py); g.rotate(-player.yaw + Math.PI);
     g.fillStyle = '#fff'; g.strokeStyle = '#1d1530'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.stroke(); g.fill(); g.restore();
   }

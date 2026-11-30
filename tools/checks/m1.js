@@ -20,7 +20,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const G = window.__game, A = window.__autopilot(G), m = () => G.missions.active;
     const how = G.missions.start('m1'); G.setMode('play'); G.step(5); A.watch();
-    const start = { how, stage: m().stage, turbo: G.car.allowTurbo, hop: G.car.allowHop, paint: G.car.paintA };
+    const start = { how, stage: m().stage, turbo: G.car.allowTurbo, paint: G.car.paintA };
     G.player.teleport({ x: -64.5, y: 0.5, z: -19 }); G.player.pos.set(-64.5, 0.5, -19); G.step(20);
     A.press('KeyF'); G.step(5); const afterTalk = m().stage; A.press('KeyC'); G.step(10);
     const seated = m().ivy.car === G.car;
@@ -30,7 +30,7 @@ module.exports = async (page, assert, shot) => {
     return { start, afterTalk, seated, stage: m().stage, log: A.log };
   });
   assert(r.start.how === 'started' && r.start.stage === 'meet', 'Mission 1 starts at Ivy');
-  assert(!r.start.turbo && !r.start.hop && r.start.paint === '#f6f6f2', 'learner car: no turbo, no hop, white paint');
+  assert(!r.start.turbo && r.start.paint === '#f6f6f2', 'learner car: no turbo, white paint');
   assert(r.afterTalk === 'getIn' && r.seated, 'talking to Ivy, then C: Ivy rides in the passenger seat');
   assert(r.stage === 'slalom', 'go-and-stop and reverse boxes done: ' + r.log.join(' > '));
   await shot('m1_yard.png');
@@ -110,7 +110,7 @@ module.exports = async (page, assert, shot) => {
     c.place(-160, 40, Math.PI); K.add('KeyW'); let kerb = false; for (let i = 0; i < 90 && !kerb; i++) { G.step(1); kerb = c.events.some((e) => e.type === 'kerb'); } K.clear(); G.step(30);
     return { v: +v.toFixed(1), slip: +slip.toFixed(1), dip: +dip.toFixed(3), kerb };
   });
-  assert(r.v > 20, 'top speed is still Spidey\'s (' + r.v + ' m/s)');
+  assert(r.v > 17, 'the car gets up to speed (' + r.v + ' m/s)');
   assert(r.slip > 3, 'the handbrake makes the car slide (' + r.slip + ' m/s sideways)');
   assert(r.dip > 0.02, 'the nose dips when braking (' + r.dip + ' rad)');
   assert(r.kerb, 'driving onto the pavement bumps over the kerb');

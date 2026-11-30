@@ -1,4 +1,4 @@
-// The parked car: solid on foot, get in with the special key, drive, steer, turbo, hop, horn, get out, back to start.
+// The parked car: solid on foot, get in with the special key, drive, steer, turbo, handbrake, horn, get out, top speed, drift, back to start.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   let r = await ev(() => { const g = window.__game; g.goHome(); g.step(20); return { prompt: g.ui.promptText, reach: g.car.inReach(g.player.pos), car: g.car.pos.toArray(), yaw: g.car.yaw }; });
@@ -25,9 +25,9 @@ module.exports = async (page, assert, shot) => {
   // steer right: the car faces west, so it swings round to the north
   r = await ev(() => { const g = window.__game, y0 = g.car.yaw; g.input.keys.add('KeyD'); g.step(30); g.input.keys.delete('KeyD'); g.step(10); return { turned: +(g.car.yaw - y0).toFixed(2) }; });
   assert(r.turned < -0.3, 'steering right turns the car clockwise (' + r.turned + ' rad)');
-  // turbo, hop, horn
-  r = await ev(() => { const g = window.__game; g.input.keys.add('ShiftLeft'); g.step(30); const turbo = g.car.turbo; g.input.keys.delete('ShiftLeft'); g.input.pressed.add('Space'); g.step(1); const air = !g.car.grounded; g.step(90); g.input.pressed.add('KeyB'); g.step(1); return { turbo, air, grounded: g.car.grounded }; });
-  assert(r.turbo, 'Shift gives turbo'); assert(r.air && r.grounded, 'Space hops the car and it lands again');
+  // turbo, handbrake, horn
+  r = await ev(() => { const g = window.__game; g.input.keys.add('ShiftLeft'); g.step(30); const turbo = g.car.turbo; g.input.keys.delete('ShiftLeft'); g.input.keys.add('Space'); g.input.pressed.add('Space'); let air = false; for (let i = 0; i < 20; i++) { g.step(1); air = air || !g.car.grounded; } const hb = g.car.handbrake; g.input.keys.delete('Space'); g.step(60); g.input.pressed.add('KeyB'); g.step(1); return { turbo, air, hb }; });
+  assert(r.turbo, 'Shift gives turbo'); assert(!r.air && r.hb, 'Space is the handbrake, not a hop');
   // brake to a stop, hop out
   r = await ev(() => { const g = window.__game; g.input.keys.delete('KeyW'); g.input.keys.add('KeyS'); for (let i = 0; i < 200 && g.car.speed > 0.5; i++) g.step(1); g.input.keys.delete('KeyS'); g.step(3); const carPos = g.car.pos.clone(); g.input.pressed.add('KeyC'); g.step(1); g.step(60); return { st: g.player.state, driven: g.car.driven, d: g.player.pos.distanceTo(carPos), keys: g.ui.keys.textContent, prompt: g.ui.promptText }; });
   assert(r.st === 'ground' && !r.driven, 'C again puts the player back on foot');
@@ -37,6 +37,21 @@ module.exports = async (page, assert, shot) => {
   // H: player back at the start, car back in its spot
   r = await ev(() => { const g = window.__game; g.input.pressed.add('KeyH'); g.step(1); g.step(30); return { p: g.player.pos.toArray().map((v) => +v.toFixed(1)), car: g.car.pos.toArray() }; });
   assert(r.p[0] === 0 && r.p[2] === 27 && r.car[0] === -4 && r.car[2] === 33.6, 'H returns the player to the start and the car to its spot');
+  // top speed, and too much gas in a fast turn drifts and then grips again (in an empty space, so nothing is in the way)
+  r = await ev(() => {
+    const g = window.__game, c = g.car, p = g.player, K = g.input.keys, W = g.world, keep = [W.collideSphere, W.groundHeight, W.keepOnLand, g.props.dynamic];
+    W.collideSphere = function () { const q = this.res; q.ground = q.wall = q.ceil = false; return q; }; W.groundHeight = () => 0; W.keepOnLand = () => false; g.props.dynamic = () => null;
+    const go = (v, keys, n) => { K.clear(); c.place(0, 0, 0); if (p.state !== 'drive') p.enterCar(c); c.vel.set(0, 0, v); keys.forEach((k) => K.add(k)); let b = 0; for (let i = 0; i < n; i++) { g.step(1); if (c.speed > 4) b = Math.max(b, Math.abs(Math.atan2(c.slip, c.speed)) * 57.3); } return b; };
+    go(0, ['KeyW'], 480); const top = c.speed * 3.6;
+    const slow = go(8, ['KeyW', 'KeyD'], 40), coast = go(20, ['KeyD'], 60), gas = go(20, ['KeyW', 'KeyD'], 90);
+    K.delete('KeyD'); g.step(30); const after = Math.abs(Math.atan2(c.slip, c.speed)) * 57.3, hb = go(20, ['KeyD', 'Space'], 45); go(20, ['Space'], 45); const held = c.speed;
+    K.clear(); [W.collideSphere, W.groundHeight, W.keepOnLand, g.props.dynamic] = keep; p.exitCar(); g.goHome(); g.step(30);
+    return { top, slow, coast, gas, after, hb, held };
+  });
+  assert(Math.abs(r.top - 100) < 1, 'top speed is 100 km/h (' + r.top.toFixed(1) + ')');
+  assert(r.gas > 12 && r.gas < 35 && r.gas > r.coast + 4 && r.slow < 8, 'gas + turn at speed drifts a bit: ' + r.gas.toFixed(0) + '° (coasting ' + r.coast.toFixed(0) + '°, slow ' + r.slow.toFixed(0) + '°)');
+  assert(r.after < 4, 'and it grips again when the wheel is straight (' + r.after.toFixed(1) + '°)');
+  assert(r.hb > 20 && r.held < 15, 'the handbrake slides it round (' + r.hb.toFixed(0) + '°) and slows it down (20 to ' + r.held.toFixed(1) + ' m/s)');
   // drive at the start building: bonk, no tunnelling
   r = await ev(() => { const g = window.__game, p = g.player; p.teleport({ x: -4, y: 0.2, z: 30.5 }); p.pos.set(-4, 0.2, 30.5); g.step(2); g.input.pressed.add('KeyC'); g.step(1); g.input.keys.add('KeyW'); g.input.keys.add('KeyD'); g.step(240); g.input.keys.clear(); const c = g.car.pos; return { st: p.state, inside: !!g.world.pointInside(c.x, c.y + 1, c.z), pos: c.toArray().map((v) => +v.toFixed(1)) }; });
   assert(r.st === 'drive' && !r.inside, 'car never ends up inside a building ' + JSON.stringify(r.pos));

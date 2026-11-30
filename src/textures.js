@@ -33,6 +33,26 @@ function speckle(g, w, h, n, rnd, colors) {
   }
 }
 
+// n x n brick studs over a square canvas, each with a soft shadow and a shiny rim
+function studs(g, S, n, k = 1) {
+  const p = S / n, r = p * 0.3;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x = (i + 0.5) * p, y = (j + 0.5) * p;
+    g.fillStyle = `rgba(0,0,0,${0.2 * k})`; g.beginPath(); g.arc(x + r * 0.16, y + r * 0.22, r * 1.06, 0, 7); g.fill();
+    g.fillStyle = `rgba(255,255,255,${0.16 * k})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.lineWidth = Math.max(1, r * 0.16); g.strokeStyle = `rgba(255,255,255,${0.4 * k})`; g.beginPath(); g.arc(x, y, r * 0.92, 2.6, 5.2); g.stroke();
+  }
+}
+// courses of big bricks: a wall of w x h px with 16 px courses and 32 px bricks, each a little raised
+function courses(g, w, h, base) {
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let y = 0, r = 0; y < h; y += 16, r++) {
+    g.fillStyle = 'rgba(255,255,255,0.34)'; g.fillRect(0, y + 1, w, 1.5);
+    g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(0, y + 14.5, w, 1.5);
+    for (let x = r % 2 ? 16 : 0; x < w; x += 32) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x, y, 1.5, 16); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x + 1.5, y, 1, 16); }
+  }
+}
+
 // style: 0 brick, 1 stone, 2 glass, 3 strip, 4 deco. One tile = 8 windows x 8 floors (24m x 28m).
 export function facadeTextures(style, rnd, aniso) {
   const S = 512, C = 64;
@@ -43,12 +63,7 @@ export function facadeTextures(style, rnd, aniso) {
   const litCol = () => LIT[(rnd() * LIT.length) | 0];
 
   if (style === 0) {
-    g.fillStyle = '#e4dccf'; g.fillRect(0, 0, S, S);
-    g.strokeStyle = 'rgba(0,0,0,0.11)'; g.lineWidth = 1;
-    for (let y = 0; y < S; y += 8) {
-      g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(S, y + 0.5); g.stroke();
-      for (let x = (y / 8) % 2 ? 8 : 0; x < S; x += 16) { g.beginPath(); g.moveTo(x + 0.5, y); g.lineTo(x + 0.5, y + 8); g.stroke(); }
-    }
+    courses(g, S, S, '#efece6');
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const x = c * C, y = r * C, wx = x + 17, wy = y + 11, ww = 30, wh = 38;
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
@@ -60,10 +75,7 @@ export function facadeTextures(style, rnd, aniso) {
       if (lit()) { e.fillStyle = litCol(); e.fillRect(wx, wy, ww, wh); e.fillStyle = '#000'; e.fillRect(wx + ww / 2 - 1, wy, 2, wh); e.fillRect(wx, wy + wh / 2 - 1, ww, 2); }
     }
   } else if (style === 1) {
-    g.fillStyle = '#ece6da'; g.fillRect(0, 0, S, S);
-    g.fillStyle = 'rgba(0,0,0,0.07)';
-    for (let y = 0; y < S; y += 32) g.fillRect(0, y, S, 1);
-    for (let x = 0; x < S; x += 64) g.fillRect(x, 0, 1, S);
+    courses(g, S, S, '#f0ece2');
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const x = c * C, y = r * C, wx = x + 15, wy = y + 8, ww = 34, wh = 46;
       g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(wx - 5, wy - 7, ww + 10, 5);
@@ -90,7 +102,7 @@ export function facadeTextures(style, rnd, aniso) {
     e.fillStyle = '#000';
     for (let x = 0; x < S; x += 32) e.fillRect(x - 1, 0, 2, S);
   } else if (style === 3) {
-    g.fillStyle = '#f3efe6'; g.fillRect(0, 0, S, S);
+    courses(g, S, S, '#f3f0ea');
     for (let r = 0; r < 8; r++) {
       const y = r * C;
       g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, y + 12, S, 36);
@@ -107,7 +119,7 @@ export function facadeTextures(style, rnd, aniso) {
     e.fillStyle = '#000';
     for (let x = 0; x < S; x += 16) e.fillRect(x - 1, 0, 2, S);
   } else {
-    g.fillStyle = '#e8dfcc'; g.fillRect(0, 0, S, S);
+    courses(g, S, S, '#ece4d3');
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const x = c * C, y = r * C;
       g.fillStyle = 'rgba(0,0,0,0.08)'; g.fillRect(x, y, 2, C); g.fillRect(x + 62, y, 2, C);
@@ -181,9 +193,9 @@ export function lobbyTextures(aniso) {
 
 export function roofTexture(rnd) {
   const [c, g] = makeCanvas(256, 256);
-  g.fillStyle = '#7d7f86'; g.fillRect(0, 0, 256, 256);
-  speckle(g, 256, 256, 3000, rnd, ['#74767d', '#868890', '#797b82', '#8b8d95']);
-  g.fillStyle = 'rgba(0,0,0,0.1)'; for (let k = 0; k < 256; k += 64) { g.fillRect(k, 0, 2, 256); g.fillRect(0, k, 256, 2); }
+  g.fillStyle = '#b9bbc0'; g.fillRect(0, 0, 256, 256);
+  speckle(g, 256, 256, 3000, rnd, ['#b7b9be', '#bbbdc2']); // (the same random draws as ever: they decide the whole city)
+  studs(g, 256, 4);
   return canvasTex(c, { aniso: 2 });
 }
 
@@ -210,19 +222,21 @@ export function crossTexture(rnd, aniso) {
 }
 export function sidewalkTexture(rnd, aniso) {
   const [c, g] = makeCanvas(256, 256);
-  g.fillStyle = '#c4c0b6'; g.fillRect(0, 0, 256, 256);
-  speckle(g, 256, 256, 1500, rnd, ['#b9b5ab', '#cdc9bf', '#c0bcb2']);
+  g.fillStyle = '#bfc0c0'; g.fillRect(0, 0, 256, 256);
+  speckle(g, 256, 256, 1500, rnd, ['#bdbebe', '#c1c2c2']);
+  studs(g, 256, 8, 0.8);
   g.fillStyle = 'rgba(0,0,0,0.16)';
   for (let k = 0; k < 256; k += 64) { g.fillRect(k, 0, 2, 256); g.fillRect(0, k, 256, 2); }
   return canvasTex(c, { aniso });
 }
 export function grassTexture(rnd, aniso) {
-  const [c, g] = makeCanvas(256, 256);
-  g.fillStyle = '#62b84f'; g.fillRect(0, 0, 256, 256);
+  const [c, g] = makeCanvas(512, 512);
+  g.fillStyle = '#4fae45'; g.fillRect(0, 0, 512, 512); // a green baseplate
   for (let i = 0; i < 3500; i++) {
-    g.fillStyle = ['#57ab45', '#70c65b', '#5db34a', '#7fd066', '#4f9f3f'][(rnd() * 5) | 0];
-    g.fillRect(rnd() * 256, rnd() * 256, 2, 3 + rnd() * 4);
+    g.fillStyle = ['#4dab43', '#52b248', '#4fae45', '#54b54a', '#4ba941'][(rnd() * 5) | 0];
+    g.fillRect(rnd() * 512, rnd() * 512, 3, 3 + rnd() * 4);
   }
+  studs(g, 512, 14, 0.8);
   return canvasTex(c, { aniso });
 }
 

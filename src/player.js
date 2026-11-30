@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, angleLerp } from './util.js';
 import { buildCitizen } from './models.js';
-import { WATER_Y, HW, HL, SHORE } from './world.js';
+import { WATER_Y, HW } from './world.js';
 
 const R = 0.7, GRAV = 32, WALK = 9, RUN = 14, JUMP = 11;
 const _c = new THREE.Vector3(), _a = new THREE.Vector3(), _e = new THREE.Euler(), _q = new THREE.Quaternion();
@@ -51,11 +51,10 @@ export class Player {
     }
     const free = this.state !== 'drive' && this.state !== 'mantle';
     if (free) this._dynamic();
-    // fell in the water: climb back out onto the nearest bit of promenade
+    // fell in the water: climb back out onto the nearest bit of land
     if (free && p.y < WATER_Y + 0.3) {
       _a.set(p.x, WATER_Y + 0.2, p.z); this.fx.splash(_a, 50); this.audio.splash();
-      const ex = HW + SHORE - 1.5, ez = HL + SHORE - 1.5;
-      p.set(clamp(p.x, -ex, ex), 0.2, clamp(p.z, -ez, ez)); v.set(0, 0, 0); this.state = 'air'; this.airTime = 0;
+      this.world.keepOnLand(p, 1.5); p.y = 0.2; v.set(0, 0, 0); this.state = 'air'; this.airTime = 0;
     }
     if (p.x > HW + 980) { p.x = HW + 980; if (v.x > 0) v.x = 0; } // far east shore: keep inside the play area
     this.center.set(p.x, p.y + R, p.z);

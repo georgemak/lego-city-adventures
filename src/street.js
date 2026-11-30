@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mulberry32, clamp, pick } from './util.js';
 import { HL, NX, NZ, BLOCK, bx, bz, inPark } from './world.js';
+import { brickLeaf } from './brick.js';
 
 const ZONES = 7;
 const zoneOf = (z) => clamp(Math.floor(((z + HL) / (2 * HL)) * ZONES), 0, ZONES - 1);
@@ -147,7 +148,7 @@ export class Street {
       leaves.push({ x: t.x, y: 0.2 + 4.4 * t.s, z: t.z, s: 2.3 * t.s, c: t.c });
       leaves.push({ x: t.x + (rnd() - 0.5) * 1.8 * t.s, y: 0.2 + 5.7 * t.s, z: t.z + (rnd() - 0.5) * 1.8 * t.s, s: 1.5 * t.s, c: t.c });
     }
-    props._zoned(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), leaves, (im, k, t) => {
+    props._zoned(brickLeaf(), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), leaves, (im, k, t) => {
       im.setMatrixAt(k, place(t.x, t.y, t.z, t.s, t.s * 0.92, t.s, rnd() * 6)); im.setColorAt(k, _c.set(t.c).offsetHSL(0, 0, (rnd() - 0.5) * 0.06));
     });
     this.trees = trees; this.state = '';

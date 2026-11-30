@@ -70,7 +70,7 @@ export class Input {
     let pausePressed = p.has('Escape') || p.has('KeyP');
     const mutePressed = p.has('KeyM');
     let vehiclePressed = p.has('KeyC');
-    let handbrake = k.has('KeyX'); // slide the car round corners
+    let handbrake = jump || k.has('KeyX'); // in a car Space is the handbrake: slide it round corners
     this.homePressed = p.has('KeyH');
 
     // Gamepad (standard mapping)
@@ -90,7 +90,7 @@ export class Input {
       if (bp(3)) hornPressed = true;
       if (bp(9)) pausePressed = true;
       if (bp(8) || bp(12)) vehiclePressed = true;
-      if (b(13)) handbrake = true;
+      if (b(0) || b(13)) handbrake = true;
       this._padPrev = pad.buttons.map((x) => x.pressed);
       if (b(0) || b(2)) this.usedPad = true;
     }

@@ -1,17 +1,22 @@
 // The player's car. It starts parked by the kerb outside the start building: hop in with the special key and drive it around town.
-// Driving keeps Spidey's arcade speeds (24 m/s, turbo 34 m/s) with some physics on top: the car carries momentum and
-// slides a little in fast turns (more with the handbrake), the nose dips when braking and the body leans in turns
-// on springs, kerbs give a bump, and walls bounce it back. Adventures read `events` to react to crashes and bumps.
+// Top speed is 100 km/h (turbo 122). The engine pulls hardest at low speed, and the tyres can only hold so much: too
+// much gas in a fast turn lets the tail step out into a drift, and Space is the handbrake. Ease off and the tyres grip
+// again. The nose dips when braking, the body leans in turns, kerbs bump and walls bounce the car back.
+// Adventures read `events` to react to crashes and bumps.
 import * as THREE from 'three';
 import { clamp, damp } from './util.js';
 import { M, part, group, sphere, box, cyl, cone, torus, addOutline } from './models.js';
-import { HW, HL, SHORE, WATER_Y } from './world.js';
+import { WATER_Y } from './world.js';
 
 // where the car waits at the start: north kerb of the street south of the start building, nose pointing west with the traffic
 export const PARKING = { x: -4, z: 33.6, yaw: -Math.PI / 2 };
 
 const CR = 1.3; // collision sphere radius
-const GRIP = 8, DRIFT_GRIP = 2.5, STEER_RESP = 12; // how fast sideways sliding dies away, and how fast the nose answers the wheel
+const TOP = 100 / 3.6, TURBO = 34;        // m/s
+const PULL = 15, TURBO_PULL = 24, BRAKE = 22, HANDBRAKE = 8; // m/s²
+const GRIP = 12, STEER_RESP = 12;         // how fast sideways sliding dies away, and how fast the nose answers the wheel
+const HOLD = 26;                          // m/s² the tyres can push sideways before they let go and the car slides
+const SELF = 3.5, FREE_SLIP = 0.16;         // past a small slip angle the nose swings back along the slide, so it never spins out
 const _c = new THREE.Vector3(), _v = new THREE.Vector3(), _e = new THREE.Euler(), _tc = new THREE.Color();
 
 export class PlayerCar {
@@ -22,10 +27,10 @@ export class PlayerCar {
     this.yawRate = 0; this.slip = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0; this.lastG = 0; this.skidT = 0;
     this.grounded = true; this.driven = false; this.turbo = false; this.handbrake = false; this.bonkT = 0; this.puffT = 0;
     // switches adventures may flip (and put back when they end)
-    this.allowTurbo = true; this.allowHop = true;
+    this.allowTurbo = true;
     this.frozen = false; // ignore the controls and roll to a stop (fail screens, cut-scenes)
     this.seatX = 0;      // driver's seat offset across the car (a passenger can sit beside the driver)
-    // what happened this frame: { type: 'bonk' | 'hit' | 'kerb' | 'land' | 'skid' | 'hop', impact?, what? }
+    // what happened this frame: { type: 'bonk' | 'hit' | 'kerb' | 'land' | 'skid', impact?, what? }
     this.events = [];
     this._build(colA, colB);
     this.reset();
@@ -140,15 +145,22 @@ export class PlayerCar {
     // the velocity split into along the nose (s) and sideways (vs)
     const fx0 = Math.sin(this.yaw), fz0 = Math.cos(this.yaw);
     let s = this.vel.x * fx0 + this.vel.z * fz0, vs = this.vel.x * fz0 - this.vel.z * fx0;
-    const s0 = s, max = this.turbo ? 34 : 24;
-    if (thr > 0.05) s = s < max ? Math.min(max, s + thr * (s < 0 ? 40 : this.turbo ? 28 : 18) * dt) : damp(s, max, 3, dt);
-    else if (thr < -0.05) s = Math.max(-10, s + thr * (s > 0 ? 40 : 14) * dt);
+    const s0 = s, max = this.turbo ? TURBO : TOP, locked = this.handbrake && this.grounded;
+    if (thr > 0.05) {
+      // the engine pulls less and less towards top speed; the locked back wheels leave it little to push with
+      const pull = (this.turbo ? TURBO_PULL : PULL) * (1 - 0.75 * clamp(s / max, 0, 1) ** 2) * (locked ? 0.3 : 1);
+      s = s < max ? Math.min(max, s + thr * (s < 0 ? BRAKE : pull) * dt) : damp(s, max, 3, dt);
+    } else if (thr < -0.05) s = Math.max(-10, s + thr * (s > 0 ? BRAKE : 14) * dt);
     else s = damp(s, 0, drive ? 0.8 : this.frozen ? 6 : 3, dt);
-    if (this.handbrake && this.grounded) s = damp(s, 0, 1.4, dt);
+    if (locked) s -= Math.sign(s) * Math.min(Math.abs(s), HANDBRAKE * dt);
 
-    // steering: the nose swings round with a little inertia (Spidey's turn rate is the target)
+    // steering: the nose swings round with a little inertia; the faster, the less it turns
     this.steer = damp(this.steer, drive ? drive.moveX : 0, 10, dt);
-    const want = -this.steer * (2.6 / (1 + Math.abs(s) / 26)) * clamp(Math.abs(s) / 5, 0, 1) * Math.sign(s) * (this.handbrake ? 1.35 : 1);
+    // gas, speed and steering together are too much for the back tyres (W + A on a keyboard is 0.7 of each)
+    const gas = clamp(thr / 0.7, 0, 1) * clamp((s - 12) / 8, 0, 1) * clamp((Math.abs(this.steer) - 0.25) / 0.4, 0, 1);
+    let want = -this.steer * (2.6 / (1 + Math.abs(s) / 26)) * clamp(Math.abs(s) / 5, 0, 1) * Math.sign(s) * (locked ? 1.35 : 1 + 0.4 * gas);
+    const beta = s > 3 ? Math.atan2(vs, s) : 0; // the angle between the nose and where the car is really going
+    want += SELF * Math.sign(beta) * Math.max(0, Math.abs(beta) - FREE_SLIP);
     this.yawRate = this.grounded ? damp(this.yawRate, want, STEER_RESP, dt) : damp(this.yawRate, 0, 3, dt);
     this.yaw += this.yawRate * dt;
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
@@ -156,12 +168,11 @@ export class PlayerCar {
     let vx = fx0 * s + fz0 * vs, vz = fz0 * s - fx0 * vs;
     s = vx * fx + vz * fz; vs = vx * fz - vz * fx;
     if (this.grounded) {
-      const grip = this.handbrake ? DRIFT_GRIP : Math.abs(s) > 19 && Math.abs(this.steer) > 0.7 ? GRIP * 0.7 : GRIP;
-      vs *= Math.exp(-grip * dt);
+      const hold = HOLD * (locked ? 0.3 : 1 - (this.turbo ? 0.42 : 0.32) * gas); // … so they hold less, and the tail slides
+      vs -= clamp(vs * (1 - Math.exp(-GRIP * dt)), -hold * dt, hold * dt);
     }
     vx = fx * s + fz * vs; vz = fz * s - fx * vs;
 
-    if (drive && this.allowHop && drive.jumpPressed && this.grounded) { this.vy = 10.5; this.grounded = false; this.audio.boing(); ev.push({ type: 'hop' }); }
     if (drive && drive.hornPressed) { this.audio.honk(); this.fx.pop('BEEP BEEP!', _v.copy(p).setY(p.y + 3), '#ffe14d', 2.6); }
 
     // move in small steps so thin walls are never skipped; walls bounce the car back and it scrapes along them
@@ -191,9 +202,8 @@ export class PlayerCar {
       ev.push({ type: 'hit', what: hit.kind === 'car' ? 'traffic' : hit.kind, impact });
       if (hit.honk) this.audio.honk();
     }
-    // stay on the island
-    const mx = HW + SHORE - 1.6, mz = HL + SHORE - 1.6;
-    if (Math.abs(p.x) > mx || Math.abs(p.z) > mz) { p.x = clamp(p.x, -mx, mx); p.z = clamp(p.z, -mz, mz); vx *= 1 - 3 * dt; vz *= 1 - 3 * dt; }
+    // stay on dry land
+    if (w.keepOnLand(p, 1.6)) { vx *= 1 - 3 * dt; vz *= 1 - 3 * dt; }
     // height: road and pavement; climbing a kerb at speed gives the body a bump
     const g = this.groundAt(p.x, p.z), hs = Math.hypot(vx, vz);
     if (this.grounded) {

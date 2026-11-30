@@ -60,7 +60,7 @@ export default class DrivingLessons extends Mission {
       this.queue = []; this.sayT = 0;
       this.totalWarn = 0; this.perfect = 0;
     }
-    car.allowTurbo = false; car.allowHop = false; car.seatX = 0.42; car.frozen = false;
+    car.allowTurbo = false; car.seatX = 0.42; car.frozen = false;
     this.hud.hideCard(); this.rules.reset(); this.course.showGates(false); this.course.show(null);
     this.course.stopLineAt(null); this.course.turnArrowAt(null); this.course.pointAt(null);
     this.cityWarn = 0; this.hud.warnings(0, 0); this.hud.light(null); this.stageT = 0; this.outT = 0;
@@ -363,7 +363,7 @@ export default class DrivingLessons extends Mission {
     const g = this.game, car = g.car, pl = g.player;
     if (!this.hud) return;
     this.hud.dispose(); this.course.dispose(); this.ivy.dispose(); this.undoCar();
-    car.allowTurbo = true; car.allowHop = true; car.frozen = false; car.seatX = 0;
+    car.allowTurbo = true; car.frozen = false; car.seatX = 0;
     if (!this.won) { if (pl.state === 'drive' && pl.car === car) pl.exitCar(); car.reset(); }
     g.ui.setWaypoint(null); g.ui.setPrompt('');
     this.light.set('G');

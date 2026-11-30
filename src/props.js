@@ -5,6 +5,8 @@ import { mulberry32, clamp, pick, damp, angleLerp } from './util.js';
 import { HW, HL, NX, NZ, CELL, BLOCK, ax, sz, bx, bz, PARK, WATER_Y, SHORE, inPark } from './world.js';
 import * as T from './textures.js';
 import { Street } from './street.js';
+import { paint, studGeo, crowdBody, crowdHead, brickLeaf, SKIN } from './brick.js';
+import { PrisonIsland } from './city/prison-island.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _e = new THREE.Euler();
@@ -13,12 +15,6 @@ const zoneOf = (z) => clamp(Math.floor(((z + HL) / (2 * HL)) * ZONES), 0, ZONES 
 function mat4(x, y, z, sx = 1, sy = sx, sz_ = sx, ry = 0) {
   _e.set(0, ry, 0); _q.setFromEuler(_e);
   return _m.compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz_));
-}
-function paint(geo, hex) {
-  const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return geo;
 }
 
 export const PARK_C = { x: 0, z: (PARK.z0 + PARK.z1) / 2 };
@@ -34,6 +30,7 @@ export class Props {
     this._roofProps(); this._billboards(); this._trees(); this._lamps(aniso); this.street = new Street(this);
     this._park(); this._cars(); this._peds();
     this._bridges(); this._pier(); this._balloons(); this._blimp(); this._clouds(); this._farShore();
+    this.prisonIsland = new PrisonIsland(this);
   }
 
   // create one InstancedMesh per z-zone so off-screen parts of the island get culled
@@ -58,6 +55,20 @@ export class Props {
 
   _roofProps() {
     const P = this.world.props, rnd = this.rnd;
+    // big studs: every building is topped like a brick
+    const studs = [];
+    for (const r of this.world.rooftops) {
+      if (r.w < 8 || r.d < 8) continue;
+      const nx = clamp(Math.round(r.w / 9), 1, 4), nz = clamp(Math.round(r.d / 9), 1, 4), px = r.w / nx, pz = r.d / nz, s = Math.min(px, pz);
+      for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) {
+        const x = r.x - r.w / 2 + (a + 0.5) * px, z = r.z - r.d / 2 + (b + 0.5) * pz;
+        studs.push({ x, y: r.y, z, s, c: r.col });
+        this.world.addCollider(x - s * 0.25, r.y, z - s * 0.25, x + s * 0.25, r.y + s * 0.16, z + s * 0.25);
+      }
+    }
+    this.roofStuds = studs.length;
+    this._zoned(studGeo(0.3, 0.16, 10), new THREE.MeshLambertMaterial({ color: 0xffffff }), studs,
+      (im, i, t) => { im.setMatrixAt(i, mat4(t.x, t.y, t.z, t.s)); im.setColorAt(i, _c.setRGB(t.c[0] * 0.72, t.c[1] * 0.72, t.c[2] * 0.72)); }, false);
     const wood = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const tank = mergeGeometries([
       new THREE.CylinderGeometry(1.5, 1.5, 2.8, 10).translate(0, 4.0, 0),
@@ -113,7 +124,7 @@ export class Props {
     for (const t of list) if (Math.abs(t.x) < 32 && t.z > 28 && t.z < 32) t.s = 0.001; // keep the pavement in front of the start building clear
     const trunk = new THREE.CylinderGeometry(0.22, 0.36, 3.4, 5).translate(0, 1.7, 0);
     this._zoned(trunk, new THREE.MeshLambertMaterial({ color: 0x7a5236 }), list, (im, i, t) => im.setMatrixAt(i, mat4(t.x, 0.2, t.z, t.s)));
-    const leaf = new THREE.IcosahedronGeometry(1, 1);
+    const leaf = brickLeaf();
     const leaves = [];
     for (const t of list) {
       leaves.push({ x: t.x, y: 0.2 + 4.4 * t.s, z: t.z, s: 2.3 * t.s, c: t.c });
@@ -201,6 +212,7 @@ export class Props {
     const body = mergeGeometries([
       new THREE.BoxGeometry(1.95, 0.8, 4.4).translate(0, 0.78, 0),
       new THREE.BoxGeometry(1.75, 0.12, 2.3).translate(0, 1.86, -0.25),
+      ...[-0.45, 0.45].flatMap((x) => [...[-1, -0.25, 0.5].map((z) => [x, 1.92, z]), [x, 1.18, 1.45], [x, 1.18, 1.95]]).map(([x, y, z]) => studGeo(0.2, 0.12, 8).translate(x, y, z)),
     ]);
     const wheel = (x, z) => paint(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 10).rotateZ(Math.PI / 2).translate(x, 0.4, z), 0x1b1b1f);
     const detail = mergeGeometries([
@@ -261,11 +273,10 @@ export class Props {
       let bi, bj; do { bi = (rnd() * NX) | 0; bj = (rnd() * NZ) | 0; } while (inPark(bi, bj));
       this.peds.push({ bi, bj, s: rnd() * 4 * 58.4, dir: rnd() < 0.5 ? 1 : -1, v: 1.2 + rnd() * 1.2, ph: rnd() * 6, x: 0, z: 0 });
     }
-    this.pedBody = this._inst(new THREE.CapsuleGeometry(0.3, 0.75, 3, 8).translate(0, 0.72, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), N, true);
-    this.pedHead = this._inst(new THREE.SphereGeometry(0.27, 10, 8).translate(0, 1.66, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), N, false);
+    this.pedBody = this._inst(crowdBody(), new THREE.MeshLambertMaterial({ vertexColors: true }), N, true);
+    this.pedHead = this._inst(crowdHead(), new THREE.MeshLambertMaterial({ vertexColors: true }), N, false);
     const SHIRT = [0xe8452c, 0x2c9be8, 0x35b85a, 0xffc91f, 0x8a4be8, 0xff7eb6, 0x1fb8a6, 0xff8a1f, 0xffffff, 0x3a3f55];
-    const SKIN = [0xffd9b8, 0xf2c296, 0xd9a273, 0xb07a4e, 0x8a5a3a, 0xffe2c8];
-    this.peds.forEach((p, i) => { this.pedBody.setColorAt(i, _c.set(pick(rnd, SHIRT))); this.pedHead.setColorAt(i, _c.set(pick(rnd, SKIN))); });
+    this.peds.forEach((p, i) => { this.pedBody.setColorAt(i, _c.set(pick(rnd, SHIRT))); rnd(); this.pedHead.setColorAt(i, _c.set(SKIN)); }); // (the spare draw keeps everything after it where it was)
     this.shadowCasters.push(this.pedBody);
   }
 
@@ -445,6 +456,7 @@ export class Props {
     this._updateCars(dt);
     this._updatePeds(dt, t);
     this._updateClouds(dt);
+    this.prisonIsland.update(dt, t, night);
     this.wheel.rotation.z += dt * 0.12;
     for (const c of this.cabins) c.rotation.z = -this.wheel.rotation.z;
     for (const b of this.balloons) { b.g.position.y = b.y + Math.sin(t * 0.5 + b.ph) * 3; b.g.rotation.y = t * 0.1 + b.ph; }

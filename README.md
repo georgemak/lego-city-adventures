@@ -30,7 +30,8 @@ Click / F / Enter (X / RT on a gamepad) is read as an *action* button but does n
 ### Driving
 
 Your car is parked by the kerb right in front of the start building, where you begin.
-W / S drive and brake, A / D steer, Shift is turbo, Space hops, B honks.
+W / S drive and brake, A / D steer, Shift is turbo, Space is the handbrake, B honks.
+Top speed is 100 km/h (122 with turbo). Too much gas in a fast turn makes the car drift; ease off and it grips again.
 Pressing **H** takes you back to the start and puts the car back in its parking spot.
 
 ## The city
