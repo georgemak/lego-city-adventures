@@ -51,7 +51,7 @@ Rusty is waiting for a bumpy ride to break the back door. `ui.meter('rattle')`, 
 | Event | Rattle |
 | --- | --- |
 | crash (`bonk` or `hit` > 6 m/s) | +1 |
-| hop landing / kerb jump with > 0.5 s air | +1 |
+| kerb taken faster than 12 m/s (cars no longer hop) | +1 |
 | `redLight` without siren, or `sirenTooFast` | +1 |
 | 30 s without any of the above | −1 (Rusty gets bored) |
 
@@ -112,8 +112,12 @@ Coins: 15 + 5 per star. Sticker: **Police Badge**.
 
 ## Build list
 
-- `src/missions/m4-transport/index.js` — stages, rattle, escape chase.
-- `src/missions/m4-transport/raven-cameo.js`.
+- `src/missions/m4-transport/index.js` — stages, rattle, escape chase, hand-over.
+- `van.js` (the drivable van), `cast.js` (Rusty, Chief, guards, Raven and the walking `Actor`), `rules.js` (bumps, siren rule,
+  traffic making way), `gps.js` (route line, re-routing, chevrons), `hud.js`, `raven-cameo.js` — all in the same folder.
+- `src/vehicles/models/police-van.js` and `motorbike.js` — the models (Mission 5 uses both).
+- `src/city/landmarks/police-station.js`, `prison.js` and `parts.js` (gates with colliders, clearing a driveway) — always in
+  the world; `game.landmarks.policeStation.{barrier, cell}` and `game.landmarks.prison.gate` have `open()/close()/snap()`.
 - `tools/checks/m4.js`.
 
 The route constant lives in `places.js` (`ROUTES.m4Transport`) because Mission 5 drives the same route with an AI van.
