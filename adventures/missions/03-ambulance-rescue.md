@@ -41,7 +41,9 @@ but they all need the hero's help.
 
 Each patient has a **heart meter** (`ui.meter('heart')`) that slowly empties from the moment the call comes in:
 
-- Budget `T = 25 + (roadDistance(bay → scene) + roadDistance(scene → bay)) / 12` seconds (× `assist`).
+- Budget `T = 40 + (roadDistance(bay → scene) + roadDistance(scene → bay)) / 9` seconds (× `assist`); call 1 gets 30 s more.
+  (Tuned on a test drive: the first numbers left only 6 % on the long night call. Now a steady driver keeps 55–68 %,
+  a slow child driving 7 m/s with a minute on foot still 15–47 %.) While the medic is on foot at the scene it drains at 35 %.
 - Drains `100 / T` per second. Treating at the scene adds **+25**. Arriving in the hospital bay freezes it.
 - A crash (`bonk`/`hit` > 6 m/s) with the patient on board: −8.
 
@@ -87,7 +89,7 @@ Coins: 20 + 5 per star. Sticker: **Lifesaver**.
 
 | Knob | Easy | Normal |
 | --- | --- | --- |
-| Heart budget divisor (m/s) | 11 | 13 |
+| Heart budget divisor (m/s) | 9 | 11 |
 | Treat bonus | +30 | +25 |
 | Siren red-light speed | 14 m/s | 12 m/s |
 | Scene stop radius | 12 m | 10 m |
