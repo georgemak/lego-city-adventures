@@ -8,7 +8,7 @@
 >   seed of WP-A's HUD), `ivy.js` (hand-built instructor). Landmark: `src/city/landmarks/driving-school.js`
 >   (`reserveBlock(3, 10)`, office, fenced yard, gate at x −70…−58 on the south fence, its own traffic light, all
 >   coordinates in `SCHOOL`). Check: `tools/checks/m1.js` + `tools/checks/lib/autopilot.js` (a robot driver).
-> - **Physics** for all driving landed in `src/car.js`: momentum with tyre grip, handbrake slide on **X**, steering
+> - **Physics** for all driving landed in `src/car.js`: momentum with tyre grip, handbrake slide on **Space** (or X), steering
 >   inertia, nose-dip / lean / bounce on springs, kerb bumps, wall bounce, and `car.events` (`bonk`, `hit`, `kerb`,
 >   `land`, `skid`, `hop`). Speeds are unchanged. Also `car.allowTurbo`, `allowHop`, `frozen`, `seatX`, `place()`,
 >   and paint vs mud (`setColors` / `setDirt`).

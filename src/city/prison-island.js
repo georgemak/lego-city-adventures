@@ -1,6 +1,6 @@
-// Prison Island, in the sea off the north-west of the city (adventures/reference/prison-island.webp): a craggy grey rock
+// Prison Island, in the sea off the north-east of the city (adventures/reference/prison-island.webp): a craggy grey rock
 // with stairs up to brick-brown cell wings, a tall watchtower with a glass lookout, a helipad on the roof, a jetty with
-// boats, and a causeway from the west end of street 1 that can be driven and walked.
+// boats, and a causeway from the east end of street 1 that can be driven and walked.
 // Always in the world; Props builds it and calls update().
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,38 +9,40 @@ import { GeoBuf, HW, sz, WATER_Y } from '../world.js';
 import { makeCanvas, canvasTex, textTexture } from '../textures.js';
 import { paint, studGeo, figure, brickLeaf } from '../brick.js';
 
-export const ISLAND = { x: -486, z: sz(1) };
+export const ISLAND = { x: 486, z: sz(1) };
 const C = ISLAND, G = 0.2, T = 5;           // ground level, and the top of the rock where the prison stands
 const FRONT = 34, SIDE = 34, BACK = -24;    // the land around it, in island space
 const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const BROWN = 0xa9552c, NAVY = 0x14325c, LIGHT = 0xb4b8be, GREY = 0x8a8d91, DARK = 0x5a5f66, BLACK = 0x23272e, WHITE = 0xf2f4f4, LIME = 0xd7e021,
   ORANGE = 0xff8a1f, TEAL = 0x1fb8a6, RED = 0x7a2a22, YELLOW = 0xffc91f, GREEN = 0x3f9a3c, OLIVE = 0x6f7a3a;
 
-// Island space: the prison's front faces +z (east, towards the city), +x is to the right when looking at it.
-const wx = (lz) => C.x + lz, wz = (lx) => C.z - lx;
+// Island space: the prison's front faces +z (west, towards the city), +x is to the right when looking at it.
+const wx = (lz) => C.x - lz, wz = (lx) => C.z + lx;
+const TURN = -Math.PI / 2;                  // turns a part from island space to the world
+const SHORE_AT = C.x - HW - 6;              // where the causeway meets the promenade, in island space
 
 export class PrisonIsland {
   constructor(props) {
     const { scene, world } = props, rnd = mulberry32(60419);
     const root = (this.root = new THREE.Group()); root.name = 'prisonIsland'; scene.add(root);
     const buf = new GeoBuf(), solids = [], studs = [];
-    const box = (x0, y0, z0, x1, y1, z1, hex, sb = 0.85) => buf.box(wx(z0), y0, wz(x1), wx(z1), y1, wz(x0), rgb(hex), sb);
-    const hard = (x0, y0, z0, x1, y1, z1) => world.addCollider(wx(z0), y0, wz(x1), wx(z1), y1, wz(x0), true);
+    const box = (x0, y0, z0, x1, y1, z1, hex, sb = 0.85) => buf.box(wx(z1), y0, wz(x0), wx(z0), y1, wz(x1), rgb(hex), sb);
+    const hard = (x0, y0, z0, x1, y1, z1) => world.addCollider(wx(z1), y0, wz(x0), wx(z0), y1, wz(x1), true);
     const wall = (...a) => { box(...a); hard(...a.slice(0, 6)); };
-    const put = (geo, x, y, z, hex) => { solids.push(paint(geo.rotateY(Math.PI / 2).translate(wx(z), y, wz(x)), hex)); };
+    const put = (geo, x, y, z, hex) => { solids.push(paint(geo.rotateY(TURN).translate(wx(z), y, wz(x)), hex)); };
     const stud = (x, y, z, hex, s = 1) => studs.push([wx(z), y, wz(x), hex, s]);
     const studRow = (x0, x1, z0, z1, y, hex, step = 1.5, s = 1) => { for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) stud(x, y, z, hex, s); };
     const cyl = (r0, r1, h, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n).rotateY(Math.PI / 8);
 
     // ---- the land: a low grey shore, reached along the causeway
-    world.addLand(wx(BACK), wz(SIDE), wx(FRONT), wz(-SIDE));
-    world.addLand(wx(FRONT - 6), C.z - 7, -HW, C.z + 7);
+    world.addLand(wx(FRONT), wz(-SIDE), wx(BACK), wz(SIDE));
+    world.addLand(HW, C.z - 7, wx(FRONT - 6), C.z + 7);
     box(-SIDE, -7, BACK, SIDE, G, FRONT, LIGHT, 0.6);
-    box(-7, -1.2, FRONT, 7, G, -HW - 6 - C.x, 0x3d4049);                  // causeway deck
-    for (let z = FRONT + 5; z < -HW - 6 - C.x; z += 12) { box(-7.4, -7, z, 7.4, -1.2, z + 2.4, GREY, 0.6); }
-    for (let z = FRONT + 1; z < -HW - 8 - C.x; z += 5) box(-0.14, G, z, 0.14, G + 0.02, z + 2.6, YELLOW);
+    box(-7, -1.2, FRONT, 7, G, SHORE_AT, 0x3d4049);                  // causeway deck
+    for (let z = FRONT + 5; z < SHORE_AT; z += 12) { box(-7.4, -7, z, 7.4, -1.2, z + 2.4, GREY, 0.6); }
+    for (let z = FRONT + 1; z < SHORE_AT - 2; z += 5) box(-0.14, G, z, 0.14, G + 0.02, z + 2.6, YELLOW);
     for (const s of [-1, 1]) {
-      const e = -HW - 6 - C.x;
+      const e = SHORE_AT;
       wall(Math.min(s * 6.6, s * 7.2), -1.2, FRONT - 0.4, Math.max(s * 6.6, s * 7.2), G + 0.5, e, LIGHT);
       for (let z = FRONT + 1; z < e; z += 4) { box(s * 6.9 - 0.12, G + 0.5, z, s * 6.9 + 0.12, G + 1.2, z + 0.24, BLACK); stud(s * 6.9, G + 0.5, z + 2, LIGHT, 0.7); }
       box(s * 6.9 - 0.08, G + 1.1, FRONT, s * 6.9 + 0.08, G + 1.25, e, BLACK);
@@ -144,7 +146,7 @@ export class PrisonIsland {
 
     // ---- people: guards, prisoners, a police dog
     const POLICE = { shirt: 0x1d3f75, pants: 0x14325c, hat: 0x14325c }, PRISONER = { shirt: ORANGE, pants: ORANGE };
-    const who = (o, x, y, z, yaw = 0) => solids.push(figure(o).rotateY(Math.PI / 2 + yaw).translate(wx(z), y, wz(x)));
+    const who = (o, x, y, z, yaw = 0) => solids.push(figure(o).rotateY(TURN + yaw).translate(wx(z), y, wz(x)));
     who(POLICE, -9, T + 7.8, 3.6, 0.2); who(POLICE, 9.2, G, 31.6, -0.4); who(POLICE, 2, T, 8, 0);
     who({ ...PRISONER, hair: 0x8a5a3c }, -17.6, T + 0.6, 4, 0); who({ ...PRISONER, hair: 0x8a8d91 }, -15, G, 17, 0.9); who({ ...PRISONER, hair: 0x3a2418 }, 18, T + 0.5, 2.4, 0.2);
     who({ ...PRISONER, hair: 0xb5482f }, 28.4, G, 24, -0.8);
@@ -167,7 +169,7 @@ export class PrisonIsland {
     const add = (m, cast = true) => { m.castShadow = cast; m.receiveShadow = cast; root.add(m); if (cast) props.shadowCasters.push(m); return m; };
     const mesh = add(new THREE.Mesh(buf.build(), world.mats.trim)); mesh.matrixAutoUpdate = false;
     const walk = new GeoBuf(); // studded ground, like the city's pavements
-    walk.flatW(wx(BACK), wz(SIDE), wx(FRONT), wz(-SIDE), G + 0.012, 8, [1, 1, 1]); walk.flatW(wx(-16.8), wz(24.8), wx(11.8), wz(-24.8), T + 0.03, 8, [1, 1, 1]);
+    walk.flatW(wx(FRONT), wz(-SIDE), wx(BACK), wz(SIDE), G + 0.012, 8, [1, 1, 1]); walk.flatW(wx(11.8), wz(-24.8), wx(-16.8), wz(24.8), T + 0.03, 8, [1, 1, 1]);
     const ground = add(new THREE.Mesh(walk.build(), world.mats.walk)); ground.castShadow = false; ground.matrixAutoUpdate = false;
     const plain = (this.plain = new THREE.MeshLambertMaterial({ vertexColors: true }));
     add(new THREE.Mesh(mergeGeometries(solids), plain));
@@ -177,11 +179,11 @@ export class PrisonIsland {
     im.computeBoundingSphere();
     // glass: the lookout and the tower's windows
     this.glass = new THREE.MeshLambertMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.5, emissive: 0xffe9a8, emissiveIntensity: 0, side: THREE.DoubleSide, depthWrite: false });
-    const pane = (w, h, x, y, z, ry = 0) => new THREE.PlaneGeometry(w, h).rotateY(Math.PI / 2 + ry).translate(wx(z), y, wz(x));
+    const pane = (w, h, x, y, z, ry = 0) => new THREE.PlaneGeometry(w, h).rotateY(TURN + ry).translate(wx(z), y, wz(x));
     add(new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(6.9, 5.3, 5, 8, 1, true).rotateY(Math.PI / 8).translate(wx(L[2]), L[1] + 3.3, wz(L[0])),
       pane(4.6, 6.2, 4, T + 12.2, 2.3), pane(2, 4.6, 2.75, T + 2.7, 2.4), pane(2, 4.6, 5.25, T + 2.7, 2.4)]), this.glass), false);
     // signs and the wire mesh
-    const label = (tex, w, h, x, y, z, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, ...o })); m.position.set(wx(z), y, wz(x)); m.rotation.y = Math.PI / 2; root.add(m); return m; };
+    const label = (tex, w, h, x, y, z, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, ...o })); m.position.set(wx(z), y, wz(x)); m.rotation.y = TURN; root.add(m); return m; };
     label(textTexture('PRISON ISLAND', { w: 1024, h: 140, color: '#ffc91f', stroke: '#1d1530', bg: '#14325c', size: 100, italic: false }), 13.4, 1.7, 0, G + 6.1, 30.43);
     label(textTexture('PRISON', { w: 512, h: 100, color: '#ffffff', stroke: '#1d1530', bg: '#14325c', size: 74, italic: false }), 5, 0.85, -15, T + 7.05, 5.33);
     const [sc, sg] = makeCanvas(256, 160);
@@ -192,7 +194,7 @@ export class PrisonIsland {
     const [nc, ng] = makeCanvas(64, 64); ng.strokeStyle = '#d5dae0'; ng.lineWidth = 7; ng.beginPath(); ng.moveTo(0, 0); ng.lineTo(64, 64); ng.moveTo(64, 0); ng.lineTo(0, 64); ng.stroke();
     const net = canvasTex(nc); net.repeat.set(10, 5.4); label(net, 9.8, 5.3, 16.5, T + 3.15, 3.9, { transparent: true, side: THREE.DoubleSide });
     const [hc, hg] = makeCanvas(128, 128); hg.strokeStyle = hg.fillStyle = '#ffffff'; hg.lineWidth = 9; hg.beginPath(); hg.arc(64, 64, 54, 0, 7); hg.stroke(); hg.font = '900 74px Arial, sans-serif'; hg.textAlign = 'center'; hg.textBaseline = 'middle'; hg.fillText('H', 64, 68);
-    const h = label(canvasTex(hc, { repeat: false }), 7, 7, -17.4, T + 10.53, -4, { transparent: true }); h.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+    const h = label(canvasTex(hc, { repeat: false }), 7, 7, -17.4, T + 10.53, -4, { transparent: true }); h.rotation.set(-Math.PI / 2, 0, TURN);
 
     // ---- searchlights: bulbs, and beams that sweep round at night
     this.bulb = new THREE.MeshBasicMaterial({ color: 0xfff3a0 }); props.nightBasic.push([this.bulb, new THREE.Color(0xfff3a0), new THREE.Color(2.4, 2.2, 1.2)]);
@@ -200,14 +202,14 @@ export class PrisonIsland {
     this.beams = [-1, 1].map((s) => {
       const b = new THREE.Mesh(new THREE.ConeGeometry(9, 90, 14, 1, true).translate(0, -45, 0).rotateX(-Math.PI / 2 + 0.22), this.beamMat);
       b.position.set(wx(L[2] + 2.6), L[1] + 8, wz(L[0] + s * 4.4)); root.add(b);
-      const d = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14).rotateY(Math.PI / 2), this.bulb); d.position.set(wx(L[2] + 3.2), L[1] + 8, wz(L[0] + s * 4.4)); root.add(d);
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14).rotateY(TURN), this.bulb); d.position.set(wx(L[2] + 3.2), L[1] + 8, wz(L[0] + s * 4.4)); root.add(d);
       return b;
     });
 
     // ---- boats at the jetty and a shark on patrol
     const B = (w, hh, d, x, y, z, hex) => paint(new THREE.BoxGeometry(w, hh, d).translate(x, y, z), hex);
     const hull = (w, d, hh, hex) => [B(w, hh, d, 0, hh / 2, 0, hex), paint(new THREE.CylinderGeometry(w / 1.732, w / 1.732, hh, 3).scale(1, 1, 1.3).translate(0, hh / 2, d / 2 + w * 0.375), hex)]; // a box with a pointed bow
-    const boat = (parts, x, z, yaw) => { const m = new THREE.Mesh(mergeGeometries(parts), plain); m.castShadow = true; m.position.set(wx(z), WATER_Y + 0.1, wz(x)); m.rotation.y = yaw; root.add(m); return m; };
+    const boat = (parts, x, z, yaw) => { const m = new THREE.Mesh(mergeGeometries(parts), plain); m.castShadow = true; m.position.set(wx(z), WATER_Y + 0.1, wz(x)); m.rotation.y = yaw + Math.PI; root.add(m); return m; };
     this.boats = [
       boat([...hull(2.6, 5, 1, TEAL), B(1.6, 0.1, 4, 0, 1.0, 0, 0x147a70), B(0.7, 1.1, 0.5, 0, 1.2, -2.6, BLACK), figure({ ...PRISONER, hair: 0xff7eb6 }).translate(0, 0.55, -0.4)], -22, FRONT + 9.5, 0.15),
       boat([...hull(3.4, 8, 1.4, NAVY), B(3.5, 0.25, 8, 0, 1.15, 0, LIME), B(2.4, 1.3, 2.6, 0, 2.0, 0.4, WHITE), B(2.2, 0.8, 0.1, 0, 2.3, 1.75, 0x8fc6ee), B(0.5, 0.35, 0.5, 0, 2.85, 0.4, 0xe23a2e), B(1.4, 1.2, 0.7, 0, 1.6, -4, BLACK), figure(POLICE).translate(0.6, 1.2, -1.6)], 20, FRONT + 8, -0.5),

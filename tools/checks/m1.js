@@ -5,7 +5,7 @@ const path = require('path');
 // the lap round the block, as (x, z, speed) points for the autopilot: out of the gate, right turns at every corner
 const LAP = [[-64, 31, 4], [-72, 37.4, 6], [-114, 37.4, 8], [-121.4, 30, 6], [-121.4, -30, 8], [-116, -37.4, 6], [-20, -37.4, 8], [34, -37.4, 8],
   [37.4, -30, 6], [37.4, 30, 8], [34, 37.4, 6], [-56, 37.4, 8], [-64, 31, 4], [-64, 20, 5], [-64, 5.5, 3]];
-const SLALOM = [[-67, -1], [-67, 1], [-61, 6], [-61, 8], [-67, 13], [-67, 15]];
+const SLALOM = [[-67, -1], [-67, 1], [-61, 6], [-61, 8], [-67, 13], [-67, 16.5]];
 
 module.exports = async (page, assert, shot) => {
   await page.addScriptTag({ path: path.join(__dirname, 'lib', 'autopilot.js') });

@@ -177,12 +177,12 @@ export class UI {
 
   _mapBase() {
     const c = document.createElement('canvas'); c.width = 156; c.height = 296; const g = c.getContext('2d');
-    this.ms = 290 / (2 * HL + 2 * SHORE); this.mx = (x) => 90 + x * this.ms; this.mz = (z) => 148 + z * this.ms;
+    this.ms = 290 / (2 * HL + 2 * SHORE); this.mx = (x) => 66 + x * this.ms; this.mz = (z) => 148 + z * this.ms;
     g.fillStyle = '#b9bcc4'; g.beginPath(); g.roundRect(this.mx(-HW - SHORE), this.mz(-HL - SHORE), (2 * HW + 2 * SHORE) * this.ms, (2 * HL + 2 * SHORE) * this.ms, 5); g.fill();
     // Prison Island and its causeway
-    g.fillRect(this.mx(ISLAND.x - 24), this.mz(ISLAND.z - 34), 58 * this.ms, 68 * this.ms);
-    g.fillRect(this.mx(ISLAND.x), this.mz(ISLAND.z) - 1.5, (-HW - ISLAND.x) * this.ms, 3);
-    g.fillStyle = '#a9552c'; g.fillRect(this.mx(ISLAND.x - 12), this.mz(ISLAND.z - 23), 18 * this.ms, 46 * this.ms);
+    g.fillRect(this.mx(ISLAND.x - 34), this.mz(ISLAND.z - 34), 58 * this.ms, 68 * this.ms);
+    g.fillRect(this.mx(HW), this.mz(ISLAND.z) - 1.5, (ISLAND.x - HW) * this.ms, 3);
+    g.fillStyle = '#a9552c'; g.fillRect(this.mx(ISLAND.x - 6), this.mz(ISLAND.z - 23), 18 * this.ms, 46 * this.ms);
     g.fillStyle = '#6f7684';
     for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { if (inPark(i, j)) continue; g.fillRect(this.mx(bx(i)), this.mz(bz(j)), BLOCK * this.ms, BLOCK * this.ms); }
     g.fillStyle = '#5fc24f'; g.fillRect(this.mx(PARK.x0), this.mz(PARK.z0), (PARK.x1 - PARK.x0) * this.ms, (PARK.z1 - PARK.z0) * this.ms);

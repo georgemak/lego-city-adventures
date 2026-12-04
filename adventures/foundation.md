@@ -67,7 +67,7 @@ the source of truth; the docs use the same ones.
 | Lanes | Right-hand traffic, lane centre 4.6 m from the road centre. Kerb parking 8.4 m from the centre. See `city-map.md`. |
 | Intersection `N(a,s)` | where avenue `a` meets street `s`: `(ax(a), sz(s))`. Routes are lists of `[a, s]`. |
 | Traffic lights | One global 16 s cycle in `props.phase`: avenues (north–south) green 0–7, yellow 7–8, red 8–16; streets (east–west) red 0–8, green 8–15, yellow 15–16. AI cars stop 13 m before the intersection centre. |
-| Keys | See §4.2. `F`/`Enter`/click = **Action** (context). `C` = get in/out. `R` = siren. `X` = handbrake. `Tab` = big map. `1–4` = choices. |
+| Keys | See §4.2. `F`/`Enter`/click = **Action** (context). `C` = get in/out. `R` = siren. In a car `Space` = handbrake (also `X`). `Tab` = big map. `1–4` = choices. |
 | Saving | `save.progress[id] = { done, stars }` and `save.coins` (new games start with 20) exist. Still to come: `best` in progress and `save.stickers[]`. Unlocks are computed from `progress` and each entry's `requires`, never stored. |
 | Debug URL | Works today: `?unlock=all`. To come (WP-0): `?mission=m4&cp=escape&coins=99&seed=7&assist=1.3`. |
 | Tests | `tools/checks/<name>.js`, run with `node tools/checks/run.cjs <name>`. Drive the game with `window.__game`. |
@@ -134,7 +134,7 @@ New fields, read like the existing ones:
 | Field | Keyboard | Gamepad |
 | --- | --- | --- |
 | `sirenPressed` | R | LB (4) |
-| `handbrake` | X (held) | D-pad down (13) |
+| `handbrake` | Space or X (held) | A (0) or D-pad down (13) |
 | `mapPressed` | Tab | D-pad left (14) |
 | `choicePressed` | 1, 2, 3, 4 → `1..4`, else `0` | D-pad up/right/down/left while a choice is open |
 | `up` / `down` (helicopter) | Space / Shift (held) | A / B |
@@ -442,7 +442,7 @@ and every entry still opens its coming-soon preview.
 
 ### WP-B Vehicles, physics, player, camera, input, audio
 
-**Physics on top of Spidey's driving.** Keep today's longitudinal numbers (accelerate 18 m/s², top 24, turbo 28 → 34,
+**Physics on top of Spidey's driving.** **Superseded by the car in `src/car.js`** (cars no longer hop; `allowHop` is gone): top 100 km/h (27.8 m/s), turbo 34, Space is the handbrake, too much gas in a fast turn drifts. The plan was: keep today's longitudinal numbers (accelerate 18 m/s², top 24, turbo 28 → 34,
 brake 40, reverse to −10, coast damping 0.8) and add:
 
 | Feature | How |

@@ -81,7 +81,7 @@ toast + a passenger line + a penalty on this fare. Normal fares **never fail** f
 | `redLight` | −3 🪙, −3 s | "Hey! That light was red!" |
 | `pavement` | −1 🪙 per second | "We're on the sidewalk!" |
 | `crash` | −2 🪙 | "Ouch! Careful!" |
-| hop (Space) | −1 🪙 | "Wheee… no, wait, don't do that!" |
+| hop (cars no longer hop: Space is the handbrake) | — | "Wheee… no, wait, don't do that!" |
 
 ## RUSH fare: drive like a maniac
 
@@ -91,7 +91,7 @@ shouts "GO GO GO!". `rules.unwatch()` — nothing is penalised. Instead there ar
 | Stunt | How it is detected | Bonus |
 | --- | --- | --- |
 | Near miss | passing within 2.5 m of a traffic car (`props.cars` positions) at > 15 m/s, without touching | +2 🪙 "CLOSE ONE!" |
-| Big air | hop or kerb launch with > 0.8 s in the air | +3 🪙 "BIG AIR!" |
+| Big air | kerb launch with > 0.8 s in the air (no longer possible: cars do not hop) | +3 🪙 "BIG AIR!" |
 | Drift | `skid` events for > 1.5 s in a row (handbrake) | +2 🪙 "DRIFT!" |
 | Shortcut | driving through the park lawn | +1 🪙 "SHORTCUT!" |
 | Red-light dash | crossing a red light (normally bad) | +1 🪙 "WHOOSH!" |

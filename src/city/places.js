@@ -15,7 +15,7 @@ export const PLACES = Object.fromEntries([
   place('policeStation', 'Police Station', '🚓', bx(2) + 64, bz(15) + 32, { block: [2, 15] }), // the barrier gate
   place('helipad', 'Police helipad', '🚁', bx(2) + 64, bz(15) + 32, { block: [2, 15] }), // reached through the station gate
   place('prison', 'Brick Rock Prison', '🔒', bx(0) + 32, bz(0) + 64, { block: [0, 0] }), // the gate
-  place('prisonIsland', 'Prison Island', '🏝️', -452, sz(1)), // the gate at the end of the causeway (city/prison-island.js)
+  place('prisonIsland', 'Prison Island', '🏝️', 452, sz(1)), // the gate at the end of the causeway (city/prison-island.js)
   place('safehouse', "Rusty's Secret Garage", '🏚️', bx(8) + 32, bz(20), { block: [8, 20] }),
   place('diner', 'Rocket Diner', '🚀', ax(7) + 8.4, bz(11) + 32, { block: [7, 11] }),
   place('fireStation', 'Fire Station', '🚒', ax(2) + 8.4, bz(11) + 32, { block: [1, 11] }),
