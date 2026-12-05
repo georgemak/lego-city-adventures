@@ -50,6 +50,7 @@ b { font-weight: 900; }
 .opts button, .ghost { padding: 9px 8px; font: 900 16px "Comic Sans MS", sans-serif; color: #1d1530; background: #fff8dc; border: 3px solid #1d1530; border-radius: 14px; cursor: pointer; }
 .opts button:hover { background: #ffe9a0; }
 .ghost { margin-top: 12px; background: transparent; border: 2px solid #b9b4c4; color: #7a7490; font-size: 13px; }
+#menu button:focus, #menu input:focus, #pause button:focus { outline: 4px solid #ff5a1f; outline-offset: 4px; }
 
 .wide { display: block; width: 100%; margin: -4px 0 12px; padding: 10px 8px; font: 900 19px "Comic Sans MS", sans-serif; color: #fff; background: #2c9be8; border: 3px solid #1d1530; border-radius: 14px; box-shadow: 0 4px 0 #1d1530; cursor: pointer; }
 .wide:hover { background: #45adf2; }

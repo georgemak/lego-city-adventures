@@ -210,6 +210,7 @@ function update(dt) {
 function tick(raw) {
   const dt = Math.min(raw, 1 / 24);
   input.update();
+  const menu = mode !== 'play'; // so the press that opens a menu does not also work it
   const frozen = mode === 'pause' || (mode === 'select' && selectFrom === 'pause'); // the world waits behind these screens
   if (mode === 'play') { update(dt); autoQuality(raw); }
   else if (!frozen) { // start menu, and the select screen opened from it: the camera circles the hero
@@ -218,8 +219,11 @@ function tick(raw) {
     cam.update(dt, NOINPUT, player, 0);
     props.update(dt, time, sky.night);
   }
-  if (mode === 'select') { ui.selectInput(dt, input.moveX, input.moveY, input.jumpPressed); if (input.pausePressed) ui.onSelectBack(); }
-  else if (mode === 'pause' && input.pausePressed) ui.onResume();
+  if (menu) {
+    ui.menuInput(dt, input.moveX, input.moveY, input.jumpPressed);
+    if (mode === 'select' && input.pausePressed) ui.onSelectBack();
+    else if (mode === 'pause' && input.pausePressed) ui.onResume();
+  }
   if (!frozen) {
     if (save.time === 'Always Day') sky.tod = 0.2; else if (save.time === 'Always Night') sky.tod = 0.75;
     sky.update(dt, player.pos, camera, time);

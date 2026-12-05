@@ -84,6 +84,7 @@ export class Input {
       lx += dz(pad.axes[2]) * 1.6; ly += dz(pad.axes[3]) * 1.2;
       const b = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
       const bp = (i) => b(i) && !this._padPrev[i];
+      if (!this.active) { if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) my = 1; if (b(13)) my = -1; } // menus: the D-pad moves too
       if (b(0)) jump = true; if (bp(0)) jumpPressed = true;
       if (b(2) || b(7) || b(5)) action = true; if (bp(2) || bp(7) || bp(5)) actionPressed = true;
       if (b(1) || b(6)) sprint = true;
