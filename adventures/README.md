@@ -30,6 +30,7 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | 6 | `m6` | **Jailbreak Patrol** — catch 4–5 villains before they reach the bridges, timed for a 7-year-old | Officer {name} | police car (`police-station-…png`) | Police station | m5 | [06](missions/06-jailbreak-patrol.md) |
 | 7 | `m7` | **Special Delivery** — lift the van's gate and the shop gates, push boxes on the hand truck, match pictures | Courier {name} | delivery van + hand truck (`delivery-van.webp`) | Warehouse | m1 | [07](missions/07-special-delivery.md) |
 | 8 | `m8` | **Fire Rescue** — 5 fire calls: extinguisher, water cannon on the ladder, hydrant refills, window rescues | Firefighter {name} | fire truck (`fire-truck.webp`) | Fire station | m1 | [08](missions/08-fire-rescue.md) |
+| 9 | `m9` | **City Sights Tour** — drive the open-top double-decker round 7 tour stops: tourists hop on and off with tickets, slow down for photos, keep to a timetable on a clock, counting questions at the stops | Driver {name} | double-decker tour bus (new model) | Tower Square | m1 | [09](missions/09-city-tour.md) |
 
 | Side quest | id | What you do | Starts at | Doc |
 | --- | --- | --- | --- | --- |

@@ -16,8 +16,8 @@ module.exports = async (page, assert, shot) => {
     };
   });
   assert(r.mode === 'select' && r.shown && r.hud, 'PLAY! opens the adventure select screen, HUD hidden');
-  assert(r.missions === 8 && r.side === 7, `8 missions and 7 side quests listed (${r.missions}, ${r.side})`);
-  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
+  assert(r.missions === 9 && r.side === 7, `9 missions and 7 side quests listed (${r.missions}, ${r.side})`);
+  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
   assert(r.coins.includes('20'), 'a new game starts with 20 coins: ' + r.coins);
   await shot('select.png');
 

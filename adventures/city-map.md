@@ -126,4 +126,5 @@ Lists of intersections `[avenue, street]`; WP-E's `roads.polyline` turns them in
 | `m6Burt` | prison gate → `[1,1] [3,1] [3,4] [9,4] [9,6]` → north bridge | M6 |
 | `m6Raven` | prison gate → `[1,1] [1,16] [9,16]` → south bridge | M6 |
 | `m6Max` | prison gate → `[1,1] [1,10] [9,10] [9,16]` → south bridge | M6 (Normal) |
+| `m9Tour` | Tower Square → `[5,12] [5,10] [3,10] [3,5] [8,5] [8,1] [9,1] [9,21] [4,21] [4,13] [7,13] [7,11] [4,11] [4,12]` → Tower Square (~5.2 km, 7 stops) | M9 |
 | `m7Deliveries` | warehouse → toy shop → building site → car wash → Pip's house → fire station → warehouse | M7 |

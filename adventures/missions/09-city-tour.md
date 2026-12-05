@@ -1,0 +1,210 @@
+# Mission 9 — City Sights Tour (the double-decker bus)
+
+| | |
+| --- | --- |
+| id / folder | `m9` · `src/missions/m9-tour/` · check `tools/checks/m9.js` |
+| Hero | **Driver {name}** — costume: bus driver (cream shirt, red waistcoat, red cap with a yellow band); **Gigi the tour guide** rides on the top deck |
+| Vehicle | `tourBus` model (new, see below), a heavy and long PlayerCar-based vehicle like the prisoner van (`src/missions/m4-transport/van.js`) |
+| Starts at | `tourSquare` beacon (Tower Square, the kerb of street 12 in front of the Big Tower) |
+| Requires | `m1` |
+| Length | 10–14 minutes (7 stops, one big loop, a checkpoint at every stop) |
+| Uses | PlayerCar, the traffic rules of Taxi Dash (`m2-taxi/rules.js`), tourist figures like the taxi passengers (`m2-taxi/passengers.js`), lane routes and chevrons (`m4-transport/gps.js`), `game.quiz` for counting and clock questions, the city's landmarks as sights |
+
+## Story
+
+> **Gigi (tour guide, on the top deck, pitch 1.25):** "Welcome aboard the Brick City Sights Tour! I'm Gigi, and
+> {name} is our driver. Today we'll see the giant duck, the bridges, Prison Island, the Ferris wheel and the Rocket
+> Diner. Driver, please stop at every tour stop so our visitors can hop on and hop off!"
+
+The tour is **hop-on hop-off**: at each stop some tourists climb off to visit a sight and new ones climb on. The kid's
+job is to drive smoothly, stop in the bays, open and close the doors, keep to the timetable, and slow down at the
+sights so everyone gets their photos.
+
+## The tour bus
+
+| | |
+| --- | --- |
+| Look | Bright red `#d63a26` open-top double-decker with a cream-yellow `#f2c12e` band, **BRICK CITY TOURS** in yellow along both sides, a destination sign "CITY TOUR 🗺️" over the windscreen, a yellow railing with studs round the open top deck, 12 blue seats on top (6 rows of 2) and 8 below behind windows, the staircase showing at the back, two folding doors on the right (front and middle), big mirrors on stalks, black wheels on two axles. No logos. |
+| Size | 2.6 × 10.5 × 4.3 m (top of the railing); front axle 1.8 m behind the nose, rear axle 6.5 m behind the front axle |
+| `parts` | `doorFront`, `doorMid` (fold open), `body` (kneels 0.15 m at stops), `seatsTop[12]`, `seatsLow[8]` (where tourist figures sit), `sign` |
+| Driving | top speed 19 m/s on Easy, 17 m/s (60 km/h) on Normal, no turbo, softer pedals and slower steering. The car physics' power drift is off (`PlayerCar.drift = 0`: a bus never slides). 4 extra collision spheres along its length so the nose and tail don't poke into walls or traffic. |
+| Turning | it needs room. Orange chevrons flow along the right-hand lane to the next stop, so a kid can follow the line; the route also shows on the minimap. |
+| Camera | further back and higher (17 m, at least 5.5 m up). **V** switches to the top-deck view for sightseeing and back. |
+| Doors | **F** when stopped in a bay: the bus kneels and the doors fold open with a hiss. With the doors open the bus will not move (a beep and "Close the doors first!"). **F** again closes them. |
+
+## The route and the stops
+
+One loop of about 5.2 km, starting and ending at Tower Square, every stop on the kerb of the lane the bus is in.
+Crossings are `[avenue, street]` as in `city-map.md`; the route goes into `ROUTES.m9Tour`:
+`[5,12] [5,10] [3,10] [3,5] [8,5] [8,1] [9,1] [9,21] [4,21] [4,13] [7,13] [7,11] [4,11] [4,12]`.
+
+| # | Stop (`places.js` id) | Bay: kerb x, z, facing | The sight | Who gets off here |
+| --- | --- | --- | --- | --- |
+| 1 | Tower Square (`tourSquare`) | street 12, (0, 133.9), east | the Big Tower | everyone, at the end |
+| 2 | Park Gate (`tourPark`) | street 10, (8, −49.9), west (room to straighten after the turn) | the park, Frank's Hot Dog Hut, the giant duck | 🌭 |
+| 3 | Prison Island Lookout (`tourIsland`) | street 1, (350, −790.1), east | Prison Island across the causeway, its shark and boats | 🏝️ |
+| 4 | Red Bridge (`tourRedBridge`) | avenue 9, (370.1, −400), south | the north suspension bridge | 🌉 |
+| 5 | Blue Bridge (`tourBlueBridge`) | avenue 9, (370.1, 440), south | the south suspension bridge | ⛵ |
+| 6 | Pier & Ferris Wheel (`tourPier`) | street 21, (40, 874.1), west | the pier, the Ferris wheel, the Scoops van | 🎡 |
+| 7 | Rocket Diner (`tourDiner`) | avenue 7, (217.9, 84), north | the diner with the rocket on the roof | 🚀 |
+
+The bus's middle stands 7.9 m from the road's centre line in a bay. Each stop gets (built by this mission, in its folder):
+- a yellow painted **bay** on the road (14 × 3.4 m, "BUS" in the middle);
+- a **TOUR STOP** pole at the front of the bay, with the sight's icon;
+- a **shelter** with a queue spot for waiting tourists;
+- a zebra crossing at the Pier stop, where tourists cross to the pier.
+
+**Sights on the way** (`SIGHTS` in `stops.js`), each with a trigger radius for photos and a fun fact from Gigi: the car
+wash, the start building, the giant duck in the pond, Pip's house, Prison Island, the red bridge, the City Depot, the
+blue bridge, Rusty's old garage, the Ferris wheel, the Scoops van, the toy shop, the hospital, the Rocket Diner and,
+on the last leg home, the Big Tower.
+
+## Stages
+
+| # | Stage | Objective text | Done when | Checkpoint |
+| --- | --- | --- | --- | --- |
+| 1 | `meet` | Walk to Gigi at the tour stop | F next to Gigi at Tower Square; she climbs onto the top deck | `start` |
+| 2 | `getIn` | Get in the driver's seat (C), then press F to open the doors | the doors are open at stop 1 | |
+| 3 | `serve` | — / Tourists are hopping on… / All aboard! Press F to close the doors | tourists for this stop climb off, waiting ones climb on (6 at stop 1), the departure time has come, F closes the doors. At stop 1 this starts the tour clock at 10:00. | `stop1` … `stop7` as the bus leaves stop 1 … 7 |
+| 4 | `maths` | — | after leaving stops 3, 5 and 7: the quiz card (see below) | |
+| 5 | `drive` | Drive to {stop} · by {time} | the bus is stopped in the next bay and F pressed (see *Stopping*) | |
+| 6 | `results` | 🎉 Tour complete! | back in bay 1, everyone climbs off: tour report card, stars, coins; F finishes | |
+| – | `failed` | — | the fail card; F retries from the last checkpoint | |
+
+### Stopping
+
+- The bay counts when the bus is inside it (bay fit in *Tuning*), stopped (< 0.3 m/s) and lined up with the kerb.
+  The prompt says *"Press F to open the doors"*.
+- **Perfect stop**: the front bumper within 1.5 m of the tour-stop pole → "PERFECT STOP!" and a happiness bonus.
+- Driving past a stop where someone wanted to get off (more than 40 m past the bay) → *"That was our stop!"*. Those
+  tourists get off at the next stop instead, a bit grumpy.
+
+## Tourists: hop on, hop off
+
+- Brick figures from a pool of 8 looks: the taxi tourist (leafy shirt, sunglasses, suitcase), a family with a kid on
+  shoulders, grandparents, a photographer with a huge camera, a backpacker, a school pair with a flag, a lady with a
+  sun hat. Each has a **ticket** showing the icon of the stop they want (🌭 🏝️ 🌉 🎡 🚀).
+- **Getting on:** waiting tourists walk to the front door one by one, show their ticket (a bubble with the icon
+  appears over them), pay **2 coins** (a coin pops over the bus) and take a seat. The top deck fills first. Seated
+  figures are visible: heads and waving arms on the top deck, faces behind the lower windows.
+- **Getting off:** tourists whose ticket matches the stop climb off through the middle door, walk to the shelter,
+  then wander towards the sight and fade out after a while.
+- Counts per stop (seeded): 6 board at stop 1; then 1–4 off and 2–4 on at each stop, never more than 20 aboard;
+  everyone gets off at the end.
+- **Board panel** (HUD, top left): `🧍 9/20 aboard · 🌭 2 · 🏝️ 3 · 🌉 1 · 🎡 2 · 🚀 1`, so the kid sees who is going where.
+
+### A maths moment at the stops (game.quiz)
+
+After leaving three stops (Prison Island Lookout, Blue Bridge, Rocket Diner), Gigi asks a counting question on the quiz
+card. It is built from the real numbers at that stop and fitted to what the player has learnt:
+- taking away: *"There were 9 tourists on the bus. 3 got off. How many were left?"* (`sub10`/`sub18`/`sub20` by size),
+  or adding when nobody got off: *"6 tourists were on the bus and 2 got on. How many now?"*;
+- times, at the Blue Bridge once `mul2510` is learnt: *"4 tourists got on and each paid 2 coins. How many coins?"*;
+- telling the time, at the Rocket Diner once `oclock` is learnt: *"When are we back?"* with the return time on the
+  clock face (o'clock, half past, quarter or five-minute skill, whichever the time needs and the player has reached).
+
+Build each question with the helpers in `src/quiz/questions.js` (`plus`, `minus`, `times`, `timeWords`) and set its
+`skill` to the matching skill id, so it counts towards that skill's mastery. A right answer adds happiness; a wrong one
+never costs anything.
+
+## Sightseeing
+
+- Passing a sight within its radius at the photo speed or slower (35 km/h Easy, 30 km/h Normal) for over half a second: the top-deck tourists raise their cameras (flashes,
+  `fx.sparkle`), say *"Oooh!"*, and Gigi tells the fun fact. +5 happiness, once per sight.
+- Faster: *"Too fast for photos!"* once the bus leaves the sight, and the sight is missed.
+- Near a sight the dashboard shows 📷 and its name, turning into *"slow down to 30!"* (35 on Easy) when too fast.
+
+## Timetable and telling the time
+
+- A tour clock on the HUD (a small clock face plus words, e.g. "quarter past 10"). It starts at **10:00** and runs
+  **1 tour minute every 6 seconds**.
+- The **timetable card** (Tab, or shown at each stop) lists each stop with a clock face and the time in words. Each
+  departure time is worked out from the road distance at 11 m/s plus 35 s at each stop, rounded to 5 minutes.
+- Arriving on time (within 2 tour minutes either side) gives a bonus. Late costs a little happiness per late minute
+  (at most −10). Early means waiting: the doors stay open and Gigi says *"We leave at half past 10 — watch the
+  clock!"* while the minute hand moves. This is practice reading the clock without any pressure.
+
+## Happiness (the tour rating)
+
+A meter from 0 to 100, starting at 70, shown as a row of smiley faces.
+
+| Event | Change |
+| --- | --- |
+| A sight photographed (at the photo speed or slower) | +5 |
+| Perfect stop / on time | +3 / +5 |
+| A maths moment right | +3 |
+| Crash or bump into anything | −8 |
+| Taking a corner too fast (sideways push over 6 m/s²): top-deck hats fly off | −4 |
+| Hard braking (over 12 m/s²): *"My ice cream!"* | −3 |
+| Red light, driving on the pavement | −10, −2 |
+| Driving past a stop where someone wanted off | −10 |
+
+## Win
+
+The bus is back at Tower Square with everyone dropped at their stops. The doors open, everyone climbs off and waves,
+Gigi says *"Thank you for touring Brick City!"*, and confetti flies from the top deck.
+
+## Fail and retry
+
+| Fail | Easy | Normal | Restart |
+| --- | --- | --- | --- |
+| Happiness reaches 0: *"The tourists want to walk!"* | never (happiness stops at 20) | yes | the last stop's checkpoint (bus in that bay, doors closed, the same tourists aboard, clock at the departure time) |
+| The bus left behind (the hero walks more than 120 m away) | yes | yes | the last checkpoint |
+
+## Score
+
+| Stars | When |
+| --- | --- |
+| ⭐⭐⭐ | happiness ≥ 85 at the end |
+| ⭐⭐ | happiness ≥ 60 |
+| ⭐ | finished |
+
+Coins: 2 per tourist boarding (about 40 over the tour) plus a tip of happiness ÷ 10. Sticker: **Tour Guide Star** 🗺️.
+
+## Tuning
+
+| Knob | Easy | Normal |
+| --- | --- | --- |
+| Bus top speed | 19 m/s | 17 m/s |
+| Bay fit | inside 16 × 5 m, ±20° | inside 14 × 4 m, ±15° |
+| Photo speed | 35 km/h | 30 km/h |
+| On-time window | ±4 tour minutes | ±2 |
+| Happiness floor | 20 | 0 |
+
+Easy is the default; add `?m9=normal` to the URL for Normal.
+
+## Voice lines
+
+- Gigi: "Next stop: the Park Gate, for hot dogs and the giant duck!" · "Slow down, everyone wants a photo!" ·
+  "On your left, the Big Tower: as tall as 150 giraffes standing on each other!" · "That's Prison Island. Don't worry,
+  the shark is friendly… mostly!" · "Hold on to your hats!" · "Perfect stop, driver!" · "All aboard! Close the doors!"
+- Tourists: "Is this the bridge stop?" · "Oooh, a giant duck!" · "Say cheese!" · "That was our stop!" · "Thank you, driver!"
+
+## Build list
+
+- `src/missions/m9-tour/index.js`: stages, serving stops, happiness, sights and photos, timetable, maths moments, checkpoints, results, the camera.
+- `src/missions/m9-tour/bus.js`: TourBus (PlayerCar subclass: speeds, end spheres, kneeling, doors, door interlock, seats).
+- `src/car.js`: a `drift` knob on PlayerCar (1 = the car's power drift, 0 = none).
+- `src/vehicles/models/tour-bus.js`: the model (owned by this mission; other adventures may reuse it).
+- `src/missions/m9-tour/stops.js`: the stops, legs of the route, sights and fun facts; bays, poles, shelters, the zebra crossing, queue spots.
+- `src/missions/m9-tour/tourists.js`: the pool of looks, ticket bubbles, walking, seating; Gigi with her microphone.
+- `src/missions/m9-tour/hud.js`: the board panel, happiness smileys, the tour clock, the timetable card, the route on the minimap.
+- `src/city/places.js`: the 7 tour stops and `ROUTES.m9Tour`.
+- `src/missions/index.js`: one new registry entry `m9` (n: 9, 🚌, "City Sights Tour", hero "Driver {name}",
+  start `tourSquare`, requires `['m1']`) and the stub folder. This is the one time the registry is edited for a new mission.
+- `tools/checks/m9.js`, added to `run.cjs`'s default list.
+
+## Acceptance checks
+
+1. Mission 9 is listed and starts at Tower Square after Mission 1; Gigi is on the top deck.
+2. Doors open only when stopped in a bay; with them open, W does not move the bus; F closes them.
+3. Stop 1: six tourists board with tickets and coins; the board panel counts them; the top deck fills first.
+4. Scripted drive along `ROUTES.m9Tour` (teleport per leg): at each stop exactly the ticketed tourists get off and
+   2–4 get on; never more than 20 aboard.
+5. A sight passed at 25 km/h gives a photo moment; at 50 km/h it is missed.
+6. A fast corner sends hats flying (−4); a red light costs 10; a perfect stop and an on-time arrival add happiness.
+7. Driving 50 m past stop 3 with 🏝️ tourists aboard: "That was our stop!", and they get off at stop 4.
+8. The timetable times are multiples of 5 minutes and in order; arriving early waits until the departure time.
+9. The maths moment uses the real counts (quiz auto mode in tests answers it).
+10. Happiness 0 on Normal fails and the retry restores the last stop exactly; Easy never fails.
+11. Back at Tower Square: everyone off, results, coins, sticker; quitting removes the bus, tourists, stops and HUD.

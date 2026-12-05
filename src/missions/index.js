@@ -13,6 +13,7 @@ import M5 from './m5-escape/index.js';
 import M6 from './m6-jailbreak/index.js';
 import M7 from './m7-delivery/index.js';
 import M8 from './m8-fire/index.js';
+import M9 from './m9-tour/index.js';
 import CarWash from './sq-carwash/index.js';
 import HotDog from './sq-hotdog/index.js';
 import IceCream from './sq-icecream/index.js';
@@ -39,6 +40,8 @@ export const ADVENTURES = [
     blurb: 'Lift the gate and wheel boxes to shops all over town.', cls: M7 },
   { id: 'm8', kind: 'mission', n: 8, title: 'Fire Rescue', icon: '🚒', color: '#d62b1f', hero: 'Firefighter {name}', start: 'fireStation', requires: ['m1'],
     blurb: 'Race to the fires and spray them out with your ladder hose.', cls: M8 },
+  { id: 'm9', kind: 'mission', n: 9, title: 'City Sights Tour', icon: '🚌', color: '#d63a26', hero: 'Driver {name}', start: 'tourSquare', requires: ['m1'],
+    blurb: 'Drive the double-decker tour bus: tourists hop on and off at the sights.', cls: M9 },
 
   // ---------- side quests: open from the start ----------
   { id: 'sq-carwash', kind: 'side', title: 'Bubbles Car Wash', icon: '🫧', color: '#2c9be8', hero: '{name}', start: 'carWash', requires: [],

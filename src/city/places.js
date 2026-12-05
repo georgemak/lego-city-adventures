@@ -17,6 +17,8 @@ export const PLACES = Object.fromEntries([
   place('helipad', 'Police helipad', '🚁', bx(2) + 64, bz(15) + 32, { block: [2, 15] }), // reached through the station gate
   place('prison', 'Brick Rock Prison', '🔒', bx(0) + 32, bz(0) + 64, { block: [0, 0] }), // the gate
   place('prisonIsland', 'Prison Island', '🏝️', 452, sz(1)), // the gate at the end of the causeway (city/prison-island.js)
+  // the City Sights Tour's stops (missions/m9-tour/stops.js has the bays): the bus waits at Tower Square
+  place('tourSquare', 'Tower Square tour stop', '🚌', 0, sz(12) + 7.9),
   place('safehouse', "Rusty's Secret Garage", '🏚️', bx(8) + 32, bz(20), { block: [8, 20] }),
   place('diner', 'Rocket Diner', '🚀', ax(7) + 8.4, bz(11) + 32, { block: [7, 11] }),
   place('fireStation', 'Fire Station', '🚒', ax(2) + 8.4, bz(11) + 32, { block: [1, 11] }),
@@ -37,4 +39,5 @@ export const PLACES = Object.fromEntries([
 // Ways through the city that more than one adventure drives: crossings [avenue, street] in order.
 export const ROUTES = {
   m4Transport: [[3, 15], [3, 12], [6, 12], [6, 5], [1, 5], [1, 1]], // police station gate → prison gate (Mission 4; Mission 5's van)
+  m9Tour: [[5, 12], [5, 10], [3, 10], [3, 5], [8, 5], [8, 1], [9, 1], [9, 21], [4, 21], [4, 13], [7, 13], [7, 11], [4, 11], [4, 12]], // the tour bus loop from Tower Square (Mission 9)
 };

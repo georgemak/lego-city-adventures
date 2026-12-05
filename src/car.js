@@ -28,6 +28,7 @@ export class PlayerCar {
     this.grounded = true; this.driven = false; this.turbo = false; this.handbrake = false; this.bonkT = 0; this.puffT = 0;
     // switches adventures may flip (and put back when they end)
     this.allowTurbo = true;
+    this.drift = 1;      // 0: the tyres never let go under gas (a bus), 1: the car drifts
     this.frozen = false; // ignore the controls and roll to a stop (fail screens, cut-scenes)
     this.seatX = 0;      // driver's seat offset across the car (a passenger can sit beside the driver)
     // what happened this frame: { type: 'bonk' | 'hit' | 'kerb' | 'land' | 'skid', impact?, what? }
@@ -158,7 +159,7 @@ export class PlayerCar {
     this.steer = damp(this.steer, drive ? drive.moveX : 0, 10, dt);
     // gas, speed and steering together are too much for the back tyres (W + A on a keyboard is 0.7 of each)
     const gas = clamp(thr / 0.7, 0, 1) * clamp((s - 12) / 8, 0, 1) * clamp((Math.abs(this.steer) - 0.25) / 0.4, 0, 1);
-    let want = -this.steer * (2.6 / (1 + Math.abs(s) / 26)) * clamp(Math.abs(s) / 5, 0, 1) * Math.sign(s) * (locked ? 1.35 : 1 + 0.4 * gas);
+    let want = -this.steer * (2.6 / (1 + Math.abs(s) / 26)) * clamp(Math.abs(s) / 5, 0, 1) * Math.sign(s) * (locked ? 1.35 : 1 + 0.4 * gas * this.drift);
     const beta = s > 3 ? Math.atan2(vs, s) : 0; // the angle between the nose and where the car is really going
     want += SELF * Math.sign(beta) * Math.max(0, Math.abs(beta) - FREE_SLIP);
     this.yawRate = this.grounded ? damp(this.yawRate, want, STEER_RESP, dt) : damp(this.yawRate, 0, 3, dt);
@@ -168,7 +169,7 @@ export class PlayerCar {
     let vx = fx0 * s + fz0 * vs, vz = fz0 * s - fx0 * vs;
     s = vx * fx + vz * fz; vs = vx * fz - vz * fx;
     if (this.grounded) {
-      const hold = HOLD * (locked ? 0.3 : 1 - (this.turbo ? 0.42 : 0.32) * gas); // … so they hold less, and the tail slides
+      const hold = HOLD * (locked ? 0.3 : 1 - (this.turbo ? 0.42 : 0.32) * gas * this.drift); // … so they hold less, and the tail slides
       vs -= clamp(vs * (1 - Math.exp(-GRIP * dt)), -hold * dt, hold * dt);
     }
     vx = fx * s + fz * vs; vz = fz * s - fx * vs;
