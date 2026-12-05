@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), http = require('http'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '../..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const names = process.argv.length > 2 ? process.argv.slice(2) : ['moves', 'car', 'street', 'island', 'select', 'm1', 'm4', 'm5'];
+const names = process.argv.length > 2 ? process.argv.slice(2) : ['moves', 'car', 'street', 'island', 'select', 'm1', 'm4', 'm5', 'm7'];
 
 (async () => {
   const srv = http.createServer((req, res) => {
