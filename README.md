@@ -23,6 +23,7 @@ Press **F11** or use *Pause → Full screen* for the best view.
 | Get in / out of your car | C (when you are next to it) | Back or D-pad up |
 | Back to the start | H | |
 | Pause / options | P or Esc | Start |
+| Menus | Mouse, or arrow keys and Space | Left stick or D-pad, then A |
 | Mute | M | |
 
 Click / F / Enter (X / RT on a gamepad) is read as an *action* button but does nothing yet: it is free for missions to use.

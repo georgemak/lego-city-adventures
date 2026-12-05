@@ -90,7 +90,10 @@ export class UI {
       $('#ages').appendChild(b);
     }
     $('#playBtn').onclick = () => { save.name = nameIn.value.trim().slice(0, 14); if (this.onPlay) this.onPlay(); };
-    nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#playBtn').click(); });
+    nameIn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('#playBtn').click();
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this._navMove(0, e.key === 'ArrowDown' ? 1 : -1); }
+    });
     $('#resumeBtn').onclick = () => this.onResume && this.onResume();
     $('#resetBtn').onclick = () => this.onReset && this.onReset();
     for (const id of ['optMusic', 'optVoice', 'optQuality', 'optTime', 'optFull', 'optHome', 'optAge']) $('#' + id).onclick = () => this.onOption && this.onOption(id);
@@ -107,6 +110,7 @@ export class UI {
     this.pause.classList.toggle('hidden', which !== 'pause');
     this.select.classList.toggle('hidden', which !== 'select');
     this.hud.classList.toggle('hidden', which === 'menu' || which === 'select');
+    if (which === 'menu' || which === 'pause') $(which === 'menu' ? '#playBtn' : '#resumeBtn').focus({ preventScroll: true });
   }
 
   // ---------- adventure select ----------
@@ -146,30 +150,40 @@ export class UI {
     if (this.onLocked) this.onLocked(c);
   }
 
-  // gamepad / WASD / arrows: move between the select buttons; Space or A presses the one in focus
-  selectInput(dt, mx, my, press) {
+  // gamepad / WASD / arrows: move between the buttons of the open menu; Space or A presses the one in focus
+  menuInput(dt, mx, my, press) {
     const n = this.selNav, dx = Math.abs(mx) > 0.5 ? Math.sign(mx) : 0, dy = Math.abs(my) > 0.5 ? -Math.sign(my) : 0;
-    if (dx !== n.x || dy !== n.y) { n.x = dx; n.y = dy; n.t = 0; if (dx || dy) this._selMove(dx, dy); }
-    else if (dx || dy) { n.t += dt; if (n.t > 0.42) { n.t -= 0.14; this._selMove(dx, dy); } }
-    if (press && this.selFocus) this.selFocus.click();
+    if (dx !== n.x || dy !== n.y) { n.x = dx; n.y = dy; n.t = 0; if (dx || dy) this._navMove(dx, dy); }
+    else if (dx || dy) { n.t += dt; if (n.t > 0.42) { n.t -= 0.14; this._navMove(dx, dy); } }
+    const { cur } = this._nav();
+    if (press && cur) cur.click();
   }
 
-  _selMove(dx, dy) {
-    const all = [...this.select.querySelectorAll('.nav')];
-    const cur = this.selFocus && all.includes(this.selFocus) ? this.selFocus : all[0];
+  // the open screen's buttons and the one in focus (on the select screen it follows the mouse too)
+  _nav() {
+    const sel = !this.select.classList.contains('hidden'), screen = sel ? this.select : this.menu.classList.contains('hidden') ? this.pause : this.menu;
+    const all = [...screen.querySelectorAll(sel ? '.nav' : 'button, input')], f = sel ? this.selFocus : document.activeElement;
+    return { sel, all, cur: all.includes(f) ? f : null };
+  }
+
+  _navMove(dx, dy) {
+    const { sel, all, cur: f } = this._nav(), cur = f || all[0];
     const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    // the next row (or column) in that direction first, then the closest card in it
-    const cand = [];
+    // the next row (or column) in that direction first, then the closest card in it;
+    // buttons lined up with this one (same row for left/right, same column for up/down) win over the rest
+    let cand = [];
     for (const b of all) {
       if (b === cur) continue;
       const q = b.getBoundingClientRect(), qx = q.left + q.width / 2, qy = q.top + q.height / 2;
       const along = (qx - cx) * dx + (qy - cy) * dy, side = Math.abs((qx - cx) * dy) + Math.abs((qy - cy) * dx);
-      if (along > 4) cand.push({ b, along, side });
+      const lined = dx ? q.top < r.bottom && q.bottom > r.top : q.left < r.right && q.right > r.left;
+      if (along > 4) cand.push({ b, along, side, lined });
     }
+    if (cand.some((c) => c.lined)) cand = cand.filter((c) => c.lined);
     const near = Math.min(...cand.map((c) => c.along));
     let best = null, bestD = Infinity;
     for (const c of cand) if (c.along <= near + 40 && c.side + c.along * 0.01 < bestD) { bestD = c.side + c.along * 0.01; best = c.b; }
-    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); this._selInfo(best); }
+    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); if (sel) this._selInfo(best); }
   }
   setOptions(o) {
     $('#optMusic').textContent = `🎵 Music: ${o.music ? 'ON' : 'OFF'}`; $('#optVoice').textContent = `🗣️ Voices: ${o.voice ? 'ON' : 'OFF'}`;
@@ -177,7 +191,7 @@ export class UI {
     $('#optAge').textContent = `🎂 Age: ${o.age || '?'}`;
   }
   // PLAY! was pressed before picking an age
-  needAge() { const a = $('#ages'); a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); $('#ageHint').textContent = 'Tap your age first! 🎂'; }
+  needAge() { const a = $('#ages'); a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); $('#ageHint').textContent = 'Tap your age first! 🎂'; a.querySelector('button').focus(); }
   setPrompt(text) { if (text === this.promptText) return; this.promptText = text; this.prompt.innerHTML = text; this.prompt.classList.toggle('on', !!text); }
   setDriving(on) { if (on === this.driving) return; this.driving = on; this.keys.innerHTML = on ? KEYS_CAR : KEYS_FOOT; }
   setHint(text) { if (text === this.hintText) return; this.hintText = text; this.hint.innerHTML = text || ''; this.hint.classList.toggle('on', !!text); }

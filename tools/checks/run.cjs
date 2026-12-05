@@ -1,12 +1,12 @@
 // Plays the game in a headless browser and checks the player's moves, the car and the street furniture.
 //   npm i --no-save playwright && npx playwright install chromium   (once)
 //   node tools/checks/run.cjs            all scenarios
-//   node tools/checks/run.cjs car        one scenario (moves | car | street | island | select | m1 …)
+//   node tools/checks/run.cjs car        one scenario (moves | car | street | island | select | menus | m1 …)
 //   SHOTS=some/dir node tools/checks/run.cjs    also save screenshots there
 const { chromium } = require('playwright');
 const path = require('path'), http = require('http'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '../..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const names = process.argv.length > 2 ? process.argv.slice(2) : ['moves', 'car', 'street', 'island', 'select', 'm1', 'm4', 'm5', 'm6', 'm7', 'm8', 'quiz'];
+const names = process.argv.length > 2 ? process.argv.slice(2) : ['moves', 'car', 'street', 'island', 'select', 'menus', 'm1', 'm4', 'm5', 'm6', 'm7', 'm8', 'quiz'];
 
 (async () => {
   const srv = http.createServer((req, res) => {
