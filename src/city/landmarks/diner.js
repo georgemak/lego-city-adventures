@@ -18,12 +18,13 @@ export const DINER = {
   door: { x: B.x0 - 1.2, z: Z0 + 32 },                       // in front of the door, on foot (222.8, 84)
   hydrant: { x: X0 + 0.8, z: Z0 + 37 },                      // on the pavement, a few steps from the door (220.8, 89)
   building: B,
-  rocket: { x: B.x0 + 14, z: Z0 + 32, y: B.top },            // the roof rocket stands here (238, 84)
+  rocket: { x: B.x0 + 4.4, z: Z0 + 40, y: B.top },           // the roof rocket stands at the front edge (228.4, 92)
+  sign: { z: Z0 + 26, w: 12 },                              // ROCKET DINER, beside it
   // where a fire can burn: pos is the middle of the flames; normal points out of the wall
   fireSlots: [
     { id: 'win1', pos: { x: B.x0 - 0.35, y: UP + 1.1, z: Z0 + 20 }, normal: [-1, 0, 0], links: ['win2'], kind: 'window' },
     { id: 'win2', pos: { x: B.x0 - 0.35, y: UP + 1.1, z: Z0 + 44 }, normal: [-1, 0, 0], links: ['win1'], kind: 'window' },
-    { id: 'rocket', pos: { x: B.x0 + 12.9, y: B.top + 3.2, z: Z0 + 32 }, normal: [-1, 0, 0], links: [], kind: 'sign' },
+    { id: 'rocket', pos: { x: B.x0 + 3.1, y: B.top + 3.2, z: Z0 + 40 }, normal: [-1, 0, 0], links: [], kind: 'sign' },
   ],
 };
 
@@ -77,10 +78,10 @@ export function buildDiner(game) {
   const port = add(new THREE.CircleGeometry(0.5, 18), new THREE.MeshBasicMaterial({ color: 0x8fd8ff }), -1.24, 4.4, 0); port.rotation.y = -Math.PI / 2;
   world.addCollider(R.x - 1.4, Y + R.y, R.z - 1.4, R.x + 1.4, Y + R.y + 8.2, R.z + 1.4);
   // the sign on the roof's front edge, and a pink stripe of neon under it
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.2), new THREE.MeshBasicMaterial({ map: textTexture('ROCKET DINER', { w: 1024, h: 160, color: '#ffffff', stroke: '#c2185b', bg: '#2bb5b0', size: 120, italic: true }) }));
-  sign.position.set(x0 + 0.3, Y + top + 1.35, R.z); sign.rotation.y = -Math.PI / 2; g.add(sign);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 14.2), new THREE.MeshLambertMaterial({ color: 0xf06292 })); back.position.set(x0 + 0.45, Y + top + 1.35, R.z); g.add(back);
-  world.addCollider(x0 + 0.3, Y + top, R.z - 7.1, x0 + 0.6, Y + top + 2.6, R.z + 7.1);
+  const S = DINER.sign, sign = new THREE.Mesh(new THREE.PlaneGeometry(S.w, 2.2), new THREE.MeshBasicMaterial({ map: textTexture('ROCKET DINER', { w: 1024, h: 160, color: '#ffffff', stroke: '#c2185b', bg: '#2bb5b0', size: 120, italic: true }) }));
+  sign.position.set(x0 + 0.3, Y + top + 1.35, S.z); sign.rotation.y = -Math.PI / 2; g.add(sign);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, S.w + 0.2), new THREE.MeshLambertMaterial({ color: 0xf06292 })); back.position.set(x0 + 0.45, Y + top + 1.35, S.z); g.add(back);
+  world.addCollider(x0 + 0.3, Y + top, S.z - S.w / 2, x0 + 0.6, Y + top + 2.6, S.z + S.w / 2);
 
   g.add(buildHydrant(DINER.hydrant.x, DINER.hydrant.z));
   clearGround(game, X0 - 0.2, DINER.door.z - 4, x0, DINER.door.z + 7); // the doorway, the hydrant and the kerb stay clear

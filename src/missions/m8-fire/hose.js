@@ -40,7 +40,7 @@ export class Cannon {
 
   get count() { return this.alive; }
 
-  // opts: { on (hose mode), spray (button held, water left), origin, yaw, pitch, assist (degrees) }
+  // opts: { on (hose mode), spray (button held, water left), origin, yaw, pitch, assist (degrees across), assistUp (degrees up/down) }
   update(dt, o) {
     this.origin.copy(o.origin); this.yaw = o.yaw; this.pitch = o.pitch;
     this._assist(dt, o);
@@ -57,19 +57,21 @@ export class Cannon {
   }
 
   _assist(dt, o) {
-    const lim = (o.assist || 0) * DEG;
-    let best = null, be = (o.assist + 12) * DEG, wy = 0, wp = 0;
+    const lim = (o.assist || 0) * DEG, limUp = (o.assistUp != null ? o.assistUp : o.assist || 0) * DEG;
+    let best = null, be = Infinity, wy = 0, wp = 0;
     if (o.on && lim > 0) for (const s of this.fires.slots) {
       if (!s.burning) continue;
       this.fires.centre(s, _v);
       const dx = _v.x - this.origin.x, dz = _v.z - this.origin.z, d = Math.hypot(dx, dz);
       if (d < 1.5 || d > 40) continue;
       const pt = launchPitch(d, _v.y - this.origin.y); if (pt == null) continue;
-      const dy = wrap(Math.atan2(dx, dz) - this.yaw), dp = pt - this.pitch, e = Math.hypot(dy * Math.cos(this.pitch), dp);
+      const dy = wrap(Math.atan2(dx, dz) - this.yaw), dp = pt - this.pitch;
+      if (Math.abs(dy) > lim + 12 * DEG || Math.abs(dp) > limUp + 12 * DEG) continue; // not roughly where we are aiming
+      const e = 2 * Math.abs(dy) + Math.abs(dp);
       if (e < be) { be = e; best = s; wy = dy; wp = dp; }
     }
     this.target = best;
-    const ty = best ? Math.max(-lim, Math.min(lim, wy)) : 0, tp = best ? Math.max(-lim, Math.min(lim, wp)) : 0;
+    const ty = best ? Math.max(-lim, Math.min(lim, wy)) : 0, tp = best ? Math.max(-limUp, Math.min(limUp, wp)) : 0;
     this.off.yaw = damp(this.off.yaw, ty, 6, dt); this.off.pitch = damp(this.off.pitch, tp, 6, dt);
   }
 

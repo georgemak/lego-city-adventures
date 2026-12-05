@@ -14,7 +14,7 @@ import { Beacon } from '../m2-taxi/hud.js';
 import { Traffic } from '../m3-ambulance/traffic.js';
 import { Person } from '../m3-ambulance/people.js';
 import { VanRules } from '../m4-transport/rules.js';
-import { FireTruck, PITCH_MAX } from './truck.js';
+import { FireTruck, PITCH_MAX, TILT } from './truck.js';
 import { Fires } from './fire.js';
 import { Cannon, Tank, Hydrants, HoseLine, launchPitch } from './hose.js';
 import { Extinguisher } from './extinguisher.js';
@@ -26,8 +26,8 @@ import { Hud } from './hud.js';
 
 // Easy is the default (a 7-year-old is driving); ?level=normal (or FireRescue.level = 'normal') for the spec's numbers.
 const LEVELS = {
-  easy: { grow: 2, spreadAfter: 15, water: 30, foam: 20, tank: 120, assist: 8, failAfter: 8, reach: 2.2, magnet: true, turnTo: true },
-  normal: { grow: 3, spreadAfter: 10, water: 25, foam: 20, tank: 100, assist: 3, failAfter: 5, reach: 1.5, magnet: false, turnTo: false },
+  easy: { grow: 2, spreadAfter: 15, water: 30, foam: 20, tank: 120, assist: 8, assistUp: 30, failAfter: 8, reach: 2.2, magnet: true, turnTo: true },
+  normal: { grow: 3, spreadAfter: 10, water: 25, foam: 20, tank: 100, assist: 3, assistUp: 3, failAfter: 5, reach: 1.5, magnet: false, turnTo: false },
 };
 // metres, seconds, units per second
 const T = { active: 150, hoseRange: 30, hydrantTruck: 8, hydrantReach: 2.4, lockerReach: 2.0, leftTruck: 150, sirenPass: 12, fill: 25, use: 5, clearSecs: 4.5, rescueStar: 20 };
@@ -107,7 +107,7 @@ export default class FireRescue extends Mission {
     this.captain = new Person(g, CAST.captain.look); RADIO.actor = this.captain;
     this.npcs = []; this.rescue = null; this.sc = null; this.spreads = [0, 0, 0, 0, 0]; this.rescueTimes = [null, null, null, null, null];
     this.hoseOn = false; this.filling = null; this.wail = { t: 0, up: false }; this.padLb = false; this.wasDriving = false;
-    this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.aim = { yaw: 0, pitch: 0.3, ext: 0 }; this.won = false; this.lockerT = -2; this.saidBest = false;
+    this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.aim = { yaw: 0, pitch: 0.3, ext: 0, tilt: 0 }; this.won = false; this.lockerT = -2; this.saidBest = false;
     this.undress = dressFirefighter(p);
     this._hookCar();
   }
@@ -128,6 +128,7 @@ export default class FireRescue extends Mission {
     const t = this.truck, p = this.game.player;
     if (this.hoseOn) this._aimInput(dt, input);
     t.update(dt, this.driving ? input : null);
+    this.aim.yaw = t.aim.yaw; this.aim.pitch = t.aim.pitch; // the truck may have moved the ladder clear of a wall
     if (this.hoseOn) { t.riderPos(p.pos); p.vel.set(0, 0, 0); p.yaw = t.aimYaw; }
   }
 
@@ -157,7 +158,7 @@ export default class FireRescue extends Mission {
     if (sc.block) this.traffic.block(sc.block.x, sc.block.z, sc.block.r);
     if (sc.hideFrank) { this.frank = hutFrank(g); if (this.frank) this.frank.visible = false; }
     if (c.night) this._nightOn(); else this._nightOff();
-    if (sc.lowTank && !retry) this.tank.level = Math.min(this.tank.level, 0.3 * this.tank.max);
+    if (sc.lowTank && !retry) this.tank.level = Math.min(this.tank.level, 0.25 * this.tank.max);
     this._stage('alarm');
   }
 
@@ -512,7 +513,7 @@ export default class FireRescue extends Mission {
     }
     if (r && r.state === 'riding' && !this.hoseOn && t.lowered) this._landRescue();
     t.mouthPos(_o);
-    this.cannon.update(dt, { on: this.hoseOn, spray, origin: _o, yaw: t.aimYaw, pitch: t.lad.pitch, assist: this.L.assist });
+    this.cannon.update(dt, { on: this.hoseOn, spray, origin: _o, yaw: t.aimYaw, pitch: t.waterPitch, assist: this.L.assist, assistUp: this.L.assistUp });
     this._crosshair();
   }
 
@@ -525,13 +526,15 @@ export default class FireRescue extends Mission {
     if (f) {
       this.fires.centre(f, _w);
       const dx = _w.x - _v.x, dz = _w.z - _v.z, d = Math.hypot(dx, dz), pt = launchPitch(d, _w.y - _v.y - 1);
-      this.aim.yaw = Math.atan2(dx, dz) - t.yaw; this.aim.pitch = clamp(pt == null ? 0.5 : pt + 0.05, 0.1, 1.1); this.aim.ext = 0;
-    } else { this.aim.yaw = -Math.PI / 2; this.aim.pitch = 0.4; this.aim.ext = 0; }
+      // the ladder goes up a little (higher for fires up high); the nozzle tips to the arc that lands on the fire
+      this.aim.yaw = Math.atan2(dx, dz) - t.yaw; this.aim.pitch = clamp(Math.atan2(_w.y - _v.y, d + 4), 0.15, 0.8); this.aim.ext = 0;
+      this.aim.tilt = clamp((pt == null ? 0.5 : pt) - this.aim.pitch, TILT[0], TILT[1]);
+    } else { this.aim.yaw = -Math.PI / 2; this.aim.pitch = 0.4; this.aim.ext = 0; this.aim.tilt = 0; }
     this.aim.yaw = Math.atan2(Math.sin(this.aim.yaw), Math.cos(this.aim.yaw));
-    t.setAim(this.aim.yaw, this.aim.pitch, this.aim.ext);
+    t.setAim(this.aim.yaw, this.aim.pitch, this.aim.ext, this.aim.tilt);
     this.camPos.copy(g.camera.position); t.mouthPos(this.camLook);
     g.ui.setPrompt(''); g.audio.tone(300, 0.25, { to: 520, type: 'triangle', vol: 0.12 });
-    this.hud.keys([['Mouse', 'aim'], ['A/D', 'turn'], ['W/S', 'up/down'], ['Space', 'longer'], ['Shift', 'shorter'], ['F', 'spray'], ['C', 'back to driving']]);
+    this.hud.keys([['Mouse', 'aim'], ['A/D', 'turn'], ['W/S', 'ladder up/down'], ['Space', 'longer'], ['Shift', 'shorter'], ['F', 'spray'], ['C', 'back to driving']]);
   }
 
   // back to the driver's seat (drive: sit back in; otherwise just stop riding the ladder)
@@ -544,15 +547,21 @@ export default class FireRescue extends Mission {
     else { t.exitSpot(p.pos); p.vel.set(0, 0, 0); p.state = 'air'; p.airTime = 0; }
   }
 
-  // mouse, A/D, W/S, Space and Shift move the ladder; it follows at its own steady pace
+  // mouse (aims the nozzle), A/D (turns), W/S (raises the ladder), Space and Shift (longer, shorter): the ladder follows
+  // at its own steady pace
   _aimInput(dt, input) {
     const a = this.aim, t = this.truck;
     a.yaw -= input.mouseDX * 0.0035 + input.moveX * 1.1 * dt;
-    a.pitch = clamp(a.pitch - input.mouseDY * 0.003 + input.moveY * 0.7 * dt, 0, PITCH_MAX);
+    a.pitch = clamp(a.pitch + input.moveY * 0.7 * dt, 0, PITCH_MAX);
+    // the mouse tips the nozzle; past the nozzle's stop it keeps going by lifting (or lowering) the whole ladder
+    const tilt = a.tilt - input.mouseDY * 0.003;
+    if (tilt > TILT[1]) a.pitch = clamp(a.pitch + tilt - TILT[1], 0, PITCH_MAX);
+    else if (tilt < TILT[0]) a.pitch = clamp(a.pitch + tilt - TILT[0], 0, PITCH_MAX);
+    a.tilt = clamp(tilt, TILT[0], TILT[1]);
     if (input.jump) a.ext = Math.min(LADDER.ext, a.ext + 3.5 * dt);
     if (input.sprint) a.ext = Math.max(0, a.ext - 3.5 * dt);
     a.yaw = Math.atan2(Math.sin(a.yaw), Math.cos(a.yaw));
-    t.setAim(a.yaw, a.pitch, a.ext);
+    t.setAim(a.yaw, a.pitch, a.ext, a.tilt);
   }
 
   // Easy: within 4.5 m of the window, ease the ladder onto the exact spot

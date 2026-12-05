@@ -26,13 +26,16 @@ module.exports = async (page, assert, shot) => {
           t.mouthPos(v); m.fires.centre(slot, w);
           const dx = w.x - v.x, dz = w.z - v.z, d = Math.hypot(dx, dz), h = w.y - v.y, s2 = 26 * 26, disc = s2 * s2 - 19 * (19 * d * d + 2 * h * s2);
           const pitch = disc > 0 ? Math.atan((s2 - Math.sqrt(disc)) / (19 * d)) : 0.6;
-          m.aim.yaw = Math.atan2(dx, dz) - t.yaw; m.aim.pitch = Math.max(0, pitch); t.setAim(m.aim.yaw, m.aim.pitch, m.aim.ext);
+          // like the mouse: the nozzle tips first, then the ladder lifts for what the nozzle cannot reach
+          const top = (25 * Math.PI) / 180; if (pitch - m.aim.pitch > top) m.aim.pitch = Math.min((70 * Math.PI) / 180, pitch - top);
+          m.aim.yaw = Math.atan2(dx, dz) - t.yaw; m.aim.tilt = pitch - m.aim.pitch; t.setAim(m.aim.yaw, m.aim.pitch, m.aim.ext, m.aim.tilt);
           K.add('KeyF'); G.step(1);
         }
         K.delete('KeyF'); G.step(1);
         return n / 60;
       },
-      fightAll(max = 3000) { const m = this.m(); let n = 0; while (n < max) { const s = m.fires.slots.find((x) => x.burning); if (!s) break; n += this.douse(s) * 60 + 1; if (m.stage === 'failed') break; } return !m.fires.burning; },
+      // put out every fire (the tank topped up: this is about aiming, the hydrant has its own test)
+      fightAll(max = 3000) { const m = this.m(); let n = 0; while (n < max) { const s = m.fires.slots.find((x) => x.burning); if (!s) break; m.tank.fill(); n += this.douse(s) * 60 + 1; if (m.stage === 'failed') break; } return !m.fires.burning; },
     };
     window.__m8.noTraffic();
   });
@@ -86,7 +89,7 @@ module.exports = async (page, assert, shot) => {
     const prompt = g.ui.promptText; T.press('KeyF'); T.G.step(60);
     const on = { hose: m.hoseOn, state: p.state, onLadder: p.pos.y > 3 };
     // the stream falls in an arc: a drop shot level comes down on the road
-    m.aim.pitch = 0; t.setAim(m.aim.yaw, 0, 0); T.G.step(60);
+    m.aim.pitch = 0; m.aim.tilt = 0; t.setAim(m.aim.yaw, 0, 0, 0); T.G.step(60);
     const tank0 = m.tank.level; T.hold('KeyF', 30); const fell = [...Array(300).keys()].some((i) => m.cannon.life[i] > 0 && m.cannon.v[i * 3 + 1] < -3);
     const used = tank0 - m.tank.level;
     const eng = m.fires.byId('engine'), hp0 = eng.hp, secs = T.douse(eng);
@@ -188,7 +191,7 @@ module.exports = async (page, assert, shot) => {
     m.aim.pitch = 0; m.aim.ext = 0; t.setAim(m.aim.yaw, 0, 0); T.stepUntil(() => R.saved, 900);
     T.stepUntil(() => m.stage === 'fireworks', 400); const fw = m.stage;
     T.stepUntil(() => m.stage === 'finale', 900); const home = Math.hypot(p.pos.x - (-221.4), p.pos.z - 80.5) < 8;
-    T.stepUntil(() => m.stage === 'results', 900);
+    T.stepUntil(() => m.stage === 'results', 900); T.G.step(70);
     const card = m.hud.cardEl.textContent, stars = m.stars, coins = m.coins;
     T.press('KeyF');
     const save = g.save;

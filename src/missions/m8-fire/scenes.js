@@ -9,13 +9,15 @@ import { DINER } from '../../city/landmarks/diner.js';
 import { HUT } from '../sq-hotdog/hut.js';
 
 // Brick Box Warehouse (Mission 7's landmark on block (1,8)): its front faces avenue 2 at x −226 and its upper-floor
-// windows sit at these heights. When the landmark is in the game its own window list is used instead (windowsOf).
+// windows sit at these heights. When the landmark is in the game its own window list is used; without it, the windows
+// go on the front of whatever building stands there (found by feeling for the wall from the street).
 const WH = { east: -226, floors: [8.0, 11.5, 15.0], z: [-193, -180, -156, -143] };
 function warehouseWindows(game) {
   const L = game.landmarks || {}, w = L.warehouse, list = w && (w.windows || (w.WAREHOUSE && w.WAREHOUSE.windows));
   if (Array.isArray(list) && list.length) return list.map((o) => ({ x: o.x, y: o.y, z: o.z, nx: o.nx != null ? o.nx : 1, nz: o.nz || 0, floor: o.floor }));
-  const out = [];
-  WH.floors.forEach((y, f) => WH.z.forEach((z) => out.push({ x: WH.east + 0.1, y, z, nx: 1, nz: 0, floor: f + 1 })));
+  const out = [], world = game.world;
+  const wall = (y, z) => { for (let x = -219; x > -246; x -= 0.1) if (world.pointInside(x, y, z)) return x; return WH.east; };
+  WH.floors.forEach((y, f) => WH.z.forEach((z) => out.push({ x: wall(y, z) + 0.1, y, z, nx: 1, nz: 0, floor: f + 1 })));
   return out;
 }
 const win = (wins, floor, z) => wins.reduce((b, w) => (w.floor === floor && (!b || Math.abs(w.z - z) < Math.abs(b.z - z)) ? w : b), null);
