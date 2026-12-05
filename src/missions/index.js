@@ -14,6 +14,8 @@ import M6 from './m6-jailbreak/index.js';
 import M7 from './m7-delivery/index.js';
 import M8 from './m8-fire/index.js';
 import M9 from './m9-tour/index.js';
+import M10 from './m10-breakout/index.js';
+import M11 from './m11-medevac/index.js';
 import CarWash from './sq-carwash/index.js';
 import HotDog from './sq-hotdog/index.js';
 import IceCream from './sq-icecream/index.js';
@@ -42,6 +44,10 @@ export const ADVENTURES = [
     blurb: 'Race to the fires and spray them out with your ladder hose.', cls: M8 },
   { id: 'm9', kind: 'mission', n: 9, title: 'City Sights Tour', icon: '🚌', color: '#d63a26', hero: 'Driver {name}', start: 'tourSquare', requires: ['m1'],
     blurb: 'Drive the double-decker tour bus: tourists hop on and off at the sights.', cls: M9 },
+  { id: 'm10', kind: 'mission', n: 10, title: 'The Big Break-Out', icon: '🚁', color: '#0055bf', hero: 'Pilot {name}', start: 'helipad', requires: ['m6'],
+    blurb: 'Five prisoners escaped! Find them from the police helicopter with the searchlight.', cls: M10 },
+  { id: 'm11', kind: 'mission', n: 11, title: 'Air Ambulance', icon: '🚑', color: '#069d9f', hero: 'Flight Medic {name}', start: 'hospitalHelipad', requires: ['m3'],
+    blurb: 'Fly the air ambulance: land at accidents, winch a sailor up, and fly patients to the hospital roof.', cls: M11 },
 
   // ---------- side quests: open from the start ----------
   { id: 'sq-carwash', kind: 'side', title: 'Bubbles Car Wash', icon: '🫧', color: '#2c9be8', hero: '{name}', start: 'carWash', requires: [],

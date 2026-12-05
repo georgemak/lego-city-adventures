@@ -16,8 +16,8 @@ module.exports = async (page, assert, shot) => {
     };
   });
   assert(r.mode === 'select' && r.shown && r.hud, 'PLAY! opens the adventure select screen, HUD hidden');
-  assert(r.missions === 9 && r.side === 7, `9 missions and 7 side quests listed (${r.missions}, ${r.side})`);
-  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
+  assert(r.missions === 11 && r.side === 7, `11 missions and 7 side quests listed (${r.missions}, ${r.side})`);
+  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9,m10,m11', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
   assert(r.coins.includes('20'), 'a new game starts with 20 coins: ' + r.coins);
   await shot('select.png');
 
@@ -79,7 +79,7 @@ module.exports = async (page, assert, shot) => {
       coins: g.save.coins, saved: JSON.parse(localStorage.getItem('brickcity.test') || '{}').progress,
     };
   });
-  assert(r.locked.join() === 'm5,m6', 'after Driving Lessons only The Great Escape and Jailbreak Patrol stay locked: ' + r.locked.join());
+  assert(r.locked.join() === 'm5,m6,m10,m11', 'after Driving Lessons only The Great Escape, Jailbreak Patrol and the two helicopter missions stay locked: ' + r.locked.join());
   assert(r.stars === '⭐⭐☆' && r.coins === 35, `stars and coins are kept (${r.stars}, ${r.coins} coins)`);
   assert(r.saved && r.saved.m1 && r.saved.m1.done, 'progress is saved');
   await shot('select_unlocked.png');
@@ -95,7 +95,7 @@ module.exports = async (page, assert, shot) => {
     const picked = (g.missions.active && g.missions.active.meta.id) || (g.missions.preview && g.missions.preview.meta.id);
     return { first, id, mode: g.mode, picked };
   });
-  assert(r.first === 'freeBtn' && /^m\d$/.test(r.id || ''), `arrow down moves from Free Play (${r.first}) to a mission card (${r.id})`);
+  assert(r.first === 'freeBtn' && /^m\d+$/.test(r.id || ''), `arrow down moves from Free Play (${r.first}) to a mission card (${r.id})`);
   assert(r.mode === 'play' && r.picked === r.id, 'Space picks the card in focus');
   await ev(() => { const g = window.__game; g.missions.stop(); g.save.progress = {}; g.save.coins = 20; });
 };

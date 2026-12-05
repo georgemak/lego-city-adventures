@@ -1,6 +1,6 @@
 # Brick City Adventures — the adventure specs
 
-Eight missions and six side quests for Brick City, written so that **several workers (subagents) can build them in
+Eleven missions and seven side quests for Brick City, written so that **several workers (subagents) can build them in
 parallel**. Each document is a complete brief: story, setup, stages, mechanics, win and fail rules, scoring, tuning,
 voice lines, the files to create, and the checks that prove it works.
 
@@ -15,7 +15,8 @@ voice lines, the files to create, and the checks that prove it works.
 
 Brick City needs heroes. The kid starts as a learner driver and works through the city's jobs — taxi, ambulance,
 police, delivery, fire — then plays one cheeky chapter as **Raven** the biker who sets Rusty free, before the police
-round up every villain in the big jailbreak. In between there are side quests for fun: washing the car, a hot dog,
+round up every villain in the big jailbreak. Later the kid takes to the air: a helicopter chase after five escaped
+prisoners, and the hospital's air ambulance. In between there are side quests for fun: washing the car, a hot dog,
 an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky city.
 
 ## Adventures
@@ -31,6 +32,8 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | 7 | `m7` | **Special Delivery** — lift the van's gate and the shop gates, push boxes on the hand truck, match pictures | Courier {name} | delivery van + hand truck (`delivery-van.webp`) | Warehouse | m1 | [07](missions/07-special-delivery.md) |
 | 8 | `m8` | **Fire Rescue** — 5 fire calls: extinguisher, water cannon on the ladder, hydrant refills, window rescues | Firefighter {name} | fire truck (`fire-truck.webp`) | Fire station | m1 | [08](missions/08-fire-rescue.md) |
 | 9 | `m9` | **City Sights Tour** — drive the open-top double-decker round 7 tour stops: tourists hop on and off with tickets, slow down for photos, keep to a timetable on a clock, counting questions at the stops | Driver {name} | double-decker tour bus (new model) | Tower Square | m1 | [09](missions/09-city-tour.md) |
+| 10 | `m10` | **The Big Break-Out** — five prisoners escape: fly the police helicopter to each search area, pin them down with the searchlight until the police arrive, land on a roof to pick up the last one | Pilot {name} | police helicopter (`police-station-…png`) | Police helipad | m6 | [10](missions/10-big-break-out.md) |
+| 11 | `m11` | **Air Ambulance** — four calls: land in the park, on the Red Bridge and on Prison Island's roof, winch a sailor off a boat; fly gently back to the hospital roof | Flight Medic {name} | air ambulance (new look of the helicopter, with a winch) | Hospital roof helipad | m3 | [11](missions/11-air-ambulance.md) |
 
 | Side quest | id | What you do | Starts at | Doc |
 | --- | --- | --- | --- | --- |
@@ -42,7 +45,8 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | Brick Quiz | `sq-quiz` | ten maths questions at the kiosk on the start plaza, sized to the player's age and progress (adding to times tables and telling the time) | Start plaza | [brick-quiz](side-quests/brick-quiz.md) |
 | Garbage Day | `sq-garbage` | Gus is sick: lift stinky bins with the garbage truck's arm, collect bags, dump at the depot | City Depot | [garbage-day](side-quests/garbage-day.md) |
 
-Unlocks: `m1` first; then `m2`, `m3`, `m4`, `m7`, `m8`; `m5` after `m4`; `m6` after `m5`. Side quests are open from
+Unlocks: `m1` first; then `m2`, `m3`, `m4`, `m7`, `m8`, `m9`; `m5` after `m4`; `m6` after `m5`; `m10` after `m6`; `m11`
+after `m3`. Side quests are open from
 the start.
 
 ## Building it with parallel workers

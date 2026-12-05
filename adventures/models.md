@@ -32,6 +32,9 @@ Colours are hex (approximate brick colours).
 | `motorbike` | Dark red `#720E0F` sport bike with a fairing, black two-up seat (pillion for Rusty), chrome exhaust, black wheels. A coiled grey chain with a big hook hangs at the back. | 0.7 × 2.3 × 1.2 | `chain`, `hook`, `pillion`, `frontFork` |
 | `policeCar` | Blue `#0055BF` and white sedan: white doors with **POLICE** lettering and a shield, white roof, blue + red light bar, black push bar, clear windscreen. | 2.0 × 4.6 × 1.7 | `lights.blue[]`, `lights.red[]` |
 | `helicopter` | Blue and white police helicopter: rounded cabin with a light-blue clear bubble canopy, blue tail boom with a white fin and small tail rotor, grey skids, searchlight under the nose, black two-blade main rotor (9 m across). | 2.4 × 8.0 × 2.6 | `rotor`, `tailRotor`, `searchlight`, `door` |
+| `helicopter` (`medic` look) | The air ambulance (M11): the same helicopter in white with a teal `#069D9F` belly, fin and stripes, a teal star of life on both sides of the cabin, **AIR AMBULANCE** along the tail boom. Rescue **winch** over the right-hand door: steel arm, dark pulley, thin cable, orange rescue basket with railings. | 2.4 × 8.0 × 2.6 | as above + `winch` (`set(len)`, `basket`) |
+| `speedboat`, `policeBoat` | M10: a small orange (Burt's) or blue-and-white (police, **POLICE** on the side, red + blue lights) motorboat with a windscreen. | 2.3 × 4.5 × 1.5 | `lights.blue[]`, `lights.red[]` (police) |
+| `sailboat` | M11 call 2: white hull, blue stripe, wooden deck, a mast with one cream sail. | 2.2 × 6.5 × 7.5 | — |
 | `garbageTruck` | Dark red `#720E0F` cab and chassis, black grille and bumper, big black wheels, amber roof beacon. Green `#237841` container on the back with "CITY CLEAN" and a recycling arrow, hinged at the rear so it tips to dump. Grey **bin-lifter arm** on the right side: two arms and a fork that grab a bin, lift it over the container and tip it. | 2.5 × 6.0 × 3.0 | `binArm` (pivot), `binFork`, `container` (tilt), `beacon` |
 | `deliveryVan` | Bright yellow `#F2CD37` van, black lower body, bumper and wheel arches, light-blue round headlights, big clear windscreen, yellow studs along the roof edge, red 2×2-brick logo on the side. The whole right-side panel is a **gate hinged at the roof line** that lifts up like a wing: yellow outside, white underside with a mosaic of orange, yellow, green, blue and red brick tiles. Inside: light wooden shelves with picture boxes. A red hand truck clips to the back. | 2.3 × 5.0 × 2.6 | `sideGate` (0° shut → 110° open), `shelfSlots[6]`, `handTruckMount` |
 | `fireTruck` | Red `#C91A09` body, dark grey `#6C6E68` lower chassis and front bumper, a yellow stripe along the middle, white shield with a red flame on each side, small shield on the grille, clear side locker showing blue bottles, two blue flashers on the roof, chunky black wheels. Grey turntable at the back carrying a black **two-section ladder** with a nozzle at the tip; a firefighter can ride the tip. | 2.4 × 5.6 × 2.8 | `turntable` (yaw), `ladderPivot` (pitch 0–70°), `ladderExt` (0–7 m extra), `nozzle`, `tip` (rider spot), `lights.blue[]` |
@@ -61,6 +64,7 @@ Triangle budget: < 6k per vehicle. Lights are `MeshBasicMaterial` so missions ca
 | `rusty` | Rusty Rivers | orange `#FE8A18` prison jumpsuit with "1279", auburn hair (prisoner-van photo) |
 | `raven` | Raven, the hero in M5 | black jacket and trousers, red tie, long black hair, black sunglasses; black helmet with a dark visor while riding |
 | `burt`, `flo`, `max` | M6 villains | big, black-and-white stripes, beanie; green beanie, striped shirt, sack with a "$"; muddy overalls, backwards cap |
+| `sid` | Sly Sid (M10) | black-and-white striped jumpsuit, orange beanie, dark glasses |
 | `courier` | the hero in M7 | turquoise jacket under a dark-blue vest, sand trousers, glasses (+ optional beard) (delivery-van photo) |
 | `firefighter` | the hero in M8 | black suit with lime and silver reflective stripes, yellow helmet with a visor (fire-truck photo) |
 | `garbage` | Gus / the hero in SQ garbage | orange hi-vis overalls and cap; `gusSick`: striped pyjamas, scarf, thermometer |
@@ -68,6 +72,9 @@ Triangle budget: < 6k per vehicle. Lights are `MeshBasicMaterial` so missions ca
 | `attendant`, `mascot` | car wash | blue cap + overalls with a bucket and sponge; blue "bubble" mascot costume (car-wash photo) |
 | `pip`, `partyKid` | balloons / M7 | party hat, bright T-shirt |
 | `pilot` | Captain Kite (SQ heli) | brown flight jacket, aviator helmet and goggles |
+| `medic` (M11 registry) | Dr. Ada, flight doctor | teal scrubs, a white coat, a stethoscope, long dark hair |
+| `nurse` (M11 registry) | Nurse Noor on the hospital roof | white with a teal cap |
+| `kid`, `parent`, `sailor`, `driver` | M11 patients and family | Lily: pink top, long ginger hair (scaled 0.68); her mum: green top; Captain Sal: white with a navy cap; Dev: yellow top |
 
 Triangle budget: < 2k per dressed figure. NPCs share materials by colour.
 

@@ -95,12 +95,25 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | `iceCream` | Scoops ice-cream van | kerb of street 21 (−30, 890.4, π/2) | — | hatch (−30, 893) faces the promenade | parked van, open hatch, jingle | SQ ice cream (van model by D) |
 | `balloons` | Bella's Balloons | south shore of the pond (0, −284) | — | cart (0, −284) | cart with a huge bunch of balloons | SQ balloons |
 | `helipad` | Police helipad | in the police yard (−182, 438) | — | pad | painted H, helicopter parked | C (pad), SQ heli (helicopter) |
+| `hospitalHelipad` | Hospital roof helipad | the hospital's taller wing, pad (179, 168), y 27.9 | — | roof door (169.5, 171) | the round H pad on the roof; the air ambulance parks here in M11 (Nurse Noor waits by the roof door) | C (pad), M11 (helicopter) |
 | `northBridge` | North bridge gate | street 6 east end (384, −378) | — | — | escape point in M6 | M6 props |
 | `southBridge` | South bridge gate | street 16 east end (384, 462) | — | — | escape point in M6 | M6 props |
 | `tower` | The Big Tower | (4,12) centre (0, 168) | — | — | exists today | — |
 | `pond` | Duck Pond | (0, −322) r 30 | — | — | exists today (big duck) | — |
 | `pier` | Pier & Ferris wheel | entrance (0, 896) | — | — | exists today (on foot only; cars stay on the island) | — |
 | `skatePark` | Skate spot | park west lawn (−80, −180) | — | — | ramps and rails (M3 call 1) | M3 |
+
+### Helicopter spots (M10, M11)
+
+| Spot | Where | Level (y) | Used by |
+| --- | --- | --- | --- |
+| Police helipad | (−182, 438) | 0.27 | M10 start and finish (land within 8 m) |
+| Hospital roof pad | (179, 168), roof door (169.5, 171) | 27.9 | M11 start and every handover (land within 6 m) |
+| Prison Island roof helipad | (490, −815.4) on the prison roof (island centre (486, −798)) | 15.5 | M11 call 4 (ring 5 m) |
+| Red Bridge deck | x 500, z −378 (street 6), ±8.5 m wide, cables at ±9 | 14 | M11 call 3 (ring 6 m) |
+| Park lawn | (60, −150), climbing frame at (52, −138) | 0.24 | M11 call 1 (ring 9 m) |
+| Sailing boat | (−120, 990), past the pier | water −2 | M11 call 2 (winch) |
+| M10 search areas | Rusty: the causeway blocks x 294–444, z −798…−714 · Burt: the sea at (600, −560) r 70 · Flo: the duck-pond loop x ±70, z −400…−210 · Max: avenues 3–6 × streets 12–15 · Sid: the nearest big roof (16–60 m up) to (−220, 250) | — | M10 |
 
 `STOPS`: the named places above plus generated **house stops** — the middle of every block face that lies on a
 drivable road and is not a landmark block (`{ id: 'h-5-13-n', name: 'Green door', x, z, yaw }`), each with a random

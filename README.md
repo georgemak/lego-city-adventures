@@ -44,8 +44,9 @@ Pressing **H** takes you back to the start and puts the car back in its parking 
 
 ## Adventures (planned)
 
-The missions and side quests are specified in [`adventures/`](adventures/README.md): eight missions (driving lessons,
-taxi, ambulance, prisoner transport, the biker escape, the jailbreak, deliveries, fire rescue) and six side quests,
+The missions and side quests are specified in [`adventures/`](adventures/README.md): eleven missions (driving lessons,
+taxi, ambulance, prisoner transport, the biker escape, the jailbreak, deliveries, fire rescue, the city bus tour, the
+helicopter chase, the air ambulance) and seven side quests,
 with a shared foundation split into work packages that can be built in parallel.
 
 ## Maths puzzles

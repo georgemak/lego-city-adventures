@@ -11,7 +11,7 @@ const CSS = `
 #sqhud .meter { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 14px; background: rgba(29, 21, 48, 0.78); border: 2px solid rgba(255, 255, 255, 0.7); font-size: 16px; font-weight: 900; }
 #sqhud .meter .ico { font-size: 22px; }
 #sqhud .meter .bar { width: 150px; height: 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.2); overflow: hidden; border: 2px solid #1d1530; }
-#sqhud .meter .fill { height: 100%; border-radius: 6px; background: var(--c, #35b85a); transition: width 0.15s; }
+#sqhud .meter .fill { display: block; height: 100%; border-radius: 6px; background: var(--c, #35b85a); transition: width 0.15s; }
 #sqhud .toasts { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
 #sqhud .toast { padding: 6px 18px; border-radius: 16px; background: #fff; color: #1d1530; border: 3px solid #1d1530; box-shadow: 0 4px 0 #1d1530; font-size: 22px; font-weight: 900; animation: sqtoast 1.8s ease-out forwards; }
 @keyframes sqtoast { 0% { opacity: 0; transform: translateY(10px) scale(0.7); } 12% { opacity: 1; transform: translateY(0) scale(1.08); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }

@@ -13,6 +13,7 @@ export const PLACES = Object.fromEntries([
   place('carWash', 'Bubbles Car Wash', '🫧', bx(5) + 32, bz(10), { block: [5, 10] }), // the entry, off street 10
   place('taxiRank', 'Taxi rank', '🚕', bx(5) + 32, sz(11) + 8.4),
   place('hospital', 'Hospital', '🏥', ax(6) + 8.4, bz(12) + 32, { block: [6, 12] }), // the ambulance bay
+  place('hospitalHelipad', 'Hospital roof helipad', '🚁', bx(6) + 43, bz(12) + 32, { block: [6, 12] }), // Mission 11's air ambulance (on the roof, 27.9 m up)
   place('policeStation', 'Police Station', '🚓', bx(2) + 64, bz(15) + 32, { block: [2, 15] }), // the barrier gate
   place('helipad', 'Police helipad', '🚁', bx(2) + 64, bz(15) + 32, { block: [2, 15] }), // reached through the station gate
   place('prison', 'Brick Rock Prison', '🔒', bx(0) + 32, bz(0) + 64, { block: [0, 0] }), // the gate

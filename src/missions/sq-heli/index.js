@@ -14,6 +14,7 @@ const KITE = { name: 'Captain Kite', face: '👩‍✈️', color: '#a9713f', pi
 export const PAD = { x: bx(2) + 18, z: bz(15) + 50 }; // (−182, 438)
 const RADIUS = 9;                                       // hoop radius (Easy, 18 m across)
 let heli = null;
+export const policeHeli = () => heli; // the one police helicopter on its pad (Mission 10 flies it too)
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _d = new THREE.Vector3();
 
 // the tour: where each hoop hangs and which way you fly through it (dir), or a function for moving targets

@@ -6,25 +6,30 @@ import * as THREE from 'three';
 import { part, group, box, sphere, cyl, cone, addOutline } from '../models.js';
 import { clamp, damp } from '../util.js';
 import { WATER_Y } from '../world.js';
+import { starTexture } from '../city/landmarks/hospital.js';
+import { textTexture } from '../textures.js';
 
-const BLUE = 0x0055bf, WHITE = 0xf6f8fb, DARK = 0x20242e, GREY = 0x8a8f99;
+const BLUE = 0x0055bf, WHITE = 0xf6f8fb, DARK = 0x20242e, GREY = 0x8a8f99, TEAL = 0x069d9f, ORANGE = 0xff8a1f;
+// the two liveries: the police helicopter, and the hospital's air ambulance (white and teal, with a rescue winch)
+const LOOKS = { police: { main: BLUE, belly: WHITE, fin: WHITE, stripe: 0xffd21f }, medic: { main: WHITE, belly: TEAL, fin: TEAL, stripe: TEAL } };
 const R = 2.2, CY = 2.3;    // collision sphere round the cabin (its bottom just above the skids)
 const TOP = 220;            // ceiling
 const _c = new THREE.Vector3(), _v = new THREE.Vector3(), _e = new THREE.Euler();
 
 function M(c, o = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, ...o }); }
 
-// Faces +Z, skids on y = 0.
-export function buildHeliModel() {
+// Faces +Z, skids on y = 0. look: 'police' (default) or 'medic'.
+export function buildHeliModel(look = 'police') {
+  const L = LOOKS[look] || LOOKS.police;
   const root = new THREE.Group(), body = group(root, 0, 0, 0);
-  const blue = M(BLUE), white = M(WHITE), dark = M(DARK), grey = M(GREY, { metalness: 0.4 });
+  const blue = M(L.main), white = M(L.belly), dark = M(DARK), grey = M(GREY, { metalness: 0.4 });
   part(body, sphere(1.25, 20, 14), blue, 0, 1.55, 0.2, 1, 0.9, 1.35);           // cabin
   part(body, box(2.1, 0.5, 2.6), white, 0, 1.05, 0.1);                            // white belly stripe
   const glass = part(body, new THREE.SphereGeometry(1.05, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.45, roughness: 0.05 }), 0, 1.6, 0.95, 1, 0.95, 0.95);
   glass.rotation.x = 0.35; glass.userData.noOutline = true; glass.castShadow = false;
   const boom = part(body, cyl(0.32, 0.16, 4.6, 10), blue, 0, 1.8, -3.3); boom.rotation.x = Math.PI / 2;
-  part(body, box(0.12, 1.3, 0.9), white, 0, 2.3, -5.4);                           // tail fin
-  part(body, box(1.4, 0.1, 0.6), white, 0, 1.85, -5.2);                           // little wing
+  part(body, box(0.12, 1.3, 0.9), M(L.fin), 0, 2.3, -5.4);                        // tail fin
+  part(body, box(1.4, 0.1, 0.6), M(L.fin), 0, 1.85, -5.2);                        // little wing
   const tail = group(body, 0.2, 2.3, -5.5);
   for (let i = 0; i < 2; i++) part(tail, box(0.05, 0.8, 0.09), dark, 0, 0, 0).rotation.x = i * Math.PI / 2;
   // skids
@@ -32,8 +37,32 @@ export function buildHeliModel() {
     part(body, box(0.14, 0.14, 3.2), grey, s * 0.95, 0.1, 0.2);
     for (const z of [-0.6, 1.0]) part(body, box(0.1, 0.75, 0.1), grey, s * 0.8, 0.45, z).rotation.z = s * 0.35;
   }
-  // POLICE stripes, searchlight
-  for (const s of [-1, 1]) part(body, box(0.04, 0.22, 1.6), M(0xffd21f), s * 1.27, 1.5, 0.3);
+  // POLICE stripes (or the air ambulance's teal band and stars), searchlight
+  for (const s of [-1, 1]) part(body, box(0.04, 0.22, 1.6), M(L.stripe), s * 1.27, 1.5, 0.3);
+  let winch = null;
+  if (look === 'medic') {
+    const star = new THREE.MeshBasicMaterial({ map: starTexture('#069d9f', '#ffffff'), transparent: true });
+    const word = new THREE.MeshBasicMaterial({ map: textTexture('AIR AMBULANCE', { w: 512, h: 96, color: '#069d9f', stroke: '#ffffff', size: 70, italic: false }), transparent: true });
+    for (const s of [-1, 1]) {
+      const st = part(body, new THREE.PlaneGeometry(0.9, 0.9), star, s * 1.3, 1.85, -0.45); st.rotation.y = s * Math.PI / 2; st.userData.noOutline = true; st.castShadow = false;
+      const w = part(body, new THREE.PlaneGeometry(2.4, 0.45), word, s * 0.34, 1.82, -3.0); w.rotation.y = s * Math.PI / 2; w.userData.noOutline = true; w.castShadow = false;
+    }
+    // the rescue winch on the right-hand side: an arm over the door, a pulley, a cable and an orange basket
+    const w = group(body, -1.25, 2.45, 0.55), orange = M(ORANGE), steel = M(0xb8c0ca, { metalness: 0.6, roughness: 0.3 });
+    part(w, box(0.9, 0.16, 0.16), steel, -0.35, 0, 0);
+    part(w, box(0.16, 0.5, 0.16), steel, 0.05, -0.25, 0);
+    part(w, cyl(0.14, 0.14, 0.14, 10), dark, -0.8, -0.06, 0).rotation.x = Math.PI / 2;
+    const cable = part(w, cyl(0.025, 0.025, 1, 6), M(DARK), -0.8, -0.1, 0); cable.geometry = cable.geometry.clone().translate(0, -0.5, 0); cable.userData.noOutline = true;
+    const basket = group(w, -0.8, -0.6, 0);
+    for (const [bx, bz] of [[-0.45, -0.7], [0.45, -0.7], [-0.45, 0.7], [0.45, 0.7]]) part(basket, box(0.06, 0.5, 0.06), orange, bx, -0.25, bz);
+    part(basket, box(1.0, 0.08, 1.5), orange, 0, -0.5, 0);
+    for (const s of [-1, 1]) { part(basket, box(1.0, 0.06, 0.06), orange, 0, 0, s * 0.72); part(basket, box(0.06, 0.06, 1.5), orange, s * 0.48, 0, 0); }
+    for (const s of [-1, 1]) part(basket, cyl(0.02, 0.02, 0.9, 4), M(DARK), s * 0.3, 0.35, 0).rotation.z = -s * 0.6;
+    winch = { root: w, cable, basket, len: 0.5 };
+    // how far below the pulley the basket hangs (m)
+    winch.set = (len) => { winch.len = Math.max(0.5, len); cable.scale.y = winch.len; basket.position.y = -0.1 - winch.len; };
+    winch.set(0.5);
+  }
   part(body, cyl(0.16, 0.2, 0.3, 10), dark, 0, 0.75, 1.2).rotation.x = Math.PI / 2;
   part(body, sphere(0.13), new THREE.MeshBasicMaterial({ color: 0xfff3c0 }), 0, 0.75, 1.36).userData.noOutline = true;
   // rotor mast + two blades + a see-through disc that shows when it spins fast
@@ -45,18 +74,18 @@ export function buildHeliModel() {
   disc.position.set(0, 3.06, 0.1); disc.userData.noOutline = true; body.add(disc);
   const beacon = part(body, sphere(0.1), new THREE.MeshBasicMaterial({ color: 0xff3b30 }), 0, 2.15, -1.2); beacon.userData.noOutline = true;
   addOutline(root, 0.035);
-  return { root, body, rotor, tail, disc, beacon, seat: [0, 1.0, 0.55], dims: { w: 2.6, l: 8, h: 3.2 } };
+  return { root, body, rotor, tail, disc, beacon, winch, seat: [0, 1.0, 0.55], dims: { w: 2.6, l: 8, h: 3.2 } };
 }
 
 export class HeliVehicle {
-  constructor(game, { x, z, yaw = 0 }) {
+  constructor(game, { x, z, yaw = 0, look = 'police' }) {
     this.game = game; this.world = game.world; this.fx = game.fx; this.audio = game.audio;
-    this.model = buildHeliModel(); this.root = this.model.root; game.scene.add(this.root);
+    this.model = buildHeliModel(look); this.root = this.model.root; game.scene.add(this.root);
     this.blob = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
     this.blob.rotation.x = -Math.PI / 2; this.blob.renderOrder = 2; game.scene.add(this.blob);
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3();
-    this.label = 'helicopter'; this.verb = 'fly';
-    this.keys = '<b>Space</b> up · <b>Shift</b> down · <b>W/S</b> forward / back · <b>A/D</b> turn · <b>C</b> get out (on the ground) · <b>P</b> pause'; this.mapIcon = '🚁'; this.quiet = true; this.noExitText = 'Land first, then get out!';
+    this.label = look === 'medic' ? 'air ambulance' : 'helicopter'; this.verb = 'fly';
+    this.keys = `<b>Space</b> up · <b>Shift</b> down · <b>W/S</b> forward / back · <b>A/D</b> turn · ${look === 'medic' ? '<b>F</b> winch · ' : ''}<b>C</b> get out (on the ground) · <b>P</b> pause`; this.mapIcon = '🚁'; this.quiet = true; this.noExitText = 'Land first, then get out!';
     this.place(x, z, yaw);
   }
 
