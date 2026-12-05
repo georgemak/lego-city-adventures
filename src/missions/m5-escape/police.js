@@ -119,7 +119,7 @@ export class Police {
       const car = cop.car;
       car.update(dt);
       if (cop.via && car.path === cop.via && cop.via.len - car.s < 25) cop.patrol(T.patrol); // out of the station, onto loop B
-      if (cop.state === 'back' && car.path !== cop.loop && (car.done || car.path.len - car.s < 6)) cop.patrol(T.patrol);
+      if (cop.state === 'back' && car.path !== cop.loop && (car.done || car.path.len - car.s < 6)) { cop.patrol(T.patrol); cop.state = 'patrol'; }
       cop.coolT -= dt;
       // looking: ten times a second is plenty
       if ((cop.lookT -= dt) <= 0) {

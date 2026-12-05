@@ -1,6 +1,7 @@
 // Mission 5, The Great Escape: Raven on the bike and the van on its way (red lights too); too late at the prison road;
 // the hook, the snapped chain, ripping the door off and Rusty's leap; what a police car sees, the spot meter and the
-// chase; the cones on the minimap; caught and the retry; the garage door, the win; a clean quit.
+// chase; the cones on the minimap; caught and the retry; the garage door, the win; a clean quit; hiding and losing the
+// police; the chain snapping at corners and when the brake comes too late; Normal, and Helper mode after two fails.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -223,4 +224,76 @@ module.exports = async (page, assert, shot) => {
   assert(!r.active && r.car && r.traffic && !r.hud && !r.wp, 'H quits: HUD, pointer, car hook and traffic wrapper gone');
   assert(r.shirt !== '20242e' && r.heads === 0 && r.cap && r.mine && r.state !== 'drive', 'out of the costume, off the bike, the own car back');
   assert(r.kids === 0 && r.shut, 'police cars, van, door, cones, bike and Rusty are gone (' + r.kids + ' extra objects); doors shut');
+
+  // ---------- hiding: the car-wash tunnel hides the bike; the park and the alleys slow the spot meter down
+  r = await ev(() => {
+    const T = window.__m5, m = T.start('rescued'), P = m.police, cop = P.cops[0], c = cop.car, b = m.bike, ax = T.ax, sz = T.sz;
+    T.noTraffic(); m.graceT = 0; b.frozen = true;
+    for (const o of P.cops) if (o !== cop) o.coolT = 1e9; // only this one looks
+    const fill = (cx, cz, yaw, px, pz) => {
+      cop.meter = 0; cop.state = 'patrol'; cop.coolT = 0;
+      for (let i = 0; i < 30; i++) { c.place(cx, cz, yaw); b.place(px, pz, 0); T.G.step(1); }
+      return { meter: cop.meter, cover: m.cover(b.pos), sees: P.sees(cop, b.pos) };
+    };
+    const open = fill(ax(6) + 4.6, sz(12) + 30, Math.PI, ax(6) + 4.6, sz(12) + 12);
+    const park = fill(ax(3) + 4.6, -258, Math.PI / 2, -100, -258);
+    const tunnel = fill(84, 30, Math.PI, 84, 5);
+    return { open, park, tunnel, alley: m.cover({ x: 226, z: 395 }), garage: m.cover({ x: 336, z: 832 }) };
+  });
+  assert(r.open.cover === null && r.open.sees && r.open.meter > 0.2, 'out on the road the spot meter fills (' + r.open.meter.toFixed(2) + ' in 0.5 s)');
+  assert(r.park.cover === 'shadow' && r.park.sees && r.park.meter > 0.3 * r.open.meter && r.park.meter < 0.7 * r.open.meter && r.alley === 'shadow', 'in the park and the alleys it fills half as fast (' + r.park.meter.toFixed(2) + ')');
+  assert(r.tunnel.cover === 'hidden' && r.tunnel.sees && r.tunnel.meter === 0 && r.garage === 'hidden', 'in the car-wash tunnel nobody sees the bike, even inside a cone');
+
+  // ---------- losing them: out of sight for 6 s and far away, or a chase that goes on too long
+  r = await ev(() => {
+    const T = window.__m5, m = T.m(), P = m.police, cop = P.cops[0], c = cop.car, b = m.bike;
+    b.place(84, 0, 0); c.place(T.ax(5) + 4.6, 300, Math.PI); P._chase(cop); T.G.step(1); // hiding in the tunnel
+    const t0 = P.t; T.stepUntil(() => cop.state !== 'chase', 600);
+    const lost = { state: cop.state, secs: P.t - t0, far: Math.hypot(c.pos.x - 84, c.pos.z), said: m.hud.root.textContent.includes('Where did they go?') };
+    const back = T.stepUntil(() => cop.state === 'patrol', 4000);
+    cop.coolT = 0; P._chase(cop); cop.chaseT = P.tune.giveUp - 0.05; T.G.step(6);
+    const gaveUp = cop.state; b.frozen = false;
+    return { lost, back, gaveUp, chasing: P.chasing };
+  });
+  assert(r.lost.state === 'back' && r.lost.secs > 5.9 && r.lost.secs < 7 && r.lost.far > 60 && r.lost.said, 'out of sight for 6 s and ' + Math.round(r.lost.far) + ' m away, the police lose the bike: "Where did they go?"');
+  assert(r.back, 'and the police car drives back to its loop');
+  assert(r.gaveUp === 'back' && r.chasing === 0, 'a chase also ends after 20 s');
+
+  // ---------- the chain also snaps when the van turns a corner, or when the brake comes too late
+  r = await ev(() => {
+    const T = window.__m5, m = T.start(), G = T.G;
+    const hook = () => {
+      T.noTraffic(); m.alertT = 0; T.line(T.sz(11) - 10, 6);
+      T.stepUntil(() => m.stage === 'hook', 60, () => { T.g.props.phase = 1; G.input.keys.add('KeyW'); }); T.ride(2);
+      G.input.pressed.add('KeyF'); T.ride(1);
+      T.stepUntil(() => m.stage === 'yank', 60, () => { T.g.props.phase = 1; G.input.keys.add('KeyW'); }); G.input.keys.clear();
+      return m.chain.attached;
+    };
+    const on1 = hook(); m.van.yaw += 0.8; G.step(1);
+    const corner = { on: on1, stage: m.stage, chain: m.chain.state, said: m.hud.root.textContent.includes('turned') };
+    G.step(40); m.queue.length = 0; m.sayT = 0; m.talkCd = 0;
+    const on2 = hook(); T.stepUntil(() => m.stage !== 'yank', 300, () => { T.g.props.phase = 1; G.input.keys.add('KeyW'); }); G.input.keys.clear();
+    return { corner, slow: { on: on2, stage: m.stage, said: m.hud.root.textContent.includes('Too slow') } };
+  });
+  assert(r.corner.on && r.corner.stage === 'catch' && r.corner.chain === 'back' && r.corner.said, 'the van turning a corner while hooked snaps the chain: "The van turned!"');
+  assert(r.slow.on && r.slow.stage === 'catch' && r.slow.said, 'no brake within 4 s: "Too slow!", hook it again');
+
+  // ---------- Normal: five patrols, bigger cones, one bump catches; two fails in a row turn on Helper mode (Easy)
+  r = await ev(() => {
+    const T = window.__m5, g = T.g; g.m5Level = 'normal';
+    let m = T.start('rescued');
+    const normal = { level: m.level, cops: m.police.cops.length, len: m.police.tune.len, half: Math.round(m.police.tune.half * 180 / Math.PI), spot: m.police.tune.spot, bumps: m.police.tune.bumps };
+    const bump = () => { const P = m.police, cop = P.cops[0], c = cop.car, b = m.bike; P._chase(cop); c.stun = 0; c.place(b.pos.x - Math.sin(b.yaw) * 2.2, b.pos.z - Math.cos(b.yaw) * 2.2, b.yaw); T.G.step(1); return m.stage; };
+    const one = bump();
+    T.G.step(45); T.press('KeyF'); T.G.step(3);
+    const two = bump(); const helper = m.helper;
+    T.G.step(45); T.press('KeyF'); T.G.step(3);
+    const after = { stage: m.stage, level: m.level, cops: m.police.cops.length, spot: m.police.tune.spot };
+    g.missions.stop(); g.m5Level = undefined; T.G.step(2);
+    return { normal, one, two, helper, after, kids: g.scene.children.length - T.kids };
+  });
+  assert(r.normal.level === 'normal' && r.normal.cops === 6 && r.normal.len === 50 && r.normal.half === 32 && r.normal.spot === 1.2 && r.normal.bumps === 1, 'Normal: 5 patrols + 1, 50 m cones at 32°, spotted in 1.2 s');
+  assert(r.one === 'failed', 'on Normal a single bump from a chasing car is "Caught!"');
+  assert(r.two === 'failed' && r.helper && r.after.stage === 'escape' && r.after.level === 'easy' && r.after.cops === 4, 'two fails in a row turn on Helper mode: the retry plays Easy');
+  assert(r.kids === 0, 'and stopping leaves nothing behind (' + r.kids + ' extra objects)');
 };
