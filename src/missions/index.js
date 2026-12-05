@@ -19,6 +19,7 @@ import IceCream from './sq-icecream/index.js';
 import Balloons from './sq-balloons/index.js';
 import SkyTour from './sq-heli/index.js';
 import GarbageDay from './sq-garbage/index.js';
+import BrickQuiz from './sq-quiz/index.js';
 
 export const ADVENTURES = [
   // ---------- missions ----------
@@ -52,6 +53,8 @@ export const ADVENTURES = [
     blurb: 'Fly the police helicopter through the sky hoops and land on the H.', cls: SkyTour },
   { id: 'sq-garbage', kind: 'side', title: 'Garbage Day', icon: '🗑️', color: '#3f9a3c', hero: '{name}', start: 'depot', requires: [],
     blurb: 'Gus is sick and the city smells! Collect the stinky trash.', cls: GarbageDay },
+  { id: 'sq-quiz', kind: 'side', title: 'Brick Quiz', icon: '🧮', color: '#ff7a1a', hero: '{name}', start: 'quizKiosk', requires: [],
+    blurb: 'Ten maths questions with bricks to count. A coin for every answer right first time!', cls: BrickQuiz },
 ];
 
 export const byId = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));

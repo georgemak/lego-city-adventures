@@ -48,6 +48,14 @@ The missions and side quests are specified in [`adventures/`](adventures/README.
 taxi, ambulance, prisoner transport, the biker escape, the jailbreak, deliveries, fire rescue) and six side quests,
 with a shared foundation split into work packages that can be built in parallel.
 
+## Maths puzzles
+
+The start menu asks the player's age (4–10). Maths questions then appear at the Brick Quiz kiosk on the start plaza,
+when paying for a hot dog or an ice cream, and on Mission 7's number-locked doors. They start at the right level for
+that age and move on one small skill at a time: counting, adding and taking away, missing numbers, times tables,
+sharing (division) and telling the time. See [adventures/side-quests/brick-quiz.md](adventures/side-quests/brick-quiz.md).
+The age can be changed under *Pause → 🎂 Age*.
+
 ## Changing the game
 
 Source is in `src/`. After editing, rebuild the bundle:

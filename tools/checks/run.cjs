@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), http = require('http'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '../..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const names = process.argv.length > 2 ? process.argv.slice(2) : ['moves', 'car', 'street', 'island', 'select', 'm1', 'm4', 'm5', 'm6', 'm7', 'm8'];
+const names = process.argv.length > 2 ? process.argv.slice(2) : ['moves', 'car', 'street', 'island', 'select', 'm1', 'm4', 'm5', 'm6', 'm7', 'm8', 'quiz'];
 
 (async () => {
   const srv = http.createServer((req, res) => {
@@ -29,7 +29,7 @@ const names = process.argv.length > 2 ? process.argv.slice(2) : ['moves', 'car',
     // freeze the real-time loop and step frames by hand; skip drawing except for screenshots
     await page.evaluate(() => {
       window.__freeze = true; const g = window.__game;
-      g.save.quality = 'Low'; g.save.time = 'Always Day'; g.save.tut = 99; g.applyQuality('Low'); g.setMode('play'); g.step(2);
+      g.save.quality = 'Low'; g.save.time = 'Always Day'; g.save.tut = 99; g.save.age = g.save.age || 7; g.applyQuality('Low'); g.setMode('play'); g.step(2);
       window.__render = g.renderer.render.bind(g.renderer); g.renderer.render = () => {};
     });
     const shot = async (file) => {

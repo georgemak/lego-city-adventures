@@ -74,10 +74,19 @@ export default class IceCream extends SideQuest {
       case 'sprinkles': {
         const i = this.hud.pollChoice(input); if (i < 0) break;
         this.sprinkles = i === 0; this.hud.closeChoice(); this.hud.card();
-        if (!this.free) this.kit.pay(PRICE);
-        this.cone = buildCone(this.holder, this.flavours, this.sprinkles); this.cone.scale.setScalar(2.2);
-        van.vendor.hold(this.cone); van.vendor.play('give', 1.2); g.audio.hello(4);
-        this.go('serve');
+        const serve = () => {
+          if (!this.free) this.kit.pay(PRICE);
+          this.cone = buildCone(this.holder, this.flavours, this.sprinkles); this.cone.scale.setScalar(2.2);
+          van.vendor.hold(this.cone); van.vendor.play('give', 1.2); g.audio.hello(4);
+          this.go('serve');
+        };
+        if (this.free) { serve(); break; }
+        // a money question before paying (game.quiz); right first time earns a coin back
+        this.go('pay');
+        g.quiz.ask({ title: '🍦 Pay for your ice cream', shop: { price: PRICE, have: g.save.coins || 0, item: 'ice cream' } }, (r) => {
+          if (r.firstTry && !r.auto) { this.kit.give(1); this.toast('Smart counting! +1 🪙'); }
+          serve();
+        });
         break;
       }
       case 'serve':

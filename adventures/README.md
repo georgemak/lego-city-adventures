@@ -38,6 +38,7 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | Scoops Ice Cream | `sq-icecream` | build a 3-scoop cone, eat it before it melts → brain freeze + bouncy jumps | Pier entrance | [ice-cream](side-quests/ice-cream.md) |
 | Balloons for Pip | `sq-balloons` | pick the right colours, carry them without popping, float on jumps | Duck pond | [balloons](side-quests/balloons.md) |
 | Sky Tour | `sq-heli` | fly the police helicopter through 8 hoops, land on the H | Police helipad | [helicopter](side-quests/helicopter.md) |
+| Brick Quiz | `sq-quiz` | ten maths questions at the kiosk on the start plaza, sized to the player's age and progress (adding to times tables and telling the time) | Start plaza | [brick-quiz](side-quests/brick-quiz.md) |
 | Garbage Day | `sq-garbage` | Gus is sick: lift stinky bins with the garbage truck's arm, collect bags, dump at the depot | City Depot | [garbage-day](side-quests/garbage-day.md) |
 
 Unlocks: `m1` first; then `m2`, `m3`, `m4`, `m7`, `m8`; `m5` after `m4`; `m6` after `m5`. Side quests are open from

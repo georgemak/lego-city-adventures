@@ -62,7 +62,7 @@ export default class HotDog extends SideQuest {
       case 'toppings': {
         const i = this.hud.pollChoice(input);
         if (i < 0) break;
-        if (i === TOPPINGS.length) { this.hud.closeChoice(); this.hud.card(); this._pay(); this._serve(); break; }
+        if (i === TOPPINGS.length) { this.hud.closeChoice(); this.hud.card(); this._payQuiz(); break; }
         const t = TOPPINGS[i];
         if (this.toppings.includes(t.id)) { this.toast(`Already got ${t.label}!`); break; }
         if (this.toppings.length >= 3) { this.toast('Three is the most!'); break; }
@@ -101,6 +101,16 @@ export default class HotDog extends SideQuest {
   }
 
   _pay() { if (!this.free) this.kit.pay(PRICE); }
+  // a money question before paying (game.quiz); right first time earns a coin back
+  _payQuiz() {
+    const g = this.game;
+    this.go('pay');
+    g.quiz.ask({ title: '🌭 Pay for your hot dog', shop: { price: PRICE, have: g.save.coins || 0, item: 'hot dog' } }, (r) => {
+      this._pay();
+      if (r.firstTry && !r.auto) { this.kit.give(1); this.say(FRANK, 'Smart counting! Here is a coin back.'); }
+      this._serve();
+    });
+  }
 
   _serve() {
     const frank = hut.frank;

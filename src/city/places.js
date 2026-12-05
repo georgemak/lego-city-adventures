@@ -8,6 +8,7 @@ const place = (id, name, icon, x, z, extra = {}) => ({ id, name, icon, pos: { x,
 
 export const PLACES = Object.fromEntries([
   place('start', 'Start building', '🏠', 0, 27, { block: [4, 10] }),
+  place('quizKiosk', 'Brick Quiz kiosk', '🧮', 14, 28.2), // on the start plaza (missions/sq-quiz/kiosk.js)
   place('drivingSchool', 'Driving School', '🚦', bx(3) + 52, bz(10) + 64, { block: [3, 10] }), // the yard gate (SCHOOL.gate in city/landmarks/driving-school.js)
   place('carWash', 'Bubbles Car Wash', '🫧', bx(5) + 32, bz(10), { block: [5, 10] }), // the entry, off street 10
   place('taxiRank', 'Taxi rank', '🚕', bx(5) + 32, sz(11) + 8.4),

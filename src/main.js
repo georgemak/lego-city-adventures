@@ -15,10 +15,11 @@ import { Props } from './props.js';
 import { PlayerCar } from './car.js';
 import { UI } from './ui.js';
 import { MissionManager } from './missions/core.js';
+import { Quiz } from './quiz/quiz.js';
 
 // ---------- save ----------
 const SAVE_KEY = location.search.includes('test') ? 'brickcity.test' : 'brickcity.v1';
-const DEFAULTS = { name: '', shirt: '#e8352c', pants: '#2c7be8', music: true, voice: true, quality: 'Auto', time: 'Day & Night', tut: 0, progress: {}, coins: 20 };
+const DEFAULTS = { name: '', shirt: '#e8352c', pants: '#2c7be8', music: true, voice: true, quality: 'Auto', time: 'Day & Night', tut: 0, progress: {}, coins: 20, age: null };
 let save = { ...DEFAULTS };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* fresh start */ }
 let dirty = false;
@@ -52,6 +53,7 @@ const ui = new UI(save);
 // everything adventures need, in one place (adventures/foundation.md §4.1 lists what gets added later)
 const game = { scene, camera, renderer, world, props, sky, fx, input, audio, player, cam, car, ui, get save() { return save; }, persist: () => persist() };
 const missions = (game.missions = new MissionManager(game));
+const quiz = (game.quiz = new Quiz(game)); // maths questions: game.quiz.ask(options, done)
 
 // ---------- quality ----------
 const QUALITY = {
@@ -120,7 +122,7 @@ function tutorial(dt) {
 function nextHint() { save.tut++; dirty = true; if (save.tut >= HINTS.length) ui.setHint(''); }
 
 // ---------- menus ----------
-function optionLabels() { ui.setOptions({ music: save.music, voice: save.voice, quality: save.quality === 'Auto' ? `Auto (${qName})` : save.quality, time: save.time }); }
+function optionLabels() { ui.setOptions({ music: save.music, voice: save.voice, quality: save.quality === 'Auto' ? `Auto (${qName})` : save.quality, time: save.time, age: save.age }); }
 function lockPointer() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } }
 function setMode(m) {
   mode = m; ui.show(m); input.active = m === 'play';
@@ -130,7 +132,11 @@ function setMode(m) {
 }
 ui.onColors = () => { player.setColors(save.shirt, save.pants); car.setColors(save.shirt, save.pants); dirty = true; };
 // PLAY! on the start menu leads to the adventure select screen
-ui.onPlay = () => { persist(); openSelect('menu'); };
+ui.onPlay = () => {
+  if (!save.age) { ui.needAge(); audio.speak('How old are you? Tap your age!', 1.1, 1); return; }
+  persist(); openSelect('menu');
+};
+ui.onAge = (a) => quiz.setAge(a);
 function openSelect(from) { selectFrom = from; setMode('select'); }
 function welcome() {
   ui.showBanner('BRICK CITY', `Welcome, ${playerName()}!`, 3.5);
@@ -153,6 +159,7 @@ ui.onOption = (id) => {
   else if (id === 'optQuality') { const o = ['Auto', 'Low', 'Medium', 'High']; save.quality = o[(o.indexOf(save.quality) + 1) % o.length]; triedHigh = autoLock = false; applyQuality(save.quality === 'Auto' ? 'Medium' : save.quality); }
   else if (id === 'optFull') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
   else if (id === 'optHome') { goHome(); ui.onResume(); return; }
+  else if (id === 'optAge') { const a = save.age || 6; quiz.setAge(a >= 10 ? 4 : a + 1); }
   else if (id === 'optTime') { const o = ['Day & Night', 'Always Day', 'Always Night']; save.time = o[(o.indexOf(save.time) + 1) % o.length]; }
   optionLabels(); persist();
 };
@@ -178,6 +185,7 @@ function vehicleKey(pressed) {
 
 function update(dt) {
   time += dt;
+  if (quiz.update(dt, input)) quiz.swallow(input); // a maths card is open: it takes the keys
   const px = player.pos.x, pz = player.pos.z;
   vehicleKey(input.vehiclePressed);
   car.update(dt, input);
@@ -232,4 +240,4 @@ function frame() {
 }
 frame();
 
-window.__game = { scene, camera, renderer, world, player, cam, sky, fx, input, audio, props, car, ui, save, missions, g: game, setMode, openSelect, applyQuality, goHome, get mode() { return mode; }, get quality() { return qName; }, step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); } };
+window.__game = { scene, camera, renderer, world, player, cam, sky, fx, input, audio, props, car, ui, save, missions, quiz, g: game, setMode, openSelect, applyQuality, goHome, get mode() { return mode; }, get quality() { return qName; }, step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); } };

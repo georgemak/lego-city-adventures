@@ -30,6 +30,8 @@ export class UI {
           <label>Your name <input id="heroName" maxlength="14" autocomplete="off" spellcheck="false"></label>
           <div class="row"><span>Shirt</span><div id="shirt" class="swatches"></div></div>
           <div class="row"><span>Pants</span><div id="pants" class="swatches"></div></div>
+          <div class="row"><span>Age</span><div id="ages" class="ages"></div></div>
+          <div id="ageHint" class="agehint">How old are you? (for the maths puzzles)</div>
           <button id="playBtn">PLAY!</button>
           <div class="how">
             <div><b>W A S D</b> or arrows: walk</div><div><b>Mouse</b>: look around</div>
@@ -44,7 +46,7 @@ export class UI {
           <button id="resumeBtn">KEEP PLAYING</button>
           <button id="advBtn" class="wide">🗺️ Choose an adventure</button>
           <div class="opts">
-            <button id="optMusic"></button><button id="optVoice"></button><button id="optQuality"></button><button id="optTime"></button><button id="optFull">⛶ Full screen</button><button id="optHome">🏠 Back to the start</button>
+            <button id="optMusic"></button><button id="optVoice"></button><button id="optQuality"></button><button id="optTime"></button><button id="optFull">⛶ Full screen</button><button id="optHome">🏠 Back to the start</button><button id="optAge"></button>
           </div>
           <button id="resetBtn" class="ghost">Start a new game</button>
         </div>
@@ -81,11 +83,17 @@ export class UI {
       list.forEach((c) => { const b = document.createElement('button'); b.style.background = c; b.dataset.c = c; if (save[key] === c) b.classList.add('on'); b.onclick = () => { el.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); save[key] = c; if (this.onColors) this.onColors(); }; el.appendChild(b); });
     };
     mk($('#shirt'), SHIRTS, 'shirt'); mk($('#pants'), PANTS, 'pants');
+    // age: picks how hard the maths puzzles start (quiz/questions.js)
+    for (let a = 4; a <= 10; a++) {
+      const b = document.createElement('button'); b.textContent = a; b.dataset.age = a; if (save.age === a) b.classList.add('on');
+      b.onclick = () => { $('#ages').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); $('#ages').classList.remove('need'); $('#ageHint').textContent = `${a} years old: great!`; if (this.onAge) this.onAge(a); };
+      $('#ages').appendChild(b);
+    }
     $('#playBtn').onclick = () => { save.name = nameIn.value.trim().slice(0, 14); if (this.onPlay) this.onPlay(); };
     nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#playBtn').click(); });
     $('#resumeBtn').onclick = () => this.onResume && this.onResume();
     $('#resetBtn').onclick = () => this.onReset && this.onReset();
-    for (const id of ['optMusic', 'optVoice', 'optQuality', 'optTime', 'optFull', 'optHome']) $('#' + id).onclick = () => this.onOption && this.onOption(id);
+    for (const id of ['optMusic', 'optVoice', 'optQuality', 'optTime', 'optFull', 'optHome', 'optAge']) $('#' + id).onclick = () => this.onOption && this.onOption(id);
     // adventure select
     $('#advBtn').onclick = () => this.onAdventures && this.onAdventures();
     $('#selBack').onclick = () => this.onSelectBack && this.onSelectBack();
@@ -150,21 +158,26 @@ export class UI {
     const all = [...this.select.querySelectorAll('.nav')];
     const cur = this.selFocus && all.includes(this.selFocus) ? this.selFocus : all[0];
     const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    let best = null, bestD = Infinity;
+    // the next row (or column) in that direction first, then the closest card in it
+    const cand = [];
     for (const b of all) {
       if (b === cur) continue;
       const q = b.getBoundingClientRect(), qx = q.left + q.width / 2, qy = q.top + q.height / 2;
       const along = (qx - cx) * dx + (qy - cy) * dy, side = Math.abs((qx - cx) * dy) + Math.abs((qy - cy) * dx);
-      if (along <= 4) continue;
-      const d = along + side * 2.5;
-      if (d < bestD) { bestD = d; best = b; }
+      if (along > 4) cand.push({ b, along, side });
     }
+    const near = Math.min(...cand.map((c) => c.along));
+    let best = null, bestD = Infinity;
+    for (const c of cand) if (c.along <= near + 40 && c.side + c.along * 0.01 < bestD) { bestD = c.side + c.along * 0.01; best = c.b; }
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); this._selInfo(best); }
   }
   setOptions(o) {
     $('#optMusic').textContent = `🎵 Music: ${o.music ? 'ON' : 'OFF'}`; $('#optVoice').textContent = `🗣️ Voices: ${o.voice ? 'ON' : 'OFF'}`;
     $('#optQuality').textContent = `🖥️ Graphics: ${o.quality}`; $('#optTime').textContent = `🌗 Sky: ${o.time}`;
+    $('#optAge').textContent = `🎂 Age: ${o.age || '?'}`;
   }
+  // PLAY! was pressed before picking an age
+  needAge() { const a = $('#ages'); a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); $('#ageHint').textContent = 'Tap your age first! 🎂'; }
   setPrompt(text) { if (text === this.promptText) return; this.promptText = text; this.prompt.innerHTML = text; this.prompt.classList.toggle('on', !!text); }
   setDriving(on) { if (on === this.driving) return; this.driving = on; this.keys.innerHTML = on ? KEYS_CAR : KEYS_FOOT; }
   setHint(text) { if (text === this.hintText) return; this.hintText = text; this.hint.innerHTML = text || ''; this.hint.classList.toggle('on', !!text); }

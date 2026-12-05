@@ -453,7 +453,9 @@ export default class SpecialDelivery extends Mission {
       const gate = door.gate(L, this.props);
       if (!gate.isOpen) {
         const open = () => this._openDoor(door, gate);
-        return door.hold ? { key: 'door', text: `Hold <b>F</b> to open ${door.name}`, hold: door.hold, run: open } : { key: 'door', text: `Press <b>F</b> to open ${door.name}`, press: open };
+        // the shutter and the roller door have a number lock: crank them, then answer a sum (game.quiz)
+        const lock = () => this.game.quiz.ask({ title: `🔢 Number lock on ${door.name}` }, open);
+        return door.hold ? { key: 'door', text: `Hold <b>F</b> to open ${door.name} 🔢`, hold: door.hold, run: lock } : { key: 'door', text: `Press <b>F</b> to open ${door.name}`, press: open };
       }
     }
     // 4. the back of the van: the hand truck
