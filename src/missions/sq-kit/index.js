@@ -137,9 +137,13 @@ class Kit {
   }
 
   // ---------------------------------------------------------------- buffs
-  // kind 'speed' (run faster) or 'jump' (jump higher). A new buff of the same kind refreshes the old one.
+  // kind 'speed' (run faster) or 'jump' (jump higher). The same kind again (a hot dog after an ice cream) doesn't add
+  // up, so jumps stay sane: the bigger boost wins, and it lasts the longer of the two times.
   buff(kind, mul, secs, { icon = '⭐', label = '', color = '#ffe14d', onEnd = null } = {}) {
-    this.buffs.set(kind, { mul, t: secs, secs, icon, label, color, onEnd });
+    const old = this.buffs.get(kind);
+    const t = Math.max(secs, old ? old.t : 0);
+    if (old && old.mul > mul) { old.t = t; old.secs = Math.max(old.secs, t); return; }
+    this.buffs.set(kind, { mul, t, secs: t, icon, label, color, onEnd });
   }
   hasBuff(kind) { return this.buffs.has(kind); }
   _buffs(dt) {

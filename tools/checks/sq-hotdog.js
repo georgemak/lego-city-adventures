@@ -15,7 +15,14 @@ module.exports = async (page, assert, shot) => {
     press('Digit5'); G.step(80); const eat = m.stage, inHand = !!(m.dog && m.dog.parent === G.player.model.handR);
     for (let i = 0; i < 3; i++) press('KeyF');
     const buffed = run();
-    return { busy, started, prompt, toppings, picked, special, eat, inHand, done: finish(), progress: G.save.progress['sq-hotdog'], coins: G.save.coins, plain, buffed, sticker: (G.save.stickers || []).includes('topDog') };
+    const out = { busy, started, prompt, toppings, picked, special, eat, inHand, done: finish(), progress: G.save.progress['sq-hotdog'], coins: G.save.coins, plain, buffed, sticker: (G.save.stickers || []).includes('topDog') };
+    // two more within the minute: an ice cream's bigger jumps survive the hot dog's, and the third still gives Power Pup
+    const kit = m.kit, order = () => { G.missions.start('sq-hotdog'); G.step(3); G.player.teleport({ x: 20, y: 0.3, z: -57 }); G.step(10); press('KeyF'); press('Digit5'); G.step(80); for (let i = 0; i < 3; i++) press('KeyF'); const said = document.querySelector('#sqhud .say .txt').textContent; finish(); return said; };
+    kit.buff('jump', 1.4, 45, { icon: '🍦', label: 'Bouncy!' });
+    order(); out.jump = kit.buffs.get('jump').mul;
+    for (const b of kit.buffs.values()) b.t = 0.01; G.step(2);  // Power Pup runs out
+    const c0 = G.save.coins; out.third = { said: order(), paid: c0 - G.save.coins, pup: kit.hasBuff('speed') };
+    return out;
   });
   assert(r.busy === '', 'no offer at the counter while another adventure runs');
   assert(r.prompt.includes('order'), 'in free play the counter offers a hot dog: ' + r.prompt);
@@ -26,5 +33,7 @@ module.exports = async (page, assert, shot) => {
   assert(r.coins === 18, 'paid 3, got 1 back for the special (' + r.coins + ')');
   assert(r.buffed > r.plain * 1.15, 'Power Pup runs faster (' + r.plain.toFixed(1) + ' → ' + r.buffed.toFixed(1) + ' m in 1 s)');
   assert(r.sticker, 'Top Dog sticker');
+  assert(r.jump === 1.4, 'a hot dog after an ice cream keeps the bigger ice-cream jumps (' + r.jump + ')');
+  assert(r.third.said.includes('Three hot dogs') && r.third.paid === 3 && r.third.pup, 'the third hot dog in a minute gets the joke and still gives Power Pup (' + r.third.said + ')');
   await shot('sq_hotdog.png');
 };

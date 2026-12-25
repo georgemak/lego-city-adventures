@@ -21,7 +21,16 @@ module.exports = async (page, assert, shot) => {
     const afterCrash = m.bunch.count;
     G.car.pos.set(216, 0, -504); G.car.speed = 0; G.car.yaw = Math.PI; G.step(10);
     G.step(60 * 4.5);
-    return { pick, coins, refused, carry, count, plain, floaty, afterCrash, done: finish(), progress: G.save.progress['sq-balloons'], coinsEnd: G.save.coins, hat: !!G.player.model.head.userData.partyHat };
+    const out = { pick, coins, refused, carry, count, plain, floaty, afterCrash, done: finish(), progress: G.save.progress['sq-balloons'], coinsEnd: G.save.coins, hat: !!G.player.model.head.userData.partyHat };
+    // a second party: its balloons take the place of the first party's on the table
+    G.input.pressed.add('KeyC'); G.step(3); G.missions.start('sq-balloons'); G.step(3);
+    const m2 = G.missions.active;
+    G.player.teleport({ x: 0, y: 0.5, z: -281 }); G.player.pos.set(0, 0.45, -281.4); G.step(20); press('KeyF');
+    for (const [id, k] of Object.entries(m2.need)) for (let i = 0; i < k; i++) press('Digit' + (['red', 'blue', 'yellow', 'green', 'purple'].indexOf(id) + 1));
+    G.car.pos.set(0, 0, -262); G.car.yaw = 0; G.player.teleport({ x: 2.5, y: 0.5, z: -262 }); G.player.pos.set(2.5, 0.45, -262); G.step(3);
+    G.input.pressed.add('KeyC'); G.step(3); G.car.pos.set(216, 0, -504); G.car.speed = 0; G.car.yaw = Math.PI; G.step(10); G.step(60 * 4.5);
+    out.second = { delivered: m2.delivered, tied: window.__sq.balloons().party.tied.length, done: finish() };
+    return out;
   });
   assert(r.pick === 'pick' && r.coins === 15, 'F at the cart pays 5 and opens the colour picker');
   assert(r.refused, 'a colour not on the invitation is refused');
@@ -30,5 +39,6 @@ module.exports = async (page, assert, shot) => {
   assert(r.afterCrash === r.count - 1, 'a crash pops exactly one balloon (' + r.afterCrash + ')');
   assert(r.done && r.progress && r.progress.done, 'arriving at the party wins');
   assert(r.coinsEnd === r.coins + 10 && r.hat, 'Pip pays 10 and the hero wears a party hat');
+  assert(r.second.done && r.second.delivered > 0 && r.second.tied === r.second.delivered, 'a second party: only its own balloons are on the table, they do not pile up (' + r.second.tied + ')');
   await shot('sq_balloons.png');
 };

@@ -10,13 +10,14 @@ const PRICE = 3, LICKS = 4, BUFF_SECS = 45;
 const JINGLE = [76, 79, 84, 79, 81, 77, 79, 76]; // a little ice-cream-van tune (MIDI notes)
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 let van = null;
+let freeUsed = false; // one free little ice cream per visit to the game, for a child with no coins
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export default class IceCream extends SideQuest {
   static decorate(game) {
     const kit = getKit(game);
     van = buildVan(game);
-    kit.spot('sq-icecream', HATCH, 3.2, '🍦 Press <b>F</b> to buy an ice cream!', { cant: () => (game.save.coins || 0) < PRICE && `🍦 An ice cream is ${PRICE} 🪙` });
+    kit.spot('sq-icecream', HATCH, 3.2, '🍦 Press <b>F</b> to buy an ice cream!', { cant: () => (game.save.coins || 0) < PRICE && freeUsed && `🍦 An ice cream is ${PRICE} 🪙` });
     let jt = 0, borrowed = false;
     kit.ambient.add((dt) => {
       const p = game.player.pos, d = Math.hypot(p.x - VAN.x, p.z - VAN.z);
@@ -33,7 +34,7 @@ export default class IceCream extends SideQuest {
   }
 
   start() {
-    this.holder = 'cone'; this.flavours = []; this.sprinkles = false; this.cone = null; this.free = false;
+    this.holder = 'cone'; this.flavours = []; this.scoops = 3; this.sprinkles = false; this.cone = null; this.free = false;
     this.eaten = 0; this.dropped = 0; this.licks = 0; this.melt = 0;
     this.waypoint(HATCH, '🍦 Scoops', '#ff5fa2');
     this.go('walk');
@@ -46,12 +47,13 @@ export default class IceCream extends SideQuest {
         if (p.state === 'drive') { this.objective('🍦 Park by the pier and walk to the Scoops van'); break; }
         this.objective('🍦 Walk to the Scoops ice-cream van');
         if (!this.near(HATCH, 3.2)) break;
-        const coins = g.save.coins || 0;
-        this.prompt(coins >= PRICE ? `🍦 Press <b>F</b> to buy an ice cream! (${PRICE} 🪙)` : `🍦 An ice cream is ${PRICE} 🪙`);
+        const coins = g.save.coins || 0, canFree = coins < PRICE && !freeUsed;
+        this.prompt(coins >= PRICE ? `🍦 Press <b>F</b> to buy an ice cream! (${PRICE} 🪙)` : canFree ? '🍦 Press <b>F</b> to talk to Scoops' : `🍦 An ice cream is ${PRICE} 🪙`);
         if (!input.actionPressed) break;
-        if (coins < PRICE) { this.say(SCOOPS, 'Oh no, an ice cream is 3 coins. Come back soon!'); break; }
+        if (coins < PRICE && freeUsed) { this.say(SCOOPS, 'Oh no, an ice cream is 3 coins. Come back soon!'); break; }
         this.waypoint(null); this.lock(HATCH); this.face(HATCH.x, VAN.z);
-        this.say(SCOOPS, 'Hello! Cone or cup?');
+        if (canFree) { freeUsed = true; this.free = true; this.scoops = 1; } // a little one: one scoop
+        this.say(SCOOPS, canFree ? "No coins? Here's a little ice cream for free! Cone or cup?" : 'Hello! Cone or cup?');
         this.hud.choose('Cone or cup?', [{ icon: '🍦', label: 'Cone' }, { icon: '🥣', label: 'Cup' }], 'Press 1 or 2 — or A / D and F');
         this.go('holder');
         break;
@@ -59,7 +61,7 @@ export default class IceCream extends SideQuest {
       case 'holder': {
         const i = this.hud.pollChoice(input); if (i < 0) break;
         this.holder = i ? 'cup' : 'cone';
-        this.say(SCOOPS, 'Pick three scoops!'); this._flavourChooser(false); this.go('scoops');
+        this.say(SCOOPS, this.scoops > 1 ? 'Pick three scoops!' : 'Pick a flavour!'); this._flavourChooser(false); this.go('scoops');
         break;
       }
       case 'scoops': {
@@ -67,7 +69,7 @@ export default class IceCream extends SideQuest {
         const f = FLAVOURS[i]; this.flavours.push(f.id);
         g.audio.tone(520 + this.flavours.length * 120, 0.12, { type: 'triangle', vol: 0.15 }); this.toast(`${f.icon} ${f.label}!`);
         this._preview();
-        if (this.flavours.length < 3) { this._flavourChooser(true); break; }
+        if (this.flavours.length < this.scoops) { this._flavourChooser(true); break; }
         this.hud.choose('Sprinkles?', [{ icon: '✨', label: 'Yes please!' }, { icon: '🙂', label: 'No thanks' }], 'Press 1 or 2 — or A / D and F', true);
         this.go('sprinkles');
         break;
@@ -106,7 +108,7 @@ export default class IceCream extends SideQuest {
   }
 
   _flavourChooser(refresh) {
-    this.hud.choose(`Scoop ${this.flavours.length + 1} of 3`, FLAVOURS.map((f) => ({ icon: f.icon, label: f.label })), 'Press 1–4 — or A / D and F', refresh);
+    this.hud.choose(`Scoop ${this.flavours.length + 1} of ${this.scoops}`, FLAVOURS.map((f) => ({ icon: f.icon, label: f.label })), 'Press 1–4 — or A / D and F', refresh);
   }
   _preview() {
     const icons = this.flavours.map((id) => FLAVOURS.find((f) => f.id === id).icon).reverse().join('<br>');

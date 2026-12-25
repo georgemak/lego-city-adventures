@@ -18,7 +18,16 @@ module.exports = async (page, assert, shot) => {
     for (let i = 0; i < 12; i++) press('KeyF');               // lick the other two
     G.step(40);
     const bouncy = jump();
-    return { prompt, flavours, eat, held, coins, dropped, done: finish(), progress: G.save.progress['sq-icecream'], plain, bouncy };
+    const out = { prompt, flavours, eat, held, coins, dropped, done: finish(), progress: G.save.progress['sq-icecream'], plain, bouncy };
+    // no coins: one free little ice cream with one scoop, then only the price
+    G.save.coins = 0; G.missions.start('sq-icecream'); G.step(3); const m2 = G.missions.active;
+    G.player.teleport({ x: -30.6, y: 0.3, z: 894 }); G.step(30); const offer = G.ui.promptText;
+    press('KeyF'); press('Digit1'); press('Digit2'); const stage = m2.stage, scoops = m2.flavours.length;
+    press('Digit2'); G.step(80); const eat2 = m2.stage;
+    for (let i = 0; i < 4; i++) press('KeyF'); G.step(40);
+    out.free = { offer, stage, scoops, eat: eat2, coins: G.save.coins, done: finish() };
+    G.step(70); out.free.after = G.ui.promptText; G.input.pressed.add('KeyF'); G.step(2); out.free.again = !!G.missions.active;
+    return out;
   });
   assert(r.prompt.includes('ice cream'), 'the hatch offers an ice cream: ' + r.prompt);
   assert(r.flavours === 'strawberry,chocolate,mint', 'three scoops picked with the number keys (' + r.flavours + ')');
@@ -26,5 +35,7 @@ module.exports = async (page, assert, shot) => {
   assert(r.dropped === 1, 'waiting 31 s melts one scoop off');
   assert(r.done && r.progress && r.progress.done && r.progress.stars === 2, 'licking the rest finishes it (2 stars with a dropped scoop)');
   assert(r.bouncy > r.plain * 1.15, 'bouncy jumps last longer (' + r.plain + ' → ' + r.bouncy + ' frames)');
+  assert(r.free.offer.includes('F') && r.free.stage === 'sprinkles' && r.free.scoops === 1 && r.free.eat === 'eat' && r.free.coins === 0 && r.free.done, 'no coins: a free little ice cream with one scoop (' + r.free.offer + ')');
+  assert(r.free.after.includes('3') && !r.free.again, 'only once: then the hatch just says the price (' + r.free.after + ')');
   await shot('sq_icecream.png');
 };

@@ -17,6 +17,7 @@ export default class Balloons extends SideQuest {
   static decorate(game) {
     const kit = getKit(game);
     cart = buildCart(game); party = buildParty(game);
+    (window.__sq = window.__sq || {}).balloons = () => ({ party }); // for tools/checks
     kit.spot('sq-balloons', ORDER, 3.4, '🎈 Press <b>F</b> to buy balloons for Pip!', { cant: () => (game.save.coins || 0) < PRICE && `🎈 Balloons are ${PRICE} 🪙` });
     let t = 0;
     kit.ambient.add((dt) => {
@@ -149,7 +150,8 @@ export default class Balloons extends SideQuest {
   _party() {
     const g = this.game, kit = this.kit;
     this.go('party'); this.waypoint(null); this.objective('🎉 Party time!');
-    // tie the balloons to the table
+    // tie the balloons to the table, in place of the last party's
+    for (const m of party.tied) g.scene.remove(m); party.tied.length = 0;
     const n = this.bunch.count;
     this.bunch.items.forEach((b, i) => {
       const m = balloonMesh(b.color), a = (i / n) * Math.PI * 2;

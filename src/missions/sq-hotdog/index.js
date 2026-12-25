@@ -129,15 +129,13 @@ export default class HotDog extends SideQuest {
     while (eaten.length && now - eaten[0] > 60) eaten.shift();
     eaten.push(now);
     const matched = !this.free && this.toppings.slice().sort().join() === this.special.join();
+    const secs = this.free ? 20 : BUFF_SECS; // paid for is paid for: Power Pup every time, even after the joke
+    kit.buff('speed', 1.25, secs, { icon: '🌭', label: 'Power Pup', color: '#ffd21f', onEnd: () => burp(g) });
+    kit.buff('jump', 1.2, secs, { icon: '🦘', label: 'Big jumps', color: '#ff8a1f' });
     if (eaten.length >= 3) {
       this.say(FRANK, 'Three hot dogs in a minute?! Maybe that is enough, champ!');
       g.audio.tone(90, 0.6, { to: 60, type: 'sawtooth', vol: 0.18 }); // tummy rumble
-    } else {
-      const secs = this.free ? 20 : BUFF_SECS;
-      kit.buff('speed', 1.25, secs, { icon: '🌭', label: 'Power Pup', color: '#ffd21f', onEnd: () => burp(g) });
-      kit.buff('jump', 1.2, secs, { icon: '🦘', label: 'Big jumps', color: '#ff8a1f' });
-      this.say(FRANK, matched ? 'The special! You get a coin back. Now run, Power Pup!' : 'Power Pup! Now you can run super fast!');
-    }
+    } else this.say(FRANK, matched ? 'The special! You get a coin back. Now run, Power Pup!' : 'Power Pup! Now you can run super fast!');
     const first = kit.sticker('topDog');
     g.ui.showBanner('YUM!', first ? 'Sticker: Top Dog 🌭' : 'Power Pup!', 3, '#ffd21f');
     this.win({ stars: matched ? 3 : this.toppings.length ? 2 : 1, coins: matched ? 1 : 0 });
