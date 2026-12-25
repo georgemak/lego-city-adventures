@@ -16,6 +16,7 @@ export default class IceCream extends SideQuest {
   static decorate(game) {
     const kit = getKit(game);
     van = buildVan(game);
+    kit.spot('sq-icecream', HATCH, 3.2, '🍦 Press <b>F</b> to buy an ice cream!', { cant: () => (game.save.coins || 0) < PRICE && `🍦 An ice cream is ${PRICE} 🪙` });
     let jt = 0, borrowed = false;
     kit.ambient.add((dt) => {
       const p = game.player.pos, d = Math.hypot(p.x - VAN.x, p.z - VAN.z);

@@ -6,6 +6,7 @@
 //   - dirt on the hero's car, cleaned at the car wash
 //   - "ambient" updates for scenery that moves even when no quest runs (Frank flipping sausages, car-wash brushes)
 //   - extra icons on the minimap, and the side-quest HUD (hud.js)
+//   - starting side quests at their counters in free play (spot())
 // REQUEST(WP-A/WP-B): replace the hooks with garage.update / ui markers / player.speedMul … when those exist.
 import * as THREE from 'three';
 import { Mission } from '../mission.js';
@@ -28,6 +29,7 @@ class Kit {
     this.mapDraws = new Set(); // fn(g, ui) drawn over the minimap
     this.buffs = new Map();    // kind → { mul, t, secs, icon, label, color, onEnd }
     this.gravMul = 1;
+    this.spots = []; this.freeT = 0; // where side quests start in free play (spot())
     this.wasDriving = false; this.prevState = game.player.state;
     this.shineT = 0; this.tintT = 0; this.sparkT = 0;
     this._hookCar(); this._hookEngine(); this._hookMap(); this._mudSpots();
@@ -77,6 +79,7 @@ class Kit {
       const v = this.nearest(p.pos);
       if (v) g.ui.setPrompt(`🔑 Press <b>C</b> to ${v.verb || 'drive'} the ${v.label || 'vehicle'}!`);
     }
+    this._spots(dt, input);
     for (const v of this.extras) v.update(dt, input);
     // a vehicle with its own controls shows them in the key bar
     if (p.state === 'drive' && p.car && p.car.keys && g.ui.keys && g.ui.keys.innerHTML !== p.car.keys) g.ui.keys.innerHTML = p.car.keys;
@@ -113,6 +116,24 @@ class Kit {
     if (g.player.state === 'drive') g.player.exitCar();
     g.player.enterCar(v); g.audio.door();
     g.cam.yaw = v.yaw + Math.PI; g.cam.pitch = 0.3; g.cam.idle = 1;
+  }
+
+  // ---------------------------------------------------------------- starting side quests in the world
+  // In free play, standing at a quest's counter (or driving into its lane, drive: true) offers it, and F starts it.
+  // The quest's first frame sees the same F, so one press also orders. cant() may return why not (no coins).
+  spot(id, at, r, text, { drive = false, cant = null } = {}) { this.spots.push({ id, at, r, text, drive, cant }); }
+  _spots(dt, input) {
+    const g = this.g, p = g.player;
+    if (g.missions.active || g.quiz.active) { this.freeT = 0; return; }
+    if ((this.freeT += dt) < 1) return; // not at once: the F that closed a results card must not start the next one
+    const at = p.state === 'drive' ? p.car.pos : p.pos;
+    for (const s of this.spots) {
+      if ((p.state === 'drive') !== s.drive || Math.hypot(at.x - s.at.x, at.z - s.at.z) > s.r || at.y > 4) continue; // not flying over it
+      const why = s.cant && s.cant();
+      g.ui.setPrompt(why || s.text);
+      if (!why && input.actionPressed) g.missions.start(s.id);
+      return;
+    }
   }
 
   // ---------------------------------------------------------------- buffs

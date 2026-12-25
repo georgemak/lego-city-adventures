@@ -38,6 +38,8 @@ export default class GarbageDay extends SideQuest {
   static decorate(game) {
     const kit = getKit(game);
     depot = buildDepot(game);
+    kit.spot('sq-garbage', depot.door, 4, '🤧 Press <b>F</b> to help Gus!'); // at his door, or driving into his yard
+    kit.spot('sq-garbage', DEPOT, 30, '🚛 Press <b>F</b> to help Gus clean up the city!', { drive: true });
     truck = kit.addVehicle(makeVehicle(game, buildTruck(), { ...TRUCK_SPAWN, label: 'garbage truck', icon: '🚛', max: 17, turbo: 22, half: [1.3, 3.0], height: 3.2, reach: 7, ends: 1.9, blob: [1.9, 3.6] }));
     const done = game.save.progress && game.save.progress['sq-garbage'] && game.save.progress['sq-garbage'].done;
     if (!done) stink = makeStink(game);

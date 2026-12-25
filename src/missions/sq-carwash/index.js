@@ -18,6 +18,7 @@ export default class CarWash extends SideQuest {
     const kit = getKit(game);
     wash = buildCarWash(game);
     wash.busy = 0; // 0 idle … 1 washing: how hard the brushes and fans work
+    kit.spot('sq-carwash', PAY, 4, '🫧 Press <b>F</b> to wash your car!', { drive: true, cant: () => (game.save.coins || 0) < PRICE && freeUsed && `🫧 A wash is ${PRICE} 🪙` });
     let t = 0;
     kit.ambient.add((dt) => {
       const p = game.player.pos; t += dt;

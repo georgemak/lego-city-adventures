@@ -14,6 +14,7 @@ export default class BrickQuiz extends SideQuest {
   static decorate(game) {
     const kit = getKit(game);
     kiosk = buildKiosk(game);
+    kit.spot('sq-quiz', STAND, 3, '🧮 Press <b>F</b> to play Brick Quiz!');
     kit.ambient.add((dt) => { const p = game.player.pos; if (Math.abs(p.x - KIOSK.x) < 120 && Math.abs(p.z - KIOSK.z) < 120) kiosk.prof.update(dt); });
   }
 

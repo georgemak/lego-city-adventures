@@ -17,6 +17,7 @@ export default class Balloons extends SideQuest {
   static decorate(game) {
     const kit = getKit(game);
     cart = buildCart(game); party = buildParty(game);
+    kit.spot('sq-balloons', ORDER, 3.4, '🎈 Press <b>F</b> to buy balloons for Pip!', { cant: () => (game.save.coins || 0) < PRICE && `🎈 Balloons are ${PRICE} 🪙` });
     let t = 0;
     kit.ambient.add((dt) => {
       t += dt; const p = game.player.pos;

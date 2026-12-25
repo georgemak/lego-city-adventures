@@ -16,6 +16,7 @@ export default class HotDog extends SideQuest {
   static decorate(game) {
     const kit = getKit(game);
     hut = buildHut(game);
+    kit.spot('sq-hotdog', COUNTER, 3.2, '🌭 Press <b>F</b> to order a hot dog!', { cant: () => (game.save.coins || 0) < PRICE && freeUsed && `🌭 A hot dog is ${PRICE} 🪙` });
     let steam = 0;
     kit.ambient.add((dt) => { // Frank flips sausages and the grill steams while you are near
       const p = game.player.pos;
