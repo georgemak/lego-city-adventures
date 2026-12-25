@@ -64,6 +64,7 @@ export default class AmbulanceRescue extends Mission {
   }
 
   get driving() { return this.amb.driving; }
+  get checkpoint() { return this.callIdx ? 'call' + (this.callIdx + 1) : 'start'; }
   get assist() { return this.game.assist || 1; }
 
   // The ambulance moves inside the hero car's update, so it has moved before the player sits in it each frame.
@@ -90,7 +91,6 @@ export default class AmbulanceRescue extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, input = g.input, a = this.amb;
-    if (input.homePressed) { g.missions.stop(); return; } // H: stop the mission (main then takes the hero home)
     this._vehicleKey(input);
     if (this.driving) g.audio.engine(true, a.speed, a.turbo);
     this.lineCD -= dt; this.crashT -= dt; this.sirenTold -= dt;
@@ -498,7 +498,7 @@ export default class AmbulanceRescue extends Mission {
     this.hud.act(null); g.ui.setWaypoint(null); this.route = null; this.beacon.hide(); this.bayBeacon.hide();
     if (kind === 'empty') this._callHeli();
     this.hud.card(`<h2>OOPS!</h2><div>${f[0]}</div><div class="hint">💡 ${f[1]}</div><div class="keys">Press <b>F</b> to try again · <b>H</b> to stop</div>`, '#ff5a1f');
-    g.audio.tone(330, 0.25, { to: 160, type: 'triangle', vol: 0.18 }); g.audio.speak('Oops! ' + f[0], 1.2, 1);
+    g.audio.tone(330, 0.25, { to: 160, type: 'triangle', vol: 0.18 }); g.audio.speak('Oops! ' + f[0], 1.2, 1, true);
     this.stage = 'failed'; this.cardT = 0; this.retries++;
   }
   _failed(dt, input) {

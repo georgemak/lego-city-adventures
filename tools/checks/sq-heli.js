@@ -9,6 +9,7 @@ module.exports = async (page, assert, shot) => {
     const locked = G.ui.promptText;
     G.missions.start('sq-heli'); G.step(3);
     const m = G.missions.active, offer = G.ui.promptText;
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
     G.input.pressed.add('KeyC'); G.step(3);
     const flying = G.player.state === 'drive' && G.player.car === heli;
     G.input.keys.add('Space'); for (let i = 0; i < 60 * 8 && m.i === 0; i++) G.step(1); G.input.keys.delete('Space');
@@ -22,9 +23,9 @@ module.exports = async (page, assert, shot) => {
     }
     const hoops = m.i;
     heli.pos.set(-182, 30, 440); heli.vel.set(0, 0, 0); G.input.keys.add('ShiftLeft');
-    let t = 0; for (; t < 900 && G.missions.active; t++) G.step(1); G.input.keys.delete('ShiftLeft');
+    let t = 0; for (; t < 900 && !card(); t++) G.step(1); G.input.keys.delete('ShiftLeft');
     G.input.pressed.add('KeyC'); G.step(5);
-    return { locked, offer, flying, hoop1, stillIn, top, hoops, landSecs: t / 60, done: !G.missions.active, progress: G.save.progress['sq-heli'], unlocked: G.save.heliUnlocked && heli.enterable, out: G.player.state };
+    return { locked, offer, flying, hoop1, stillIn, top, hoops, landSecs: t / 60, done: finish(), progress: G.save.progress['sq-heli'], unlocked: G.save.heliUnlocked && heli.enterable, out: G.player.state };
   });
   assert(!r.locked.includes('helicopter'), 'before the tour the helicopter cannot be taken');
   assert(r.offer.includes('fly the helicopter') && r.flying, 'during the tour C gets into the helicopter');

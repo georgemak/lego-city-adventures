@@ -224,7 +224,7 @@ module.exports = async (page, assert, shot) => {
     const five = m.vs.length, normal = m.normal, save = m.tune.save;
     T.until(26); const rusty = T.v('rusty'); T.behind(rusty, 7, rusty.v + 7); T.stepUntil(() => rusty.state === 'caught', 90); T.G.step(120);
     const busy = { backup: !!rusty.backup, gates: !!m.bridges };
-    T.press('KeyH'); T.G.step(2);
+    T.press('KeyH'); T.press('KeyH'); T.G.step(2);
     return { five, normal, save, busy, active: !!g.missions.active, kids: g.scene.children.length, kids0: T.kids, huds: document.querySelectorAll('#m6hud, #m6map, #m6big').length, wp: !!g.ui.waypoint, lanes: g.props.cars.map((c) => c.L.hi).join() === lanes, driving: g.player.state === 'drive' && g.player.car !== g.car };
   });
   assert(r.five === 5 && r.normal && !r.save, 'Normal: five villains, no bridge guard save');

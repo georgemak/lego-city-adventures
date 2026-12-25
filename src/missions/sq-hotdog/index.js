@@ -124,7 +124,7 @@ export default class HotDog extends SideQuest {
     const g = this.game, kit = this.kit, p = g.player;
     this.dog.parent && this.dog.parent.remove(this.dog); this.dog = null;
     g.fx.pop('YUM!', _v.set(p.pos.x, p.pos.y + 3, p.pos.z), '#ff5a1f', 3.4); g.audio.cheer();
-    const now = performance.now() / 1000;
+    const now = g.time;
     while (eaten.length && now - eaten[0] > 60) eaten.shift();
     eaten.push(now);
     const matched = !this.free && this.toppings.slice().sort().join() === this.special.join();

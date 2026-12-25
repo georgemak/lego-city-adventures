@@ -58,6 +58,7 @@ export default class AirAmbulance extends SideQuest {
     this._meters();
   }
 
+  get checkpoint() { const k = Math.min(this.k, CALLS.length - 1); return k > 0 ? 'call' + (k + 1) : 'start'; }
   get flying() { const p = this.game.player; return p.state === 'drive' && p.car === this.heli; }
 
   _actor(look, x, z, y) { const a = new Actor(this.game, look, { x, z }); if (y != null) { a._ground = () => y; a.place(x, z); } this.extras.push(a); return a; }
@@ -271,7 +272,7 @@ export default class AirAmbulance extends SideQuest {
     kit.celebrate('FLYING DOCTOR!', `All ${CALLS.length} patients safe · comfort ${Math.round(avg)}%${first ? ' · Sticker: Flying Doctor 🚁' : ''}`, '#069d9f', this.heli.pos);
     this.say(ADA, 'Everyone is safe and sound. What a team, {name}!');
     SAVED.clear();
-    this.win({ stars, coins: 20 });
+    this.win({ stars, coins: 20, note: `Comfort ${Math.round(avg)}%${stars < 3 ? ` · Fly gently for ${stars === 2 ? '85' : '60'}% and ${'⭐'.repeat(stars + 1)}` : ''}` });
   }
 
   _fail() {

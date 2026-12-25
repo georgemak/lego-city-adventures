@@ -44,6 +44,7 @@ export class UI {
         <div class="card">
           <h1 class="small">PAUSED</h1>
           <button id="resumeBtn">KEEP PLAYING</button>
+          <button id="cpBtn" class="wide hidden">↺ Back to the checkpoint</button><button id="againBtn" class="wide hidden">⏮ Start the adventure again</button><button id="leaveBtn" class="wide hidden">🚪 Leave the adventure</button>
           <button id="advBtn" class="wide">🗺️ Choose an adventure</button>
           <div class="opts">
             <button id="optMusic"></button><button id="optVoice"></button><button id="optQuality"></button><button id="optTime"></button><button id="optFull">⛶ Full screen</button><button id="optHome">🏠 Back to the start</button><button id="optAge"></button>
@@ -96,6 +97,7 @@ export class UI {
     for (const id of ['optMusic', 'optVoice', 'optQuality', 'optTime', 'optFull', 'optHome', 'optAge']) $('#' + id).onclick = () => this.onOption && this.onOption(id);
     // adventure select
     $('#advBtn').onclick = () => this.onAdventures && this.onAdventures();
+    for (const [id, what] of [['cpBtn', 'checkpoint'], ['againBtn', 'again'], ['leaveBtn', 'leave']]) $('#' + id).onclick = () => this.onAdventure && this.onAdventure(what);
     $('#selBack').onclick = () => this.onSelectBack && this.onSelectBack();
     $('#freeBtn').onclick = () => this.onFreePlay && this.onFreePlay();
     this.select.addEventListener('focusin', (e) => { const b = e.target.closest('.nav'); if (b) this._selInfo(b); });
@@ -181,6 +183,9 @@ export class UI {
   setPrompt(text) { if (text === this.promptText) return; this.promptText = text; this.prompt.innerHTML = text; this.prompt.classList.toggle('on', !!text); }
   setDriving(on) { if (on === this.driving) return; this.driving = on; this.keys.innerHTML = on ? KEYS_CAR : KEYS_FOOT; }
   setHint(text) { if (text === this.hintText) return; this.hintText = text; this.hint.innerHTML = text || ''; this.hint.classList.toggle('on', !!text); }
+  // the pause menu's adventure buttons: null hides them, restart shows "back to the checkpoint" too
+  setAdventure(a) { $('#cpBtn').classList.toggle('hidden', !(a && a.restart)); $('#againBtn').classList.toggle('hidden', !a); $('#leaveBtn').classList.toggle('hidden', !a); }
+
   showBanner(big, sub = '', secs = 3.2, color = '#ffe14d') {
     this.banner.querySelector('.big').textContent = big; this.banner.querySelector('.sub').textContent = sub;
     this.banner.style.setProperty('--c', color); this.banner.classList.remove('on'); void this.banner.offsetWidth; this.banner.classList.add('on'); this.bannerT = secs;

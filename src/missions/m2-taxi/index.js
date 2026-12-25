@@ -69,7 +69,6 @@ export default class TaxiDash extends Mission {
 
   update(dt) {
     const g = this.game, input = g.input;
-    if (input.homePressed) { g.missions.stop(); return; } // H: stop the mission (main then takes the hero home)
     this._vehicleKey(input);
     if (this.driving) g.audio.engine(true, this.taxi.speed, this.taxi.turbo);
     this.lineCD -= dt;
@@ -254,7 +253,7 @@ export default class TaxiDash extends Mission {
     this.hud.card(`<h2>OOPS!</h2><div>${reason}</div><div class="hint">💡 ${hint}</div>`
       + `<div class="keys">Press <b>F</b> to try again · <b>H</b> to stop</div>`, '#ff5a1f');
     g.audio.tone(330, 0.25, { to: 160, type: 'triangle', vol: 0.18 });
-    g.audio.speak(`Oops! ${reason}`, 1.2, 1);
+    g.audio.speak(`Oops! ${reason}`, 1.2, 1, true);
     this.stage = 'failed'; this.failKind = kind; this.cardT = 0;
   }
 

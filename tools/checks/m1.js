@@ -93,11 +93,13 @@ module.exports = async (page, assert, shot) => {
   });
   assert(r.one === 1 && r.stage === 'failed' && r.card, 'pavement warnings count up and the third one fails');
 
-  // ---- H quits cleanly
+  // ---- H asks first, a second H quits cleanly
   r = await ev(() => {
-    const G = window.__game; G.input.pressed.add('KeyH'); G.step(1); G.step(10);
-    return { active: !!G.missions.active, car: G.car.pos.toArray(), paint: G.car.mA.color.getHexString(), seat: G.car.seatX, ivy: G.scene.getObjectByName('m1course'), hud: !!document.getElementById('m1hud') };
+    const G = window.__game; G.input.pressed.add('KeyH'); G.step(1); G.step(10); const asked = !!G.missions.active;
+    G.input.pressed.add('KeyH'); G.step(1); G.step(10);
+    return { asked, active: !!G.missions.active, car: G.car.pos.toArray(), paint: G.car.mA.color.getHexString(), seat: G.car.seatX, ivy: G.scene.getObjectByName('m1course'), hud: !!document.getElementById('m1hud') };
   });
+  assert(r.asked, 'one H only asks: the lesson goes on');
   assert(!r.active && r.car[0] === -4 && r.car[2] === 33.6 && r.seat === 0 && !r.ivy && !r.hud, 'H ends the lesson: car home, course and HUD gone');
 
   // ---- physics the lesson shows off

@@ -24,6 +24,7 @@ const CAP = 20, START = 600, SECS_PER_MIN = 6, PLAN_SPEED = 11, DWELL = 35, LEFT
 const GIGI = { name: 'Gigi the guide', face: '🗺️', color: '#1fb8a6', pitch: 1.25 };
 const TOURIST = { name: 'Tourists', face: '📸', color: '#ff7eb6', pitch: 1.15 };
 const MATHS_AT = new Set([2, 4, 6]); // after these stops Gigi asks a counting question
+const SNAPS = {}; // the bus as it left each stop, kept for the session so a fresh start (pause menu, saved progress) can use them
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export default class CitySightsTour extends Mission {
@@ -38,6 +39,7 @@ export default class CitySightsTour extends Mission {
     this.bus.doorsWant = 0; this.bus.doors = 0; this.bus.frozen = false; this.topView = false;
     const snap = this.snaps[checkpoint];
     if (!snap) { // from the start, at Tower Square
+      for (const k in SNAPS) delete SNAPS[k];
       this.cp = 'start'; this.leg = 0; this.clock = START; this.happy = 70; this.fares = 0; this.done = new Set(); this.sightT = {}; this.fast = new Set();
       this.perfect = 0; this.onTime = 0; this.photos = 0; this.missed = 0; this.rnd = mulberry32(9009); this.started = false;
       const s0 = STOPS[0];
@@ -69,7 +71,7 @@ export default class CitySightsTour extends Mission {
 
   _setup() {
     const g = this.game;
-    this.hud = new Hud(g); this.queue = []; this.sayT = 0; this.snaps = {}; this.all = []; this.waiting = [];
+    this.hud = new Hud(g); this.queue = []; this.sayT = 0; this.snaps = SNAPS; this.all = []; this.waiting = [];
     this.bus = new TourBus(g, { top: TUNE.top });
     this.props = new StopProps(g.scene);
     this.gigi = buildGigi();
@@ -95,9 +97,9 @@ export default class CitySightsTour extends Mission {
   // ---------------------------------------------------------------- talking
   say(who, text, now = false) {
     text = text.replace('{name}', this.game.save.name || 'friend');
-    if (now) { this.queue.length = 0; this._speak(who, text); } else if (this.sayT > 0 || this.queue.length) this.queue.push([who, text]); else this._speak(who, text);
+    if (now) { this.queue.length = 0; this._speak(who, text, true); } else if (this.sayT > 0 || this.queue.length) this.queue.push([who, text]); else this._speak(who, text);
   }
-  _speak(who, text) { const secs = 1.4 + text.length * 0.062; this.sayT = secs; this.hud.say(who, text, secs + 0.6); this.game.audio.speak(text, who.pitch, 1); }
+  _speak(who, text, now = false) { const secs = 1.4 + text.length * 0.062; this.sayT = secs; this.hud.say(who, text, secs + 0.6); this.game.audio.speak(text, who.pitch, 1, now); }
 
   _stage(name) { this.stage = name; this.st = 0; }
 
@@ -165,7 +167,7 @@ export default class CitySightsTour extends Mission {
       case 'results': if (this.st > 1 && input.actionPressed) { this._finish(); return; } break;
       case 'failed': if (this.st > 0.6 && input.actionPressed) { this.begin(this.cp); return; } break;
     }
-    if (this.started && this.stage !== 'results' && this.stage !== 'failed') this.clock += dt / SECS_PER_MIN;
+    if (this.started && this.stage !== 'results' && this.stage !== 'failed' && this.stage !== 'maths') this.clock += dt / SECS_PER_MIN;
     // the hero walked off and left the bus
     if (this.started && this.stage !== 'failed' && this.stage !== 'results' && !this.driving && Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z) > LEFT_BUS) this._fail("Don't leave the bus!", 'The tourists are waiting for you. Walk back and get in with C.');
     this._camera();

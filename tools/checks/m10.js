@@ -82,8 +82,9 @@ module.exports = async (page, assert, shot) => {
     T.until(() => m.stage === 'home', 600);
     const aboard = m.f.actor.root.parent === h.root;
     h.place(-182, 438, Math.PI); G.step(3);
-    T.until(() => !G.missions.active, 30);
-    return { pickup, ring, farStage, climb, aboard, done: !G.missions.active, prog: s.progress && s.progress.m10, sticker: (s.stickers || []).includes('skyCop'),
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
+    T.until(card, 30);
+    return { pickup, ring, farStage, climb, aboard, done: finish(), prog: s.progress && s.progress.m10, sticker: (s.stickers || []).includes('skyCop'),
       enterable: h.enterable, light: G.scene.children.filter((o) => o.material && o.material.blending === 2 && o.visible).length, flying: G.player.state === 'drive' };
   });
   assert(r.pickup && r.ring && r.farStage === 'pickup', 'Sid is pinned down on his roof: land in the green ring');

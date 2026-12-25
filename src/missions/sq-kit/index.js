@@ -220,12 +220,43 @@ export class SideQuest extends Mission {
     this.kit = getKit(this.game); this.hud = this.kit.hud;
     this.hud.coins(this.game.save.coins || 0);
     this._draws = []; this._ambient = []; this._wp = null; this.lockAt = null;
-    this.stage = ''; this.st = 0;
+    this.stage = ''; this.st = 0; this._result = null; this._coins0 = this.game.save.coins || 0;
     this.start(checkpoint);
   }
   start() {}
 
-  _tick(dt) { this.st += dt; super._tick(dt); if (this.lockAt) this._lock(); }
+  // The end: the result is saved at once, then a card shows the stars, the coins earned since the start and an
+  // optional note while the closing line plays. F, or a few seconds, ends the quest.
+  win(result = {}) {
+    if (this._result) return;
+    const g = this.game, earned = (g.save.coins || 0) + (result.coins || 0) - this._coins0;
+    g.missions.record(this.meta.id, result);
+    this._result = result; this._resultT = 0; this.lockAt = null;
+    for (const d of this._draws) this.kit.mapDraws.delete(d);
+    for (const f of this._ambient) this.kit.ambient.delete(f);
+    this.objective(''); this.waypoint(null); this.hud.coins(g.save.coins || 0);
+    this.hud.results({ title: this.meta.title, color: this.meta.color, stars: result.stars, coins: earned, note: result.note });
+  }
+
+  _tick(dt) {
+    if (this._result) { // only the card is left; the quest's own update is over, its figures still move
+      this._resultT += dt;
+      for (const o of this._owned) if (o.update) o.update(dt);
+      if ((this._resultT > 0.8 && this.input.actionPressed) || this._resultT > 8) this.game.missions.stop();
+      return;
+    }
+    this.st += dt; super._tick(dt); if (this.lockAt) this._lock(); this._strand(dt);
+  }
+
+  // A hero who got out on a roof and stepped off can't climb back to the helicopter: after a few seconds down
+  // below it, they are put back beside it.
+  _strand(dt) {
+    const h = this.heli, p = this.game.player;
+    if (!h || p.state === 'drive' || !h.landed || h.pos.y - p.pos.y < 6) { this.strandT = 0; return; }
+    if ((this.strandT = (this.strandT || 0) + dt) < 4) return;
+    this.strandT = 0; p.teleport(h.exitSpot(_v));
+    this.game.fx.sparkle(_v, 0x7fd4ff, 16); this.hud.toast('Back to the helicopter!', '#2c7be8');
+  }
   go(stage) { this.stage = stage; this.st = 0; }
   say(who, text, secs) { this.kit.say(who, text, secs); }
   objective(text) { this.hud.objective(text); }

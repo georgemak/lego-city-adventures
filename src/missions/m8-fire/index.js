@@ -135,16 +135,16 @@ export default class FireRescue extends Mission {
   // ---------------------------------------------------------------- talking
   say(who, text, now = false) {
     text = named(text, this.game.save.name || 'friend');
-    if (now) { this.queue.length = 0; this._speak(who, text); }
+    if (now) { this.queue.length = 0; this._speak(who, text, true); }
     else if (this.sayT > 0 || this.queue.length) this.queue.push([who, text]);
     else this._speak(who, text);
   }
   // say something only once per call
   once(key, who, text) { if (this.lines.has(key)) return; this.lines.add(key); this.say(who, text); }
-  _speak(who, text) {
+  _speak(who, text, now = false) {
     const secs = 1.3 + text.length * 0.06;
     this.sayT = secs; this.hud.say(who, text, secs + 0.6);
-    this.game.audio.speak(text, who.pitch, 1);
+    this.game.audio.speak(text, who.pitch, 1, now);
   }
 
   // ---------------------------------------------------------------- calls
@@ -226,7 +226,6 @@ export default class FireRescue extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, input = g.input, t = this.truck;
-    if (input.homePressed) { g.missions.stop(); return; } // H ends the mission; the game then takes the hero home
     this.st += dt;
     if ((this.sayT -= dt) <= 0 && this.queue.length) this._speak(...this.queue.shift());
     this._vehicleKey(input);

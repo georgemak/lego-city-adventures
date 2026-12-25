@@ -219,7 +219,7 @@ module.exports = async (page, assert, shot) => {
     const b = m.parcels.find((q) => q.picture === 'raceCar'); T.atBox(b); T.tap();
     T.stand(m.stop.door.spot.x, m.stop.door.spot.z, 0); T.hold('KeyF', 95); G.step(100);
     const during = { kids: S.children.length, hud: document.querySelectorAll('#m7hud').length, open: L.toyShop.shutter.isOpen };
-    T.press('KeyH'); G.step(5);
+    T.press('KeyH'); T.press('KeyH'); G.step(5);
     return { before, during, after: { kids: S.children.length, hud: document.querySelectorAll('#m7hud, #m7map').length, active: !!g.missions.active, car: p.car === g.car, hooks: g.car.update === before.carUpdate && p.update === before.playerUpdate, shut: !L.toyShop.shutter.isOpen && L.toyShop.shutter.k === 0 && !L.warehouse.rollerDoor.isOpen, shirt: p.model.mA.color.getHexString() } };
   });
   assert(r.during.kids > r.before.kids && r.during.hud === 1 && r.during.open, 'during a delivery the van, boxes, people and HUD are in the world');

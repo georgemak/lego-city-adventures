@@ -214,7 +214,7 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m5, g = T.g, orig = g.car.update, traffic = g.props._updateCars, own = Object.prototype.hasOwnProperty.call(g.props, '_updateCars');
     const m = T.start(); T.rescue(); m.police._chase(m.police.cops[1]); T.G.step(30);
     const mid = { stage: m.stage, hooked: g.car.update !== orig, guard: g.props._updateCars !== traffic, loose: !!m.loose };
-    T.press('KeyH'); T.G.step(3);
+    T.press('KeyH'); T.press('KeyH'); T.G.step(3);
     const L = g.landmarks;
     return { mid, active: !!g.missions.active, car: g.car.update === orig, traffic: g.props._updateCars === traffic && Object.prototype.hasOwnProperty.call(g.props, '_updateCars') === own,
       hud: !!document.getElementById('m5hud'), kids: g.scene.children.length - T.kids, shirt: g.player.model.mA.color.getHexString(), heads: g.player.model.head.children.length - T.heads, cap: g.player.model.head.children[1].visible,

@@ -150,15 +150,15 @@ export default class GreatEscape extends Mission {
 
   // ---------------------------------------------------------------- talking
   say(who, text, now = false) {
-    if (now) { this.queue.length = 0; this._speak(who, text); }
+    if (now) { this.queue.length = 0; this._speak(who, text, true); }
     else if (this.sayT > 0 || this.queue.length) this.queue.push([who, text]);
     else this._speak(who, text);
   }
-  _speak(who, text) {
+  _speak(who, text, now = false) {
     const secs = 1.4 + text.length * 0.062;
     this.sayT = secs; this.hud.say(who, text, secs + 0.6);
     if (who.actor && who.actor.visible) who.actor.talk(secs * 0.85);
-    this.game.audio.speak(text, who.pitch, 1);
+    this.game.audio.speak(text, who.pitch, 1, now);
   }
   // a quick line that doesn't wait in the queue, at most every few seconds
   _shout(who, text, cd = 3.5) { if (this.talkCd > 0) return; this.talkCd = cd; this.say(who, text, true); }
@@ -181,7 +181,6 @@ export default class GreatEscape extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, input = g.input, L = g.landmarks;
-    if (input.homePressed) { g.missions.stop(); return; } // H ends the mission; the game then takes the hero home
     this.st += dt; this.talkCd -= dt;
     if ((this.sayT -= dt) <= 0 && this.queue.length) this._speak(...this.queue.shift());
     this._vehicleKey(input);

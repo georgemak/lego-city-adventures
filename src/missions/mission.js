@@ -10,6 +10,8 @@ export class Mission {
   cleanup() {}               // remove anything own() does not cover
   own(obj) { this._owned.push(obj); return obj; } // obj.update(dt) runs each frame, obj.dispose() on cleanup
   win(result = {}) { this.game.missions.complete(this.meta.id, result); }
+  // the checkpoint the pause menu's restart and the saved progress go back to
+  get checkpoint() { const all = this.constructor.checkpoints; return all.includes(this.cp) ? this.cp : all[0]; }
 
   // called by the manager
   _tick(dt) { this.t += dt; for (const o of this._owned) if (o.update) o.update(dt); this.update(dt); }

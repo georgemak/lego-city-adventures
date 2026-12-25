@@ -5,6 +5,7 @@ module.exports = async (page, assert, shot) => {
     const G = window.__game, S = window.__sq.garbage(), truck = S.truck;
     G.missions.start('sq-garbage'); G.step(3);
     const m = G.missions.active;
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
     G.player.teleport({ x: 322, y: 0.3, z: -180 }); G.player.pos.set(322, 0.2, -180); G.step(3);
     const offer = G.ui.promptText;
     G.input.pressed.add('KeyC'); G.step(3);
@@ -27,7 +28,7 @@ module.exports = async (page, assert, shot) => {
     truck.pos.set(344, 0.2, -168); truck.yaw = 0; truck.speed = 0; G.step(5);
     G.input.pressed.add('KeyF'); G.step(1); G.step(60 * 4); const dumped = m.load;
     for (const it of S.stink.items) it.done = true; G.step(70);
-    return { offer, inTruck, lift, lifted, wrong, carrying, thrown, dumped, done: !G.missions.active, progress: G.save.progress['sq-garbage'], stinkGone: !window.__sq.garbage().stink };
+    return { offer, inTruck, lift, lifted, wrong, carrying, thrown, dumped, done: finish(), progress: G.save.progress['sq-garbage'], stinkGone: !window.__sq.garbage().stink };
   });
   assert(r.offer.includes('garbage truck') && r.inTruck, 'C gets into the garbage truck at the depot');
   assert(r.lift.includes('lift') && r.lifted.done && r.lifted.load === 1, 'a bin on the right is lifted and emptied by the arm');

@@ -76,7 +76,8 @@ export default class SkyTour extends SideQuest {
     const g = this.game;
     this.hoops = tour(g); this.i = 0; this.hoop = buildHoop(g.scene); this.prevD = null; this.t0 = 0;
     this.own({ dispose: () => g.scene.remove(this.hoop.g) });
-    heli.enterable = true;
+    if (g.player.state === 'drive') g.player.exitCar();
+    this.heli = heli; heli.place(PAD.x, PAD.z, Math.PI); heli.enterable = true; // back on its pad, wherever free play left it
     this.pad = groundRing(g.scene, 7.5, 0x35e06a); this.pad.position.set(PAD.x, 0.27, PAD.z); this.pad.visible = false;
     this.own({ dispose: () => g.scene.remove(this.pad) });
     this.mapDraw((ctx, ui) => {
@@ -98,7 +99,7 @@ export default class SkyTour extends SideQuest {
       case 'board':
         this.objective('🚁 Go to the police helipad and hop in the helicopter (C)');
         this.waypoint(heli.pos, '🚁 Helicopter', '#2c7be8');
-        if (this.flying) { this.go('hoops'); this.t0 = g.time || 0; this.tStart = performance.now(); this._aim(); this.say(KITE, 'Hold Space to go up through the first hoop!'); }
+        if (this.flying) { this.go('hoops'); this.tStart = this.t; this._aim(); this.say(KITE, 'Hold Space to go up through the first hoop!'); }
         break;
       case 'hoops': {
         const h = this.hoops[this.i];
@@ -160,13 +161,14 @@ export default class SkyTour extends SideQuest {
   _win() {
     const g = this.game, kit = this.kit;
     this.go('done');
-    const secs = (performance.now() - this.tStart) / 1000, best = g.save.heliBest;
+    const secs = this.t - this.tStart, best = g.save.heliBest, mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
     if (!best || secs < best) g.save.heliBest = Math.round(secs);
     g.save.heliUnlocked = true; g.persist();
     const first = kit.sticker('wings');
     kit.celebrate("YOU'VE GOT YOUR WINGS!", first ? 'Sticker: Wings 🚁 · fly any time!' : `Time: ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, '#7fd4ff', heli.pos);
     this.say(KITE, 'Perfect landing! The helicopter is yours now — fly it whenever you like!');
-    this.win({ stars: secs < 240 ? 3 : secs < 420 ? 2 : 1, coins: 10 });
+    const stars = secs < 240 ? 3 : secs < 420 ? 2 : 1;
+    this.win({ stars, coins: 10, note: `Time ${mmss(secs)}${best ? ` · Best ${mmss(Math.min(best, secs))}` : ''}${stars < 3 ? ` · Under ${stars === 2 ? '4:00' : '7:00'} for ${'⭐'.repeat(stars + 1)}` : ''}` });
   }
 
   // a pilot's helmet while you fly

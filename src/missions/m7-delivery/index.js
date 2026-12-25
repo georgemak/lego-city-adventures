@@ -199,14 +199,14 @@ export default class SpecialDelivery extends Mission {
   say(who, text, now = false) {
     const v = typeof who === 'string' ? V[who] : who;
     text = text.replace('{name}', this.game.save.name || 'friend');
-    if (now) { this.queue.length = 0; this._speak(v, text); }
+    if (now) { this.queue.length = 0; this._speak(v, text, true); }
     else if (this.sayT > 0 || this.queue.length) this.queue.push([v, text]);
     else this._speak(v, text);
   }
-  _speak(v, text) {
+  _speak(v, text, now = false) {
     const secs = 1.4 + text.length * 0.062;
     this.sayT = secs; this.hud.say(v, text, secs + 0.6);
-    this.game.audio.speak(text, v.pitch, 1);
+    this.game.audio.speak(text, v.pitch, 1, now);
   }
 
   // ---------------------------------------------------------------- the boxes
@@ -271,6 +271,8 @@ export default class SpecialDelivery extends Mission {
   _startStop(k, retry = false) {
     const g = this.game, s = STOPS[k];
     this.k = k; this.cp = 'd' + (k + 1); this.stage = 'deliver'; this.phase = 'drive'; this.st = 0;
+    if (retry && this.mark && this.mark.cp === this.cp) this.stats = { ...this.mark.stats }; // a retry forgets the failed try
+    else this.mark = { cp: this.cp, stats: { ...this.stats } };
     this.done = s.want.map(() => false); this.firstTry = true; this.parked = false; this.crate = null;
     const from = k ? STOPS[k - 1].bay : WAREHOUSE.bay, d = roadDistance(from, s.bay), [a, b] = this.tune.timer;
     this.clockT = (a + d / b) * this.assist;
@@ -348,7 +350,6 @@ export default class SpecialDelivery extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, input = g.input, van = this.van, L = g.landmarks;
-    if (input.homePressed) { g.missions.stop(); return; } // H ends the mission; the game then takes the hero home
     this.st += dt;
     if ((this.sayT -= dt) <= 0 && this.queue.length) this._speak(...this.queue.shift());
     this._vehicleKey(input);
@@ -610,7 +611,8 @@ export default class SpecialDelivery extends Mission {
     if (this.phase === 'sign') { this._sign(dt, input); this._clip(); return; }
     this._play(dt, input);
     if (this.clockT != null) {
-      this.clockT -= dt; this.hud.clock(this.clockT);
+      if (!g.quiz.active) this.clockT -= dt; // a number lock's maths card stops the shop clock
+      this.hud.clock(this.clockT);
       if (this.clockT <= 0) { this._fail('Oh no, the shop closed!', 'Close the van gate before you drive — then you won\'t drop boxes!'); return; }
     }
     if (this.phase === 'drive' && dist(van.pos, s.bay) < TUNE.arrive && van.still) this._arrive();

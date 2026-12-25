@@ -165,7 +165,7 @@ export default class BigBreakOut extends SideQuest {
     const first = kit.sticker('skyCop');
     kit.celebrate('SKY COP!', `All 5 caught in ${clock(t)}${first ? ' · Sticker: Sky Cop 🚁' : ''}`, '#4f86ff', this.heli.pos);
     this.say(CHIEF, 'All five prisoners are back behind bars. You are a real Sky Cop, {name}!');
-    this.win({ stars, coins: 25 });
+    this.win({ stars, coins: 25, note: `All 5 caught in ${clock(t)}${stars < 3 ? ` · Under ${stars === 2 ? '6:00' : '9:00'} for ${'⭐'.repeat(stars + 1)}` : ''}` });
   }
 
   _fail() {

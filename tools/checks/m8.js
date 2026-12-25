@@ -207,7 +207,7 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m8, g = T.g;
     const m = T.start('call4'); T.arrive(); T.press('KeyF'); T.G.step(30); T.G.input.keys.add('KeyF'); T.G.step(30); T.G.input.keys.delete('KeyF');
     const busy = { water: m.cannon.alive, fires: m.fires.flames.count };
-    T.press('KeyH'); T.G.step(5);
+    T.press('KeyH'); T.press('KeyH'); T.G.step(5);
     let lights = 0; g.scene.traverse((o) => { if (o.isLight) lights++; });
     const p = g.player;
     return { busy, active: !!g.missions.active, kids: g.scene.children.length - T.kids, lights: lights - T.lights, state: p.state, car: p.car === g.car, hud: !!document.getElementById('m8hud'), sky: !Object.prototype.hasOwnProperty.call(g.sky, 'update'), carHook: !g.car.update.on };

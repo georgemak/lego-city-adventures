@@ -129,15 +129,15 @@ export default class JailbreakPatrol extends Mission {
   // ---------------------------------------------------------------- talking
   say(who, text, now = false) {
     text = text.replace('{name}', this.game.save.name || 'friend');
-    if (now) { this.queue.length = 0; this._speak(who, text); }
+    if (now) { this.queue.length = 0; this._speak(who, text, true); }
     else if (this.sayT > 0 || this.queue.length) { if (this.queue.length < 4) this.queue.push([who, text]); }
     else this._speak(who, text);
   }
-  _speak(who, text) {
+  _speak(who, text, now = false) {
     const secs = 1.4 + text.length * 0.062;
     this.sayT = secs; this.hud.say(who, text, secs + 0.6);
     if (who.actor && who.actor.visible) who.actor.talk(secs * 0.85);
-    this.game.audio.speak(text, who.pitch, 1);
+    this.game.audio.speak(text, who.pitch, 1, now);
   }
 
   _stage(name) { this.stage = name; this.st = 0; }
@@ -145,7 +145,6 @@ export default class JailbreakPatrol extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, input = g.input, car = this.car;
-    if (input.homePressed) { g.missions.stop(); return; } // H ends the mission; the game takes the hero home
     this.st += dt;
     if ((this.sayT -= dt) <= 0 && this.queue.length) this._speak(...this.queue.shift());
     this._vehicleKey(input);

@@ -6,6 +6,7 @@ module.exports = async (page, assert, shot) => {
     const G = window.__game;
     G.save.coins = 20; G.save.carDirt = 0.8; G.missions.start('sq-carwash'); G.step(3);
     const m = G.missions.active;
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
     G.player.teleport({ x: 84, y: 0.3, z: -40 }); G.car.pos.set(84, 0, -36); G.car.yaw = 0; G.car.speed = 0; G.step(2);
     G.input.pressed.add('KeyC'); G.step(2);
     G.input.keys.add('KeyW'); for (let i = 0; i < 300 && G.car.pos.z < -26; i++) G.step(1);
@@ -15,8 +16,8 @@ module.exports = async (page, assert, shot) => {
     G.step(60 * 8); const green = m.stage;
     for (let i = 0; i < 60 * 25 && m.st8.some((s) => s.state !== 'done'); i++) G.step(1);
     const stations = m.st8.map((s) => s.state).join();
-    G.input.keys.add('KeyW'); for (let i = 0; i < 200 && G.missions.active; i++) G.step(1); G.input.keys.delete('KeyW'); G.step(10);
-    return { paid, green, stations, done: !G.missions.active, progress: G.save.progress['sq-carwash'], dirt: G.save.carDirt, shiny: G.car.mA.roughness < 0.2 };
+    G.input.keys.add('KeyW'); for (let i = 0; i < 200 && !card(); i++) G.step(1); G.input.keys.delete('KeyW'); G.step(10);
+    return { paid, green, stations, done: finish(), progress: G.save.progress['sq-carwash'], dirt: G.save.carDirt, shiny: G.car.mA.roughness < 0.2 };
   });
   assert(r.paid.stage === 'wait' && r.paid.coins === 15, 'stopping at the booth pays 5 and waits for the light');
   assert(r.green === 'wash', 'the light turns green once the car ahead is out');

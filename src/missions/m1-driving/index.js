@@ -82,6 +82,7 @@ export default class DrivingLessons extends Mission {
       this._stage('slalom');
     } else {
       const i = Math.max(0, Math.min(5, parseInt(checkpoint.slice(4), 10) - 1 || 0)), L = LIGHTS[i];
+      if (this.mark && this.mark.i === i) { this.totalWarn = this.mark.totalWarn; this.perfect = this.mark.perfect; } // a retry forgets the failed try
       this._seat(L.start.x, L.start.z, L.start.yaw);
       this.light.set('G');
       g.props.phase = RED_AT[L.axis]; // the light ahead is red: practise stopping for it
@@ -101,14 +102,14 @@ export default class DrivingLessons extends Mission {
   // ---------------------------------------------------------------- talking
   say(text, now = false) {
     text = text.replace('{name}', this.game.save.name || 'friend');
-    if (now) { this.queue.length = 0; this._speak(text); }
+    if (now) { this.queue.length = 0; this._speak(text, true); }
     else if (this.sayT > 0 || this.queue.length) this.queue.push(text);
     else this._speak(text);
   }
-  _speak(text) {
+  _speak(text, now = false) {
     const secs = 1.4 + text.length * 0.062;
     this.sayT = secs; this.hud.say(text, secs + 0.6); this.ivy.talk(secs * 0.85);
-    this.game.audio.speak(text, 1.15, 1);
+    this.game.audio.speak(text, 1.15, 1, now);
   }
 
   // ---------------------------------------------------------------- stages
@@ -132,8 +133,15 @@ export default class DrivingLessons extends Mission {
   _obj(text) { this.objText = text; this.hud.objective(text); }
   _wp(w) { this.wpNow = w; this.game.ui.setWaypoint(w); }
 
+  // the part of the lesson a restart goes back to
+  get checkpoint() {
+    if (this.stage === 'failed') return this.failCp || 'start';
+    if (this.stage === 'city') return 'city' + (Math.min(this.target, LIGHTS.length - 1) + 1);
+    return this.stage === 'slalom' ? 'slalom' : 'start';
+  }
   _target(i) {
     this.target = i; this.entered = false; this.forced = false; this.released = false; this.hinted = false; this.praised = false; this.waitT = 0;
+    this.mark = { i, totalWarn: this.totalWarn, perfect: this.perfect }; // the score a retry from this light goes back to
     if (i < LIGHTS.length) {
       const L = LIGHTS[i];
       this._obj(`Light ${i + 1} of 6: ${L.turn === 'right' ? 'turn right ➡' : 'go straight on ⬆'}`);
@@ -150,7 +158,6 @@ export default class DrivingLessons extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, car = g.car, pl = g.player, inp = g.input;
-    if (inp.homePressed) { g.missions.stop(); return; } // H ends the lesson; the game then takes the hero home
     this.stageT += dt;
     this.sayT -= dt; if (this.sayT <= 0 && this.queue.length) this._speak(this.queue.shift());
     this.course.update(dt); this.ivy.update(dt); this.hud.update(dt);

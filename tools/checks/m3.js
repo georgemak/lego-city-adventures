@@ -209,7 +209,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m3, g = T.g, orig = g.car.update, proto = Object.getPrototypeOf(g.props)._updateCars, m = T.start(9);
     const hooked = g.car.update !== orig; T.press('KeyC'); T.G.step(5); T.drop(); T.press('KeyC'); T.G.step(10);
-    const amb = m.amb; T.press('KeyH'); T.G.step(2);
+    const amb = m.amb; T.press('KeyH'); T.press('KeyH'); T.G.step(2);
     return { hooked, active: !!g.missions.active, restored: g.car.update === orig, traffic: g.props._updateCars === proto, ambGone: !amb.root.parent, state: g.player.state, carOk: g.player.car === g.car, hud: !!document.getElementById('m3hud'), people: !m.sam.fig.root.parent };
   });
   assert(r.hooked && !r.active && r.restored && r.traffic && r.ambGone && r.carOk && !r.hud && r.people && r.state !== 'drive', 'H stops it: hooks undone, ambulance, people and HUD gone ' + JSON.stringify(r));

@@ -7,6 +7,7 @@ module.exports = async (page, assert, shot) => {
     const plain = jump();
     G.save.coins = 20; G.missions.start('sq-icecream'); G.step(3);
     const m = G.missions.active;
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
     G.player.teleport({ x: -30.6, y: 0.3, z: 894 }); G.step(30);
     const prompt = G.ui.promptText;
     press('KeyF'); press('Digit1'); press('Digit1'); press('Digit2'); press('Digit3');
@@ -17,7 +18,7 @@ module.exports = async (page, assert, shot) => {
     for (let i = 0; i < 12; i++) press('KeyF');               // lick the other two
     G.step(40);
     const bouncy = jump();
-    return { prompt, flavours, eat, held, coins, dropped, done: !G.missions.active, progress: G.save.progress['sq-icecream'], plain, bouncy };
+    return { prompt, flavours, eat, held, coins, dropped, done: finish(), progress: G.save.progress['sq-icecream'], plain, bouncy };
   });
   assert(r.prompt.includes('ice cream'), 'the hatch offers an ice cream: ' + r.prompt);
   assert(r.flavours === 'strawberry,chocolate,mint', 'three scoops picked with the number keys (' + r.flavours + ')');

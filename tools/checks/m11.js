@@ -89,8 +89,10 @@ module.exports = async (page, assert, shot) => {
     T.until(() => m.stage === 'toHospital', 1500);
     T.deliver();
     G.quiz.ask = ask;
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
+    T.until(card, 600); const done = finish();
     const p = G.player;
-    return { k2, q2, bridge, heliY, k3, q3, island, islandY, done: !G.missions.active, prog: s.progress && s.progress.m11, sticker: (s.stickers || []).includes('flyingDoctor'),
+    return { k2, q2, bridge, heliY, k3, q3, island, islandY, done, prog: s.progress && s.progress.m11, sticker: (s.stickers || []).includes('flyingDoctor'),
       heroY: +p.pos.y.toFixed(1), inHeli: p.state === 'drive' && p.car && p.car.label === 'air ambulance', extras: G.scene.children.filter((o) => o.name === 'm11').length };
   });
   assert(r.k2 === 2 && r.q2 === 0, 'call 3 comes in after the sailor (no question this time)');

@@ -7,6 +7,7 @@ module.exports = async (page, assert, shot) => {
     const plain = jump();
     G.save.coins = 20; G.save.balloonRuns = 0; G.missions.start('sq-balloons'); G.step(3);
     const m = G.missions.active;
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
     G.player.teleport({ x: 0, y: 0.5, z: -281 }); G.player.pos.set(0, 0.45, -281.4); G.step(20);
     press('KeyF'); const pick = m.stage, coins = G.save.coins;
     press('Digit4'); const refused = m.bunch.count === 0;   // green is not on the invitation
@@ -20,7 +21,7 @@ module.exports = async (page, assert, shot) => {
     const afterCrash = m.bunch.count;
     G.car.pos.set(216, 0, -504); G.car.speed = 0; G.car.yaw = Math.PI; G.step(10);
     G.step(60 * 4.5);
-    return { pick, coins, refused, carry, count, plain, floaty, afterCrash, done: !G.missions.active, progress: G.save.progress['sq-balloons'], coinsEnd: G.save.coins, hat: !!G.player.model.head.userData.partyHat };
+    return { pick, coins, refused, carry, count, plain, floaty, afterCrash, done: finish(), progress: G.save.progress['sq-balloons'], coinsEnd: G.save.coins, hat: !!G.player.model.head.userData.partyHat };
   });
   assert(r.pick === 'pick' && r.coins === 15, 'F at the cart pays 5 and opens the colour picker');
   assert(r.refused, 'a colour not on the invitation is refused');

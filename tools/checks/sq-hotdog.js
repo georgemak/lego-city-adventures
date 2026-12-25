@@ -7,6 +7,7 @@ module.exports = async (page, assert, shot) => {
     const plain = run();
     G.save.coins = 20; G.missions.start('sq-hotdog'); G.step(3);
     const m = G.missions.active;
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
     G.player.teleport({ x: 20, y: 0.3, z: -57 }); G.step(30);
     const prompt = G.ui.promptText;
     press('KeyF'); const toppings = m.stage;
@@ -15,7 +16,7 @@ module.exports = async (page, assert, shot) => {
     press('Digit5'); G.step(80); const eat = m.stage, inHand = !!(m.dog && m.dog.parent === G.player.model.handR);
     for (let i = 0; i < 3; i++) press('KeyF');
     const buffed = run();
-    return { prompt, toppings, picked, special, eat, inHand, done: !G.missions.active, progress: G.save.progress['sq-hotdog'], coins: G.save.coins, plain, buffed, sticker: (G.save.stickers || []).includes('topDog') };
+    return { prompt, toppings, picked, special, eat, inHand, done: finish(), progress: G.save.progress['sq-hotdog'], coins: G.save.coins, plain, buffed, sticker: (G.save.stickers || []).includes('topDog') };
   });
   assert(r.prompt.includes('order'), 'the counter offers a hot dog: ' + r.prompt);
   assert(r.toppings === 'toppings', 'F opens the topping chooser');

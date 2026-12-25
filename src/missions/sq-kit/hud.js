@@ -36,6 +36,13 @@ const CSS = `
 #sqhud .card h4 { margin: 0 0 6px; font: italic 900 24px Impact, "Arial Black", sans-serif; color: #ff5a1f; -webkit-text-stroke: 1px #1d1530; paint-order: stroke fill; }
 #sqhud .card .big { font-size: 46px; line-height: 1.15; }
 #sqhud .tint { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s; }
+#sqhud .results { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 4px; min-width: 300px; padding: 14px 26px 12px; border-radius: 26px; background: #fff; color: #1d1530; border: 5px solid var(--c, #ffe14d); box-shadow: 0 6px 0 #1d1530; text-align: center; }
+#sqhud .results.on { display: flex; animation: sqpop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+#sqhud .results .ttl { font: italic 900 30px Impact, "Arial Black", sans-serif; color: var(--c, #ff5a1f); -webkit-text-stroke: 1px #1d1530; paint-order: stroke fill; letter-spacing: 0.03em; }
+#sqhud .results .stars { font-size: 44px; letter-spacing: 6px; line-height: 1.1; }
+#sqhud .results .got { font-size: 24px; font-weight: 900; color: #c98a00; }
+#sqhud .results .note { font-size: 17px; font-weight: 900; color: #4a4466; max-width: 420px; }
+#sqhud .results .keys { font-size: 15px; font-weight: 900; color: #6a6480; margin-top: 4px; }
 `;
 
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -48,11 +55,12 @@ export class SideHud {
     el.id = 'sqhud';
     el.innerHTML = `<div class="tint"></div><div class="obj"></div><div class="left"><div class="pill coins"></div></div>
       <div class="toasts"></div><div class="card"></div><div class="choice"><div class="ttl"></div><div class="opts"></div><div class="help"></div></div>
-      <div class="say"><div class="face"></div><div><div class="who"></div><div class="txt"></div></div></div>`;
+      <div class="say"><div class="face"></div><div><div class="who"></div><div class="txt"></div></div></div>
+      <div class="results"></div>`;
     host.appendChild(el);
     const q = (s) => el.querySelector(s);
     this.objEl = q('.obj'); this.leftEl = q('.left'); this.coinEl = q('.coins'); this.toastEl = q('.toasts');
-    this.cardEl = q('.card'); this.choiceEl = q('.choice'); this.sayEl = q('.say'); this.tintEl = q('.tint');
+    this.cardEl = q('.card'); this.choiceEl = q('.choice'); this.sayEl = q('.say'); this.tintEl = q('.tint'); this.resultsEl = q('.results');
     this.meters = new Map(); this.sayT = 0; this.tintT = 0; this.objText = ''; this.choiceState = null;
     this.coins(null);
   }
@@ -134,6 +142,17 @@ export class SideHud {
   }
   closeChoice() { this.choiceEl.classList.remove('on'); this.choiceState = null; }
 
+  // the end of a quest: { title, color, stars (1–3), coins earned, note }. null hides it.
+  results(r) {
+    if (!r) { this.resultsEl.classList.remove('on'); return; }
+    this.resultsEl.style.setProperty('--c', r.color || '#ffe14d');
+    const stars = Math.max(1, Math.min(3, r.stars || 1));
+    this.resultsEl.innerHTML = `<div class="ttl">${esc(r.title || 'Well done!')}</div><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>`
+      + (r.coins > 0 ? `<div class="got">🪙 +${r.coins}</div>` : '') + (r.note ? `<div class="note">${esc(r.note)}</div>` : '')
+      + '<div class="keys">Press <b>F</b> to finish</div>';
+    this.resultsEl.classList.remove('on'); void this.resultsEl.offsetWidth; this.resultsEl.classList.add('on');
+  }
+
   tint(color, secs = 1, alpha = 0.35) {
     this.tintEl.style.background = color.startsWith('radial') ? color : `radial-gradient(ellipse at center, transparent 35%, ${color})`;
     this.tintEl.style.opacity = alpha; this.tintT = secs;
@@ -145,7 +164,7 @@ export class SideHud {
   }
 
   clear() {
-    this.objective(''); this.card(); this.closeChoice(); this.coins(null);
+    this.objective(''); this.card(); this.closeChoice(); this.coins(null); this.results(null);
     for (const id of [...this.meters.keys()]) this.meter(id, null);
     this.sayEl.classList.remove('on'); this.sayT = 0;
   }

@@ -14,6 +14,8 @@ module.exports = async (page, assert, shot) => {
       parkAt(s) { const m = this.m(); m.taxi.place(s.x, s.z, s.yaw); G.step(3); },
       stepUntil(cond, max = 600) { for (let i = 0; i < max && !cond(); i++) G.step(1); return cond(); },
       press(code) { G.input.pressed.add(code); G.step(1); },
+      // AI cars near a spot go to the far end of their lane, so a run through a red light is not stopped by a queue there
+      clearCars(x, z) { for (const c of g.props.cars) if (Math.hypot(c.x - x, c.z - z) < 90) { c.p = Math.abs(c.p - c.L.lo) > Math.abs(c.p - c.L.hi) ? c.L.lo : c.L.hi; c.v = 0; } G.step(1); },
     };
   });
 
@@ -56,7 +58,7 @@ module.exports = async (page, assert, shot) => {
   // a red light on a normal fare costs 3 coins and 3 seconds, but never the mission
   r = await ev(() => {
     const T = window.__m2, m = T.m(), t = m.taxi, ax = (k) => -378 + k * 84, sz = (k) => -882 + k * 84;
-    const left0 = m.left; t.place(ax(7) + 4.6, sz(14) + 22, Math.PI); t.vel.set(0, 0, -16); t.speed = 16;
+    T.clearCars(ax(7), sz(14)); const left0 = m.left; t.place(ax(7) + 4.6, sz(14) + 22, Math.PI); t.vel.set(0, 0, -16); t.speed = 16;
     T.g.props.phase = 9; // avenues red
     for (let i = 0; i < 70; i++) { T.G.input.keys.add('KeyW'); T.G.step(1); } T.G.input.keys.clear(); T.G.step(1);
     return { red: m.broken.redLight || 0, pen: m.pen, lost: left0 - m.left, stage: m.stage };
@@ -94,7 +96,7 @@ module.exports = async (page, assert, shot) => {
       if (m.fare.rush) break;
       T.parkAt(m.fare.drop); T.stepUntil(() => m.stage === 'toPickup' || m.stage === 'results', 400);
     }
-    const t = m.taxi; t.place(ax(7) + 4.6, sz(14) + 22, Math.PI); t.vel.set(0, 0, -16); t.speed = 16; T.g.props.phase = 9;
+    T.clearCars(ax(7), sz(14)); const t = m.taxi; t.place(ax(7) + 4.6, sz(14) + 22, Math.PI); t.vel.set(0, 0, -16); t.speed = 16; T.g.props.phase = 9;
     for (let i = 0; i < 70; i++) { T.G.input.keys.add('KeyW'); T.G.step(1); } T.G.input.keys.clear(); T.G.step(1);
     return { rush: m.fare.rush, pen: m.pen, stunts: m.stunts.coins, idx: m.fareIdx };
   });
@@ -120,7 +122,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m2, g = T.g, orig = g.car.update, m = T.start(5);
     const hooked = g.car.update !== orig; T.press('KeyC'); T.G.step(5);
-    T.press('KeyH'); T.G.step(2);
+    T.press('KeyH'); T.press('KeyH'); T.G.step(2);
     return { hooked, active: !!g.missions.active, restored: g.car.update === orig, state: g.player.state, carOk: g.player.car === g.car, taxiGone: !m.taxi.root.parent };
   });
   assert(r.hooked && !r.active && r.restored && r.taxiGone && r.carOk && r.state !== 'drive', 'H stops it: no taxi, car update restored, hero on foot');

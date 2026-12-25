@@ -103,8 +103,9 @@ module.exports = async (page, assert, shot) => {
     const how = G.missions.start('sq-quiz'); G.setMode('play'); G.step(3);
     G.player.teleport({ x: 14, y: 0.5, z: 28.2 }); G.player.pos.set(14, 0.2, 28.2); G.step(20);
     G.input.pressed.add('KeyF'); G.step(1);
-    for (let i = 0; i < 600 && G.missions.active; i++) G.step(1);
-    return { how, done: !G.missions.active, prog: s.progress['sq-quiz'], coins: s.coins, sticker: (s.stickers || []).includes('mathsStar') };
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
+    for (let i = 0; i < 600 && !card(); i++) G.step(1);
+    return { how, done: finish(), prog: s.progress['sq-quiz'], coins: s.coins, sticker: (s.stickers || []).includes('mathsStar') };
   });
   assert(r.how === 'started' && r.done && r.prog && r.prog.stars === 3, 'Brick Quiz: ten questions answered, three stars');
   assert(r.coins === 30 && r.sticker, 'ten coins and the Maths Star sticker (' + r.coins + ' coins)');

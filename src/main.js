@@ -49,9 +49,10 @@ player.props = props;
 const cam = new ChaseCam(camera, world);
 const car = new PlayerCar(scene, world, props, fx, audio, save.shirt, save.pants);
 player.car = car;
+props.vehicles = () => [car, player.car]; // traffic queues behind these (a mission puts its own vehicle in player.car)
 const ui = new UI(save);
 // everything adventures need, in one place (adventures/foundation.md §4.1 lists what gets added later)
-const game = { scene, camera, renderer, world, props, sky, fx, input, audio, player, cam, car, ui, get save() { return save; }, persist: () => persist() };
+const game = { scene, camera, renderer, world, props, sky, fx, input, audio, player, cam, car, ui, get save() { return save; }, persist: () => persist(), get time() { return time; } }; // time: seconds of play, stopped while paused
 const missions = (game.missions = new MissionManager(game));
 const quiz = (game.quiz = new Quiz(game)); // maths questions: game.quiz.ask(options, done)
 
@@ -98,7 +99,7 @@ window.addEventListener('resize', resize);
 applyQuality(save.quality === 'Auto' ? 'Medium' : save.quality);
 
 // ---------- game state ----------
-let mode = 'menu', time = 0, moved = 0, sprinted = 0, tutT = 0;
+let mode = 'menu', time = 0, moved = 0, sprinted = 0, tutT = 0, leaveT = 0; // leaveT: H was pressed once in an adventure
 let selectFrom = 'menu'; // the adventure select screen was opened from the start menu or from pause
 const playerName = () => save.name || 'friend';
 const NOINPUT = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, mouseDX: 0, mouseDY: 0, jump: false, jumpPressed: false, sprint: false, hornPressed: false, vehiclePressed: false };
@@ -126,14 +127,14 @@ function optionLabels() { ui.setOptions({ music: save.music, voice: save.voice, 
 function lockPointer() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } }
 function setMode(m) {
   mode = m; ui.show(m); input.active = m === 'play';
-  if (m === 'pause') { input.releasePointer(); audio.suspend(); optionLabels(); persist(); }
+  if (m === 'pause') { input.releasePointer(); audio.suspend(); optionLabels(); persist(); ui.setAdventure(missions.active && { restart: missions.active.checkpoint !== missions.active.constructor.checkpoints[0] }); }
   if (m === 'select') { input.releasePointer(); audio.init(); audio.resume(); ui.showSelect(missions.list.map((a) => missions.card(a)), save.coins); }
   if (m === 'play') { audio.init(); audio.resume(); clock.getDelta(); }
 }
 ui.onColors = () => { player.setColors(save.shirt, save.pants); car.setColors(save.shirt, save.pants); dirty = true; };
 // PLAY! on the start menu leads to the adventure select screen
 ui.onPlay = () => {
-  if (!save.age) { ui.needAge(); audio.speak('How old are you? Tap your age!', 1.1, 1); return; }
+  if (!save.age) { ui.needAge(); audio.speak('How old are you? Tap your age!', 1.1, 1, true); return; }
   persist(); openSelect('menu');
 };
 ui.onAge = (a) => quiz.setAge(a);
@@ -149,8 +150,14 @@ ui.onFreePlay = () => {
   setMode('play'); lockPointer();
   if (fresh) welcome(); else ui.showBanner('FREE PLAY', 'Go anywhere you like!', 2.5, '#8fe39f');
 };
-ui.onPick = (id) => { if (missions.start(id) === 'locked') return; setMode('play'); lockPointer(); };
-ui.onLocked = (c) => audio.speak(c.reason, 1.1, 1);
+ui.onPick = (id) => { if (missions.start(id, missions.savedCheckpoint(id)) === 'locked') return; setMode('play'); lockPointer(); };
+// the pause menu during an adventure: back to the checkpoint, start it again, or leave it
+ui.onAdventure = (what) => {
+  const a = missions.active; if (!a) return;
+  if (what === 'leave') leave(); else missions.start(a.meta.id, what === 'checkpoint' ? a.checkpoint : a.constructor.checkpoints[0]);
+  ui.onResume();
+};
+ui.onLocked = (c) => audio.speak(c.reason, 1.1, 1, true);
 ui.onResume = () => { setMode('play'); lockPointer(); };
 ui.onReset = () => { save = { ...DEFAULTS, music: save.music, voice: save.voice, quality: save.quality, time: save.time }; persist(); location.reload(); };
 ui.onOption = (id) => {
@@ -171,7 +178,8 @@ ui.show('menu');
 // ---------- main loop ----------
 const clock = new THREE.Clock();
 // back to the start: on the pavement outside the start building, car back in its parking spot
-function goHome() { if (player.state === 'drive') player.exitCar(); player.teleport(world.spawn); player.yaw = 0; car.reset(); cam.yaw = Math.PI; cam.first = true; }
+function leave() { leaveT = 0; missions.stop(); goHome(); fx.pop('BACK TO START!', tmp.copy(world.spawn).setY(world.spawn.y + 2.5), '#7fd4ff', 3); audio.whoosh(); }
+function goHome() { if (player.state === 'drive') player.exitCar(); if (!missions.active) player.car = car; player.teleport(world.spawn); player.yaw = 0; car.reset(); cam.yaw = Math.PI; cam.first = true; }
 // the special key hops the player into the car when it is close, and back out again
 function vehicleKey(pressed) {
   const driving = player.state === 'drive', near = !driving && (player.state === 'ground' || player.state === 'air') && car.inReach(player.pos);
@@ -202,7 +210,10 @@ function update(dt) {
   tutorial(dt);
   ui.update(dt, time, camera, player, car);
   if (input.mutePressed) audio.setMuted(!audio.muted);
-  if (input.homePressed) { goHome(); fx.pop('BACK TO START!', tmp.copy(world.spawn).setY(world.spawn.y + 2.5), '#7fd4ff', 3); audio.whoosh(); }
+  leaveT -= dt;
+  if (input.homePressed && missions.active && leaveT <= 0) { // in an adventure H asks first
+    leaveT = 3; ui.showBanner('LEAVE THE ADVENTURE?', 'Press H again to go back to the start', 3, '#ff5a1f'); audio.speak('Press H again to leave the adventure.', 1.1, 1, true);
+  } else if (input.homePressed) leave();
   if (input.pausePressed) setMode('pause');
   if (dirty && (time % 6) < dt) persist();
 }
