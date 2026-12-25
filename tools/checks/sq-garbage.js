@@ -16,6 +16,8 @@ module.exports = async (page, assert, shot) => {
     const lifted = { done: bin.done, load: m.load };
     const bin2 = S.stink.items.find((it) => it.kind === 'bin' && !it.done);
     truck.pos.set(bin2.home.x - 3, 0, bin2.home.z); truck.yaw = 0; G.step(5); const wrong = G.ui.promptText;
+    G.step(70); const gh = m.ghost, ghost = { vis: gh.visible, d: Math.hypot(gh.position.x - bin2.home.x, gh.position.z - bin2.home.z), road: G.world.groundHeight(gh.position.x, gh.position.z) };
+    truck.pos.set(gh.position.x, 0, gh.position.z); truck.yaw = gh.rotation.y; truck.speed = 0; G.step(5); ghost.prompt = G.ui.promptText; // park in the ghost
     const bag = S.stink.items.find((it) => it.kind === 'bag');
     truck.pos.set(bag.home.x + 6, 0, bag.home.z); truck.yaw = 0; G.step(3);
     G.input.pressed.add('KeyC'); G.step(5);
@@ -28,11 +30,12 @@ module.exports = async (page, assert, shot) => {
     truck.pos.set(344, 0.2, -168); truck.yaw = 0; truck.speed = 0; G.step(5);
     G.input.pressed.add('KeyF'); G.step(1); G.step(60 * 4); const dumped = m.load;
     for (const it of S.stink.items) it.done = true; G.step(70);
-    return { offer, inTruck, lift, lifted, wrong, carrying, thrown, dumped, done: finish(), progress: G.save.progress['sq-garbage'], stinkGone: !window.__sq.garbage().stink };
+    return { offer, inTruck, lift, lifted, wrong, ghost, carrying, thrown, dumped, done: finish(), progress: G.save.progress['sq-garbage'], stinkGone: !window.__sq.garbage().stink };
   });
   assert(r.offer.includes('garbage truck') && r.inTruck, 'C gets into the garbage truck at the depot');
   assert(r.lift.includes('lift') && r.lifted.done && r.lifted.load === 1, 'a bin on the right is lifted and emptied by the arm');
   assert(r.wrong.includes('right'), 'a bin on the left side gets the "goes on the right" hint');
+  assert(r.ghost.vis && Math.abs(r.ghost.d - 3) < 0.01 && r.ghost.road < 0.1 && r.ghost.prompt.includes('lift'), 'a ghost truck on the road beside the next bin: parked in it, the arm reaches the bin');
   assert(r.carrying && r.thrown.done && r.thrown.load === 2, 'a bag is picked up and thrown into the back');
   assert(r.dumped === 0, 'tipping into the depot pit empties the container');
   assert(r.done && r.progress && r.progress.done && r.stinkGone, 'cleaning everything wins and the stink is gone');

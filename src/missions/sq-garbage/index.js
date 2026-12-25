@@ -28,6 +28,16 @@ function makeStink(game) {
   for (const [x, z] of pick(BAG_SPOTS, 4)) add('bag', x, z);
   return { items, t: 0, peeyou: 0 };
 }
+// a ghost of the truck on the road beside the next bin, so a child sees where to stop; the arrow is the way to face
+const ghostLine = new THREE.MeshBasicMaterial({ color: 0x8fdc5a, transparent: true, opacity: 0.95, depthWrite: false });
+const ghostFill = new THREE.MeshBasicMaterial({ color: 0x8fdc5a, transparent: true, opacity: 0.32, depthWrite: false });
+function buildGhost() {
+  const g = new THREE.Group(), add = (geo, m, x, z) => { const o = new THREE.Mesh(geo.rotateX(-Math.PI / 2), m); o.position.set(x, 0, z); o.renderOrder = 3; g.add(o); };
+  for (const s of [-1, 1]) { add(new THREE.PlaneGeometry(3.2, 0.3), ghostLine, 0, s * 3.15); add(new THREE.PlaneGeometry(0.3, 6.6), ghostLine, s * 1.45, 0); }
+  add(new THREE.PlaneGeometry(2.6, 6.0), ghostFill, 0, 0);
+  add(new THREE.CircleGeometry(0.8, 3).rotateZ(-Math.PI / 2), ghostLine, 0, 1.6);
+  g.visible = false; return g;
+}
 function clearStink(game) {
   if (!stink) return;
   for (const it of stink.items) { game.scene.remove(it.cloud.root); if (it.kind === 'bag' || !it.done) game.scene.remove(it.m.root); }
@@ -72,7 +82,7 @@ export default class GarbageDay extends SideQuest {
     const g = this.game;
     if (!stink || stink.items.every((it) => it.done)) { clearStink(g); stink = makeStink(g); }
     this.total = stink.items.length; this.load = 0; this.lift = null; this.dump = null; this.carry = null; this.flying = [];
-    this.nextT = 0; this.wrongT = 0;
+    this.nextT = 0; this.wrongT = 0; this.ghost = this.own(buildGhost()); g.scene.add(this.ghost);
     g.player.setColors('#ff8a1f', '#ff8a1f'); // Gus's orange overalls
     this.mapDraw((ctx, ui) => {
       for (const it of stink.items) if (!it.done) mapIcon(ctx, ui, it.home.x, it.home.z, it.kind === 'bin' ? '🗑️' : '🛍️', '#8fdc5a', 5);
@@ -110,9 +120,12 @@ export default class GarbageDay extends SideQuest {
     if (!left && !this.load) { this._win(); return; }
     // where to go next: the pit when full (or all collected), else the nearest stinky thing
     if ((this.nextT -= dt) <= 0) {
-      this.nextT = 1;
+      this.nextT = 1; this.ghost.visible = false;
       if (full || !left) this.waypoint(PIT, '♻️ Empty the truck', '#35b85a');
-      else { let best = null, bd = 1e9; for (const it of stink.items) if (!it.done) { const d = it.home.distanceTo(p.pos); if (d < bd) { bd = d; best = it; } } this.waypoint(best.home, best.kind === 'bin' ? '🗑️ Stinky bin' : '🛍️ Trash bag', '#8fdc5a'); }
+      else {
+        let best = null, bd = 1e9; for (const it of stink.items) if (!it.done) { const d = it.home.distanceTo(p.pos); if (d < bd) { bd = d; best = it; } } this.waypoint(best.home, best.kind === 'bin' ? '🗑️ Stinky bin' : '🛍️ Trash bag', '#8fdc5a');
+        if (best.kind === 'bin') this._ghost(best);
+      }
     }
     this.objective(full ? '♻️ The truck is full! Empty it at the City Depot' : !left ? '♻️ All collected! Empty the truck at the depot' : `🗑️ Collect the stinky trash (${left} left)`);
     this.wrongT -= dt;
@@ -163,6 +176,14 @@ export default class GarbageDay extends SideQuest {
     const v = truck, sn = Math.sin(v.yaw), cs = Math.cos(v.yaw), dx = pos.x - v.pos.x, dz = pos.z - v.pos.z;
     return { lx: dx * cs - dz * sn, lz: dx * sn + dz * cs };
   }
+  // where to stop for a bin: 3 m out on its road side (the side at road height), facing so the bin is on the right
+  _ghost(it) {
+    const h = it.home, gh = this.ghost;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const y = this.game.world.groundHeight(h.x + dx * 3, h.z + dz * 3); if (y > 0.1) continue;
+      gh.position.set(h.x + dx * 3, y + 0.04, h.z + dz * 3); gh.rotation.y = Math.atan2(-dz, dx); gh.visible = true; return;
+    }
+  }
   _rear() { return _w.set(0, 0, -3.3).applyAxisAngle(_v.set(0, 1, 0), truck.yaw).add(truck.pos); }
   _containerTop() { return new THREE.Vector3(0, 3.2, -0.9).applyAxisAngle(_v.set(0, 1, 0), truck.yaw).add(truck.pos); }
 
@@ -195,7 +216,7 @@ export default class GarbageDay extends SideQuest {
         g.scene.remove(it.cloud.root); g.fx.sparkle(_v.copy(it.home).setY(1.5), 0x8fdc5a, 18); g.fx.pop('CLEAN!', _v.copy(it.home).setY(2.6), '#8fdc5a', 2.2); g.audio.coin(3);
       }
       const u = e((t - 3.0) / 0.5); pose(lerp(reachA, rest.a, u), lerp(reachL, rest.l, u), lerp(zz, rest.z, u));
-    } else { pose(rest.a, rest.l, rest.z); this.lift = null; if (this.load >= CAP) this.say(GUS, 'The truck is full! Tip it into the pit at the depot.'); }
+    } else { pose(rest.a, rest.l, rest.z); this.lift = null; this.nextT = 0; if (this.load >= CAP) this.say(GUS, 'The truck is full! Tip it into the pit at the depot.'); }
   }
 
   // ---------------------------------------------------------------- bags
