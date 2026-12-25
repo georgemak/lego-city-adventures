@@ -1,4 +1,5 @@
-// Mission 11, Air Ambulance: start on the hospital roof, board with Dr. Ada, land in the park ring (not outside it),
+// Mission 11, Air Ambulance: start on the hospital roof, board with Dr. Ada, the landing camera (the ring and the boat on
+// screen), land in the park ring (not outside it),
 // Ada fetches the patient, a bump costs comfort, land on the roof pad and Nurse Noor takes over; the winch over the
 // sailing boat (only when hovering over it, and it waits while the helicopter drifts); the bridge and the island
 // helipad; a maths moment; the win; a retry from a later call.   node tools/checks/run.cjs m11
@@ -37,6 +38,9 @@ module.exports = async (page, assert, shot) => {
   // call 1: the park
   r = await ev(() => {
     const T = window.__m11, G = T.G, m = T.m(), h = m.heli, c = { x: 60, z: -150 };
+    // coming in to land: the camera tilts down, so the ring under the helicopter is on screen
+    G.cam.pitch = 0.3; for (let i = 0; i < 150; i++) { h.pos.set(c.x + 3, 10, c.z); h.vel.set(0, 0, 0); h.landed = false; G.step(1); }
+    G.camera.updateMatrixWorld(); const ring = m.ring.position.clone().project(G.camera), tilt = G.cam.pitch;
     T.land(c.x + 25, c.z); const outside = m.stage;
     T.land(c.x, c.z); const treat = m.stage, adaOut = m.ada.root.parent !== h.root;
     T.until(() => m.stage === 'toHospital', 1500);
@@ -48,8 +52,9 @@ module.exports = async (page, assert, shot) => {
     const ask = G.quiz.ask; G.quiz.ask = function (o, done) { asked.push(o.title); return ask.call(this, o, done); };
     T.deliver();
     G.quiz.ask = ask;
-    return { outside, treat, adaOut, aboard, comfort0, comfort1, k: m.k, stage: m.stage, scores: m.scores.slice(), paid: G.save.coins - coins0, asked, adaBack: m.ada.root.parent === h.root };
+    return { tilt, ring: [ring.x, ring.y], outside, treat, adaOut, aboard, comfort0, comfort1, k: m.k, stage: m.stage, scores: m.scores.slice(), paid: G.save.coins - coins0, asked, adaBack: m.ada.root.parent === h.root };
   });
+  assert(r.tilt > 0.75 && Math.abs(r.ring[0]) < 1 && r.ring[1] > -0.6 && r.ring[1] < 1, `coming in to land, the camera tilts down (${r.tilt.toFixed(2)}) and the ring is on screen (${r.ring.map((v) => v.toFixed(2))})`);
   assert(r.outside === 'call', 'landing outside the ring does nothing');
   assert(r.treat === 'treat' && r.adaOut, 'inside the ring: Dr. Ada hops out to the patient');
   assert(r.aboard && r.comfort0 === 100, 'Ada walks the patient back: patient aboard, comfort 100');
@@ -64,15 +69,17 @@ module.exports = async (page, assert, shot) => {
       for (let i = 0; i < n; i++) { const p = m._pulley(new h.pos.constructor()); h.pos.x += c.x + dx - p.x; h.pos.z += c.z - p.z; h.pos.y = -2 + 15; h.vel.set(0, 0, 0); h.landed = false; G.step(1); }
     };
     hold(30, 5); T.press('KeyF'); G.step(2); const far = m.stage;
-    hold(0, 5); T.press('KeyF'); G.step(2); const down = m.stage;
+    G.cam.pitch = 0.3; hold(0, 150); G.camera.updateMatrixWorld(); const boat = m.scene.boat.getWorldPosition(new h.pos.constructor()).project(G.camera);
+    T.press('KeyF'); G.step(2); const down = m.stage, wp = !!G.ui.waypoint;
     hold(0, 20); const len1 = m.winch.len;
     hold(12, 30); const len2 = m.winch.len, steady = m.hud.objText;
     for (let i = 0; i < 900 && m.stage !== 'toHospital'; i += 10) hold(0, 10);
     const up = m.stage, aboard = m.patientAboard, short = m.winch.len;
-    return { far, down, len1, len2, steady, up, aboard, short };
+    return { boat: [boat.x, boat.y], wp, far, down, len1, len2, steady, up, aboard, short };
   });
   assert(r.far === 'call', 'away from the boat F does nothing');
-  assert(r.down === 'winchDown', 'hovering over the boat: F lowers the basket');
+  assert(Math.abs(r.boat[0]) < 1 && r.boat[1] > -0.6 && r.boat[1] < 1, `hovering over the boat, the camera looks down past the helicopter: the boat is on screen (${r.boat.map((v) => v.toFixed(2))})`);
+  assert(r.down === 'winchDown' && !r.wp, 'hovering over the boat: F lowers the basket (and the pointer label no longer covers the boat)');
   assert(Math.abs(r.len2 - r.len1) < 0.01 && /steady/i.test(r.steady), 'drifting away pauses the winch: "Hold steady"');
   assert(r.up === 'toHospital' && r.aboard && r.short < 0.6, 'the sailor rides the basket up and is aboard');
   await shot('m11_winch.png');
