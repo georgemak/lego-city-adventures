@@ -58,7 +58,7 @@ export default class DrivingLessons extends Mission {
       this.rules = new CityRules(g, { tol: 1.5, zone: ZONE, skip: SCHOOL_BLOCK });
       this.light = g.landmarks.drivingSchool.light;
       this.queue = []; this.sayT = 0;
-      this.totalWarn = 0; this.perfect = 0;
+      this.totalWarn = 0; this.perfect = 0; this.ranRed = false;
     }
     car.allowTurbo = false; car.seatX = 0.42; car.frozen = false;
     this.hud.hideCard(); this.rules.reset(); this.course.showGates(false); this.course.show(null);
@@ -73,7 +73,7 @@ export default class DrivingLessons extends Mission {
       g.player.teleport(new THREE.Vector3(HERO_SPOT.x, Y + 0.3, HERO_SPOT.z)); g.player.yaw = Math.PI;
       g.cam.yaw = 0; g.cam.pitch = 0.3; g.cam.first = true;
       this.light.set('G'); this.course.resetCones();
-      this.totalWarn = 0; this.perfect = 0;
+      this.totalWarn = 0; this.perfect = 0; this.ranRed = false;
       this._stage('meet');
       this.say('Hello, {name}! Come over here, I am by the car!');
     } else if (checkpoint === 'slalom') {
@@ -275,7 +275,7 @@ export default class DrivingLessons extends Mission {
     const g = this.game, car = g.car, p = car.pos;
     // rules of the road
     for (const e of this.rules.update(dt)) {
-      if (e.type === 'redLight') { this._fail('That light was RED!', 'Watch the light at the top of the screen. Red means stop before the white line.'); return; }
+      if (e.type === 'redLight') { this.ranRed = true; this._fail('That light was RED!', 'Watch the light at the top of the screen. Red means stop before the white line.'); return; }
       this._warn(e.type);
       if (this.stage !== 'city') return;
     }
@@ -357,7 +357,8 @@ export default class DrivingLessons extends Mission {
     const g = this.game, car = g.car;
     this.stage = 'licence'; this.stageT = 0;
     car.frozen = true;
-    this.stars = this.totalWarn === 0 && this.perfect >= 2 ? 3 : this.totalWarn <= 1 ? 2 : 1;
+    // a red light in the city costs the third star, even after a good retry
+    this.stars = this.totalWarn === 0 && this.perfect >= 2 && !this.ranRed ? 3 : this.totalWarn <= 1 ? 2 : 1;
     this.coins = 10 + 5 * this.stars;
     const d = new Date();
     this.hud.objective(''); this.hud.light(null); this.hud.warnings(0, 0);

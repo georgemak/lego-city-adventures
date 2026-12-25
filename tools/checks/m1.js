@@ -78,10 +78,11 @@ module.exports = async (page, assert, shot) => {
     A.go(-114, 37.4, 20) && A.go(-121.4, 30, 20);
     const failed = m().stage, card = document.querySelector('#m1hud .card').textContent;
     A.release(); G.step(60); A.press('KeyF'); G.step(5);
-    return { failed, card: card.includes('RED'), stage: m().stage, target: m().target, car: G.car.pos.toArray().map((v) => Math.round(v)), frozen: G.car.frozen };
+    return { failed, card: card.includes('RED'), stage: m().stage, target: m().target, car: G.car.pos.toArray().map((v) => Math.round(v)), frozen: G.car.frozen, ranRed: m().ranRed };
   });
   assert(r.failed === 'failed' && r.card, 'running a red light in the city fails the lesson');
   assert(r.stage === 'city' && r.target === 0 && r.car[0] === -60 && !r.frozen, 'F retries 60 m before that light ' + JSON.stringify(r.car));
+  assert(r.ranRed, 'the retry remembers the red light');
 
   // ---- three warnings: fail
   r = await ev(() => {
@@ -92,6 +93,13 @@ module.exports = async (page, assert, shot) => {
     return { one, stage: m().stage, card: document.querySelector('#m1hud .card').textContent.includes('Too many') };
   });
   assert(r.one === 1 && r.stage === 'failed' && r.card, 'pavement warnings count up and the third one fails');
+
+  // ---- the red light earlier in this lesson costs the third star, even with no warnings and two perfect stops
+  r = await ev(() => {
+    const a = window.__game.missions.active, star = (red) => { a.totalWarn = 0; a.perfect = 2; a.ranRed = red; a._licence(); return a.stars; };
+    return { red: star(true), clean: star(false) };
+  });
+  assert(r.red === 2 && r.clean === 3, 'a red light costs the third star (' + r.red + ' stars, ' + r.clean + ' without it)');
 
   // ---- H asks first, a second H quits cleanly
   r = await ev(() => {

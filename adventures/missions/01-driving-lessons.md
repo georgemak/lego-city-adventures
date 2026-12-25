@@ -126,7 +126,7 @@ Leaving the learner car for more than 10 s in the city: Ivy calls you back; 30 s
 
 | Stars | When |
 | --- | --- |
-| ⭐⭐⭐ | no warnings and at least 2 perfect stops |
+| ⭐⭐⭐ | no warnings, no red light in the city (a retry does not wipe it) and at least 2 perfect stops |
 | ⭐⭐ | ≤ 1 warning |
 | ⭐ | finished |
 
