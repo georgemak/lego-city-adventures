@@ -1,7 +1,8 @@
 // Mission 7, Special Delivery: the tutorial (roller door on a hold, the side gate only while stopped, the box onto a
 // shelf); an open gate on the move throws a box that can be picked up; the wobbling stack (a sharp turn drops the top
-// box, a slow walk does not); a wrong picture refused and the right one signed for; every shop's door or gate opens and
-// stops blocking; the shop closing and the retry; all five deliveries and back to the dock; a clean quit.
+// box, a slow walk does not); a wrong picture refused and the right one signed for; Bea saying each step once per stop
+// and again when the child stalls; every shop's door or gate opens and stops blocking; the shop closing (with a hint for
+// what went wrong) and the retry; all five deliveries and back to the dock; a clean quit.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -81,11 +82,13 @@ module.exports = async (page, assert, shot) => {
     T.out(); const q = box.pos; T.stand(q.x + 0.8, q.z, -Math.PI / 2);
     res.prompt = g.ui.promptText; T.tap(); res.arms = box.where;
     T.side(); res.gateOpen = m.van.gateOpen; T.gate(); T.tap(); res.back = box.where; res.left = T.ground().length;
+    m.clockT = 0.02; G.step(3); res.hint = m.hud.cardEl.textContent; // the shop closes after a box fell off the open gate
     return res;
   });
   assert(r.inVan, 'holding F in the stopped van lifts the side gate');
   assert(r.warn && r.thrown === 1 && r.fell === 1 && r.alert && r.dropped === 1, `a sharp turn at 5 m/s with the gate open throws one box onto the road with a ❗ (thrown ${r.thrown})`);
   assert(r.prompt && r.prompt.includes('pick up') && r.arms === 'arms' && r.back === 'shelf' && r.left === 0, 'the fallen box is picked up in the arms and goes back on a shelf');
+  assert(r.hint && r.hint.includes('shop closed') && r.hint.includes('Close the van gate'), 'if the shop then closes, the hint is about the open gate');
 
   // ---------- 3. the wobbling stack
   r = await ev(() => {
@@ -101,12 +104,14 @@ module.exports = async (page, assert, shot) => {
       return { peak: +peak.toFixed(3), left: m.truck.parcels.length };
     };
     const slow = walk(false), slowDropped = m.stats.dropped;
-    const sharp = walk(true);
-    return { loaded, limit: m.truck.limits[2], slow, slowDropped, sharp, dropped: m.stats.dropped, top: T.ground().map((q) => q.picture) };
+    const sharp = walk(true), top = T.ground().map((q) => q.picture);
+    m.clockT = 0.02; G.step(3);
+    return { loaded, limit: m.truck.limits[2], slow, slowDropped, sharp, dropped: m.stats.dropped, top, hint: m.hud.cardEl.textContent };
   });
   assert(r.loaded === 3, 'three boxes stack on the hand truck');
   assert(r.slow.left === 3 && r.slowDropped === 0, `walking straight and stopping with 3 boxes keeps them all (peak lean ${r.slow.peak} of ${r.limit})`);
   assert(r.sharp.left === 2 && r.dropped === 1 && r.top.length === 1 && r.top[0] === 'party', `a sharp 90° turn with 3 boxes drops the top box (the ${r.top[0]})`);
+  assert(r.hint.includes('slowly') && !r.hint.includes('van gate'), 'if the shop then closes, the hint is about pushing slowly');
 
   // ---------- 4. picture matching and the signature
   r = await ev(() => {
@@ -130,6 +135,24 @@ module.exports = async (page, assert, shot) => {
   assert(r.back === 'shelf' && r.rcOn === 'truck', 'the wrong box goes back on the shelf and the race car comes off it');
   assert(r.signing.phase === 'sign' && r.signing.tablet && r.signing.clock == null, 'the right box is accepted, the clock stops and the tablet asks for a signature');
   assert(r.after.phase === 'pack' && r.after.given === 'given' && r.after.done && !r.after.tablet, 'F signs with a squiggle and the delivery is done');
+
+  // ---------- 4b. Bea says each step once per stop, and again after 8 s of doing nothing
+  r = await ev(() => {
+    const T = window.__m7, G = T.G, m = T.start('d1'), said = [], GATE = 'Hold Action to lift the gate!';
+    const say0 = m.say; m.say = function (...a) { said.push(a[1]); return say0.apply(this, a); };
+    const n = () => said.filter((t) => t === GATE).length, quiet = () => T.stepUntil(() => m.sayT <= 0 && !m.queue.length, 60 * 40);
+    T.park(m.stop.bay); T.out(); const step = m.hud.objEl.textContent; quiet(); // after the shopkeeper's hello
+    T.side(); T.gate(); T.side(); T.gate(); // lift the gate and shut it again: the same step comes back
+    const once = n(), shut = !m.van.gateOpen && m.hud.objEl.textContent === step;
+    quiet(); G.step(60 * 7); const at7 = n();
+    G.step(60 * 1.5); const at8 = n();
+    quiet(); G.step(60 * 6); T.hold('KeyQ', 1); G.step(60 * 6); const keyed = n(); // a key press starts the 8 s again
+    G.step(60 * 3); const later = n();
+    return { step, once, shut, at7, at8, keyed, later };
+  });
+  assert(r.step.includes('side gate') && r.once === 1 && r.shut, `Bea says "lift the gate" once at the shop, even when the step comes back (said ${r.once}×)`);
+  assert(r.at7 === 1 && r.at8 === 2, 'after 8 s of doing nothing (not 7) she says it again');
+  assert(r.keyed === 2 && r.later === 3, 'a key press counts as doing something: the next reminder waits another 8 s');
 
   // ---------- 5. every shop's door or gate opens and stops blocking; they close by themselves when left
   r = await ev(() => {
@@ -165,20 +188,23 @@ module.exports = async (page, assert, shot) => {
     T.park(S.bay); T.out(); T.side(); T.gate(); T.rear(); T.press('KeyF');
     const ex = m.van.topOf(0); T.atBox(ex); T.tap(); const took = ex.where;
     m.clockT = 0.02; G.step(3);
-    const failed = { stage: m.stage, card: m.hud.cardEl.classList.contains('on') && m.hud.cardEl.textContent.includes('shop closed'), hint: m.hud.cardEl.textContent.includes('gate') };
+    const failed = { stage: m.stage, card: m.hud.cardEl.classList.contains('on') && m.hud.cardEl.textContent.includes('shop closed'), hint: m.hud.cardEl.textContent.includes('listen to Boss Bea') && !m.hud.cardEl.textContent.includes('van gate') };
     G.step(45); T.press('KeyF'); G.step(40);
     const from = { x: 78, z: -882 + 13 * 84 + 8.4 };
-    return { clock0, took, failed, after: { stage: m.stage, cp: m.cp, clock: Math.round(m.clockT), gate: m.van.gateOpen, truck: m.truck.mode, shelves: m.van.shelfParcels.length, shelf0, driving: m.driving, vanAt: Math.hypot(m.van.pos.x - from.x, m.van.pos.z - from.z) < 3, ground: T.ground().length } };
+    const after = { stage: m.stage, cp: m.cp, clock: Math.round(m.clockT), gate: m.van.gateOpen, truck: m.truck.mode, shelves: m.van.shelfParcels.length, shelf0, driving: m.driving, vanAt: Math.hypot(m.van.pos.x - from.x, m.van.pos.z - from.z) < 3, ground: T.ground().length };
+    m.clockT = 0.02; G.step(3); // closed again before getting there
+    return { clock0, took, failed, after, driveHint: m.hud.cardEl.textContent.includes('orange arrows') };
   });
-  assert(r.took === 'truck' && r.failed.stage === 'failed' && r.failed.card && r.failed.hint, 'when the clock runs out (an excavator on the truck): "Oh no, the shop closed!" with the gate hint');
+  assert(r.took === 'truck' && r.failed.stage === 'failed' && r.failed.card && r.failed.hint, 'when the clock runs out (an excavator on the truck, nothing dropped): "Oh no, the shop closed!", and the hint says to follow Bea');
   assert(r.after.stage === 'deliver' && r.after.cp === 'd2' && r.after.clock === r.clock0, `F retries the building site with a fresh clock (${r.after.clock} s)`);
   assert(r.after.vanAt && r.after.driving && !r.after.gate && r.after.truck === 'mounted' && r.after.shelves === r.after.shelf0 && r.after.ground === 0, 'the retry puts the van back in the toy shop bay, gate shut, every box back on the shelves');
+  assert(r.driveHint, 'closing before the van gets there: the hint says to follow the orange arrows');
 
   // ---------- 7. all five deliveries and back to the dock; then a clean quit
   r = await ev(() => {
     const T = window.__m7, g = T.g, G = T.G, L = g.landmarks, log = [];
     g.save.progress = {}; g.save.stickers = []; const coins0 = g.save.coins || 0;
-    const m = T.start('d1');
+    const m = T.start('d1'), said = [[]], say0 = m.say; m.say = function (...a) { said[said.length - 1].push(a[1]); return say0.apply(this, a); };
     for (let k = 0; k < 5; k++) {
       const S = m.stop; T.park(S.bay); if (m.phase !== 'work') { log.push('no arrival at ' + S.key); break; }
       T.out(); T.side(); T.gate(); T.rear(); T.press('KeyF');
@@ -197,16 +223,17 @@ module.exports = async (page, assert, shot) => {
       if (m.phase !== 'pack') { log.push(`${S.key}: phase ${m.phase}, truck ${m.truck.parcels.map((q) => q.picture)}`); break; }
       if (m.crate) { const c = m.crate.pos; T.stand(c.x, c.z - 1.6, 0); T.tap(); T.side(); T.tap(); }
       T.rear(); T.press('KeyF'); T.side(); T.gate();
-      log.push(S.key + ':' + (m.stage === 'return' ? 'return' : m.cp));
+      log.push(S.key + ':' + (m.stage === 'return' ? 'return' : m.cp)); said.push([]);
     }
     const ret = m.stage;
     T.park({ x: -218.4, z: -167.25, yaw: 0 });
     const results = { stage: m.stage, card: m.hud.cardEl.textContent, stars: m.stars, coins: m.coins };
     G.step(70); T.press('KeyF'); G.step(5);
     const p = g.save.progress.m7;
-    return { log, ret, results, done: !!(p && p.done), stars: p && p.stars, coinsGot: (g.save.coins || 0) - coins0, sticker: (g.save.stickers || []).includes('brickBoxCourier'), active: !!g.missions.active };
+    return { log, ret, results, twice: said.flatMap((l, k) => l.filter((t, i) => l.indexOf(t) !== i).map((t) => `stop ${k + 1}: ${t}`)), lines: said.slice(0, 5).map((l) => l.length), done: !!(p && p.done), stars: p && p.stars, coinsGot: (g.save.coins || 0) - coins0, sticker: (g.save.stickers || []).includes('brickBoxCourier'), active: !!g.missions.active };
   });
   assert(r.log.length === 5 && r.ret === 'return', 'all five deliveries: ' + r.log.join(', '));
+  assert(!r.twice.length && r.lines.every((n) => n > 0), `no line is said twice at one stop (lines per stop: ${r.lines}${r.twice.length ? '; twice: ' + r.twice : ''})`);
   assert(r.results.stage === 'results' && r.results.card.includes('ALL DELIVERED') && r.results.stars === 3, `parking at the warehouse dock wins (${r.results.stars} stars, ${r.results.coins} coins)`);
   assert(r.done && r.stars === 3 && r.coinsGot === r.results.coins && r.coinsGot >= 35 && r.sticker && !r.active, 'F finishes: progress, coins and the Brick Box Courier sticker are saved');
   await shot('m7-done.png');

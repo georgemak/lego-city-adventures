@@ -28,7 +28,16 @@ import { SLOT_COLUMNS } from '../../vehicles/models/delivery-van.js';
 const TUNE = {
   normal: { push: 0.66, limits: [0.9, 0.6, 0.45], timer: [60, 8], everyOther: false },
   easy: { push: 0.7, limits: [1.0, 0.7, 0.55], timer: [75, 7], everyOther: true },
-  gateHold: 0.8, doorHold: 1.5, tap: 0.45, reach: 1.7, ring: 1.7, closeAfter: 20, lostAt: 120, arrive: 16, near: 60,
+  gateHold: 0.8, doorHold: 1.5, tap: 0.45, reach: 1.7, ring: 1.7, closeAfter: 20, lostAt: 120, arrive: 16, near: 60, nudge: 8,
+};
+// the tip when a shop closes: what went wrong on that try (a box off the open gate, a box off the wobbly stack, a wrong
+// picture), else where the child got stuck (still driving, or at the shop)
+const HINTS = {
+  gate: "Close the van gate before you drive — then you won't drop boxes!",
+  wobble: 'Push the hand truck slowly and turn gently — then the boxes stay on!',
+  wrong: 'Look at the pictures on the clipboard, and take only those boxes!',
+  drive: 'Follow the orange arrows — they show the quickest way!',
+  work: 'Follow the arrow and listen to Boss Bea — she tells you every step!',
 };
 const ORANGE = '#ff8a1f', GREEN = '#35e06a';
 const garden = { x0: PIPS.gate.x, z0: PIPS.gate.z - 8, x1: PIPS.gate.x + 38.2, z1: PIPS.gate.z + 18 };
@@ -95,7 +104,7 @@ export default class SpecialDelivery extends Mission {
       van.place(WAREHOUSE.bay.x, WAREHOUSE.bay.z, WAREHOUSE.bay.yaw);
       p.teleport(_v.set(HERO.x, 0.6, HERO.z)); p.yaw = Math.atan2(WAREHOUSE.bea.x - HERO.x, WAREHOUSE.bea.z - HERO.z);
       g.cam.yaw = p.yaw + Math.PI; g.cam.pitch = 0.3; g.cam.first = true;
-      this.stage = 'tutorial'; this.st = 0; this.tutKey = null; this.phase = 'tutorial'; this.clockT = null;
+      this.stage = 'tutorial'; this.st = 0; this.said = new Set(); this.idleT = 0; this.oops = {}; this.phase = 'tutorial'; this.clockT = null;
       this.route.set(null); this.beacon.hide(); this.bayMark.visible = false; this.props.showRing(null);
       g.ui.showBanner('SPECIAL DELIVERY', 'Talk with Boss Bea!', 3.2, ORANGE);
       this.say('bea', 'Welcome to Brick Box Delivery, {name}! Five shops are waiting for their boxes. Lift the gate, load the hand truck, and push the boxes right to the door. Careful — tall stacks wobble!');
@@ -209,6 +218,17 @@ export default class SpecialDelivery extends Mission {
     this.game.audio.speak(text, v.pitch, 1, now);
   }
 
+  // Bea says each step once per stop (the tutorial counts as one), and again after 8 s of the child doing nothing:
+  // no key, stick or button, nobody talking and no maths card. She waits for a quiet moment, so a step the child has
+  // already done is never said late.
+  _coach(goal, dt, input) {
+    const wait = this.sayT > 0 || this.queue.length || this.game.quiz.active;
+    this.idleT = wait || input.keys.size || input.moveX || input.moveY || input.action || input.jump || input.vehiclePressed ? 0 : this.idleT + dt;
+    if (wait || !goal || !goal.say) return;
+    if (this.said.has(goal.key) && this.idleT < TUNE.nudge) return;
+    this.said.add(goal.key); this.idleT = 0; this.say('bea', goal.say);
+  }
+
   // ---------------------------------------------------------------- the boxes
   // a fresh set of boxes for a checkpoint: what is still to deliver from stop k on, on the shelves (k −1: the tutorial,
   // with the race car on the pallet in the warehouse)
@@ -241,7 +261,7 @@ export default class SpecialDelivery extends Mission {
   // a box fell (wobble or the open gate)
   _fell(p, why) {
     const g = this.game;
-    this.stats.dropped++;
+    this.stats.dropped++; this.oops[why] = true;
     g.fx.pop(why === 'gate' ? 'WHOOPS!' : 'BONK!', _v.copy(p.pos).setY(p.pos.y + 1.2), '#ff8a1f', 2.6);
     g.audio.tone(160, 0.12, { to: 70, type: 'square', vol: 0.16 });
     if (why === 'gate') this.say('bea', 'Close the gate before you drive!', true);
@@ -273,7 +293,7 @@ export default class SpecialDelivery extends Mission {
     this.k = k; this.cp = 'd' + (k + 1); this.stage = 'deliver'; this.phase = 'drive'; this.st = 0;
     if (retry && this.mark && this.mark.cp === this.cp) this.stats = { ...this.mark.stats }; // a retry forgets the failed try
     else this.mark = { cp: this.cp, stats: { ...this.stats } };
-    this.done = s.want.map(() => false); this.firstTry = true; this.parked = false; this.crate = null;
+    this.done = s.want.map(() => false); this.firstTry = true; this.parked = false; this.crate = null; this.said = new Set(); this.idleT = 0; this.oops = {};
     const from = k ? STOPS[k - 1].bay : WAREHOUSE.bay, d = roadDistance(from, s.bay), [a, b] = this.tune.timer;
     this.clockT = (a + d / b) * this.assist;
     this.route.set(s.bay); this.beacon.set(s.bay.x, s.bay.z); this.props.showRing(null);
@@ -302,7 +322,7 @@ export default class SpecialDelivery extends Mission {
   _handOver(load) {
     const g = this.game, s = this.stop, { left, good, bad } = this._match(load), who = s.keeper;
     if (bad.length) {
-      this.firstTry = false; this.stats.wrong++;
+      this.firstTry = false; this.stats.wrong++; this.oops.wrong = true;
       const want = [...new Set(left.length ? left : s.want)].map((w) => PICTURES[w].label).join(' and the ');
       this.say(who, `That's not mine — I ordered the ${want}!`, true);
       this.people[who].play('wave', 1.5); g.audio.tone(220, 0.18, { to: 160, type: 'triangle', vol: 0.15 });
@@ -344,7 +364,7 @@ export default class SpecialDelivery extends Mission {
     if (s.key === 'fireStation') {
       this.crate = new Parcel(g, 'crate'); this.parcels.push(this.crate); this.crate.place(FIRE.crate.x, FIRE.crate.z, 0.4); this.crate.showAlert(true);
       this.say('blaze', 'Could you take this empty crate back to the warehouse?', true);
-    } else this.say('bea', 'Well done! Put the hand truck back and close the gate.');
+    } else { this.say('bea', 'Well done! Put the hand truck back and close the gate.'); this.said.add('back').add('close'); } // that line said the next two steps
   }
 
   // ---------------------------------------------------------------- every frame
@@ -583,7 +603,7 @@ export default class SpecialDelivery extends Mission {
     this._play(dt, input);
     const goal = this._tutorialGoal();
     if (!goal) { this.hud.clipboard(null); this._startStop(0); return; }
-    if (goal.key !== this.tutKey) { this.tutKey = goal.key; if (goal.say && this.st > 0.5) this.say('bea', goal.say); }
+    this._coach(goal, dt, input);
     this._show(goal);
     const rc = this.parcels.find((p) => p.picture === 'raceCar');
     this.hud.clipboard({ title: '📦 Warehouse', want: ['raceCar'], done: [rc.where === 'shelf'], big: false, truck: this._truckList(), dropped: this.fallen.length });
@@ -613,14 +633,16 @@ export default class SpecialDelivery extends Mission {
     if (this.clockT != null) {
       if (!g.quiz.active) this.clockT -= dt; // a number lock's maths card stops the shop clock
       this.hud.clock(this.clockT);
-      if (this.clockT <= 0) { this._fail('Oh no, the shop closed!', 'Close the van gate before you drive — then you won\'t drop boxes!'); return; }
+      if (this.clockT <= 0) { this._fail('Oh no, the shop closed!', HINTS[['gate', 'wobble', 'wrong'].find((k) => this.oops[k]) || (this.phase === 'drive' ? 'drive' : 'work')]); return; }
     }
     if (this.phase === 'drive' && dist(van.pos, s.bay) < TUNE.arrive && van.still) this._arrive();
     if (this.phase === 'pack' && this._packed()) {
       if (this.k < STOPS.length - 1) this._startStop(this.k + 1); else this._startReturn();
       return;
     }
-    this._show(this._deliverGoal());
+    const goal = this._deliverGoal();
+    if (this.phase !== 'sign') this._coach(goal, dt, input); // the boxes were just handed over: the tablet talks next
+    this._show(goal);
     this._clip();
   }
   _packed() {
@@ -637,30 +659,31 @@ export default class SpecialDelivery extends Mission {
       return { text: 'Pick up the box that fell', at: fallen[0].pos, label: '❗ Box' };
     }
     if (this.phase === 'drive') {
-      if (!this.driving) return { text: 'Get in the van: press C', at: van.pos, label: '🚚 Van' };
+      if (!this.driving) return { key: 'in', text: 'Get in the van: press C', at: van.pos, label: '🚚 Van', say: 'Hop back in the van!' };
+      // the gate chime and "Next stop" already say these two
       if (van.gateOpen) return { text: 'Stop and close the side gate!', at: s.bay, label: `${s.icon} ${s.title}` };
       return { text: `Drive to ${s.title}`, at: s.bay, label: `${s.icon} ${s.title}` };
     }
     if (this.phase === 'work') {
       const { left, bad } = this._match(this.load);
-      if (this.driving) return { text: 'Get out (C) and lift the side gate', at: side, label: '🚚 Side gate' };
-      if (bad.length) return { text: `Not on the clipboard! Put the ${bad[0].label} box back`, at: side, label: '🚚 Shelves' };
+      if (this.driving) return { key: 'out', text: 'Get out (C) and lift the side gate', at: side, label: '🚚 Side gate', say: 'Hop out of the van!' };
+      if (bad.length) return { key: 'bad', text: `Not on the clipboard! Put the ${bad[0].label} box back`, at: side, label: '🚚 Shelves', say: 'That box is not on the clipboard. Put it back!' };
       if (!left.length) {
         const gate = s.door && s.door.gate(L, this.props);
-        if (gate && !gate.isOpen) return { text: `Open ${s.door.name}`, at: s.door.spot, label: `${s.icon} ${s.title}` };
-        return { text: 'Push the boxes into the green ring', at: s.ring, label: `${s.icon} Drop ring` };
+        if (gate && !gate.isOpen) return { key: 'door', text: `Open ${s.door.name}`, at: s.door.spot, label: `${s.icon} ${s.title}`, say: `Now open ${s.door.name}!` };
+        return { key: 'ring', text: 'Push the boxes into the green ring', at: s.ring, label: `${s.icon} Drop ring`, say: 'Push the boxes into the green ring!' };
       }
-      if (!van.gateOpen) return { text: "Lift the van's side gate: hold F at its side", at: side, label: '🚚 Side gate' };
-      if (truck.mode !== 'push' && !this.arms) return { text: 'Take the hand truck from the back of the van', at: rear, label: '🛒 Hand truck' };
+      if (!van.gateOpen) return { key: 'gate', text: "Lift the van's side gate: hold F at its side", at: side, label: '🚚 Side gate', say: 'Hold Action to lift the gate!' };
+      if (truck.mode !== 'push' && !this.arms) return { key: 'truck', text: 'Take the hand truck from the back of the van', at: rear, label: '🛒 Hand truck', say: 'Take the hand truck from the back.' };
       const names = [...new Set(left)].map((w) => PICTURES[w].label);
-      if (this.load.length && (truck.mode !== 'push' || truck.room < 1)) return { text: 'Push the boxes into the green ring', at: s.ring, label: `${s.icon} Drop ring` };
-      return { text: `Load the ${names.join(' and the ')}: match the clipboard!`, at: side, label: '🚚 Shelves' };
+      if (this.load.length && (truck.mode !== 'push' || truck.room < 1)) return { key: 'ring', text: 'Push the boxes into the green ring', at: s.ring, label: `${s.icon} Drop ring`, say: 'Push the boxes into the green ring!' };
+      return { key: 'load', text: `Load the ${names.join(' and the ')}: match the clipboard!`, at: side, label: '🚚 Shelves', say: 'Match the picture on the clipboard!' };
     }
     // pack up
-    if (this.crate && this.crate.where !== 'shelf') return { text: this.crate.where === 'ground' ? 'Take the empty crate back to the van' : 'Put the crate on a shelf', at: this.crate.where === 'ground' ? this.crate.pos : side, label: '📦 Crate' };
-    if (this.arms) return { text: 'Put the box on a shelf', at: side, label: '🚚 Shelves' };
-    if (truck.mode !== 'mounted') return { text: 'Put the hand truck back on the van', at: rear, label: '🛒 Back of the van' };
-    return { text: 'Close the side gate: hold F', at: side, label: '🚚 Side gate' };
+    if (this.crate && this.crate.where !== 'shelf') return { key: 'crate', text: this.crate.where === 'ground' ? 'Take the empty crate back to the van' : 'Put the crate on a shelf', at: this.crate.where === 'ground' ? this.crate.pos : side, label: '📦 Crate', say: 'Put the crate on a shelf in the van!' };
+    if (this.arms) return { key: 'shelf', text: 'Put the box on a shelf', at: side, label: '🚚 Shelves', say: 'Now press Action to put the box on a shelf.' };
+    if (truck.mode !== 'mounted') return { key: 'back', text: 'Put the hand truck back on the van', at: rear, label: '🛒 Back of the van', say: 'Put the hand truck back on the van.' };
+    return { key: 'close', text: 'Close the side gate: hold F', at: side, label: '🚚 Side gate', say: 'Close the gate before you drive!' };
   }
   _clip() {
     const s = this.stop;
