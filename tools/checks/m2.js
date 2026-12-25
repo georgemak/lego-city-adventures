@@ -39,10 +39,13 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m2, m = T.start(3), p = T.g.player;
     const before = { stage: m.stage, d: Math.hypot(p.pos.x - m.taxi.pos.x, p.pos.z - m.taxi.pos.z), prompt: T.g.ui.promptText };
     T.press('KeyC'); T.G.step(5);
-    return { before, stage: m.stage, driving: m.driving, wp: !!T.g.ui.waypoint, passenger: !!m.passenger, left: m.left };
+    const f = m.fare, sg = m.sign.group, said = document.querySelector('#m2hud .talk').textContent;
+    return { before, stage: m.stage, driving: m.driving, wp: !!T.g.ui.waypoint, passenger: !!m.passenger, left: m.left,
+      name: f.pick.name, said: said.includes(f.pick.name), sign: sg.visible && Math.hypot(sg.position.x - f.pick.px, sg.position.z - f.pick.pz) < 4 };
   });
   assert(r.before.stage === 'getIn' && r.before.d < 6 && r.before.prompt.includes('taxi'), 'hero starts beside the taxi with a prompt (' + r.before.d.toFixed(1) + ' m)');
   assert(r.driving && r.stage === 'toPickup' && r.wp && r.passenger && r.left > 20, 'C gets in; pickup marked with a passenger and a timer (' + r.left.toFixed(0) + ' s)');
+  assert(r.sign && r.said && /^the taxi stop (by|near) /.test(r.name), 'a taxi-stop sign stands at the pickup, and Dot names it after a landmark: ' + r.name);
   await shot('m2_pickup.png');
 
   // stop in the yellow ring: the passenger walks to the door and gets in, the lamp turns red
@@ -50,9 +53,9 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m2, m = T.m(); T.parkAt(m.fare.pick);
     const boarding = m.stage === 'boarding';
     const ok = T.stepUntil(() => m.stage === 'toDropoff', 600);
-    return { boarding, ok, lamp: m.taxi.lampMat.color.getHexString(), rush: m.fare.rush, drop: m.fare.drop.id };
+    return { boarding, ok, lamp: m.taxi.lampMat.color.getHexString(), rush: m.fare.rush, drop: m.fare.drop.id, sign: m.sign.group.visible };
   });
-  assert(r.boarding && r.ok, 'stopping in the pickup ring boards the passenger');
+  assert(r.boarding && r.ok && !r.sign, 'stopping in the pickup ring boards the passenger; the stop sign goes');
   assert(r.lamp === 'ff3b30' && !r.rush, 'roof lamp is red (busy) on a normal fare to ' + r.drop);
 
   // a red light on a normal fare costs 3 coins and 3 seconds, but never the mission
@@ -109,14 +112,14 @@ module.exports = async (page, assert, shot) => {
       if (m.stage === 'toPickup') { T.parkAt(m.fare.pick); T.stepUntil(() => m.stage === 'toDropoff', 600); }
       if (m.stage === 'toDropoff') { T.parkAt(m.fare.drop); T.stepUntil(() => m.stage === 'toPickup' || m.stage === 'results', 400); }
     }
-    const results = m.stage === 'results', total = m.total, stars = m.stars, taxi = m.taxi;
+    const results = m.stage === 'results', total = m.total, stars = m.stars, taxi = m.taxi, sign = m.sign.group;
     T.G.step(60); T.press('KeyF'); T.G.step(2);
     return { results, total, stars, done: !!(g.save.progress.m2 && g.save.progress.m2.done), coins: (g.save.coins || 0) - coins0,
-      active: !!g.missions.active, taxiGone: !taxi.root.parent, carOk: g.player.car === g.car, hud: !!document.getElementById('m2hud') };
+      active: !!g.missions.active, taxiGone: !taxi.root.parent && !sign.parent, carOk: g.player.car === g.car, hud: !!document.getElementById('m2hud') };
   });
   assert(r.results && r.stars >= 1, 'all three delivered: results card, ' + r.stars + ' stars, ' + r.total + ' coins');
   assert(r.done && r.coins === r.total && !r.active, 'F finishes: m2 saved as done and the coins added');
-  assert(r.taxiGone && r.carOk && !r.hud, 'clean up: taxi and HUD removed, the hero car is the player\'s car again');
+  assert(r.taxiGone && r.carOk && !r.hud, 'clean up: taxi, stop sign and HUD removed, the hero car is the player\'s car again');
 
   // H stops the mission at any time and undoes the car hook
   r = await ev(() => {

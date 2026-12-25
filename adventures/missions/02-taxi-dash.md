@@ -54,6 +54,8 @@ Checkpoints `fare1`, `fare2`, `fare3` at the start of each `toPickup`.
 
 - Pickup: yellow 🙋 marker (minimap icon + light pillar + world ring + primary screen pointer), the passenger stands
   there waving.
+- The pickup is a taxi stop: a yellow TAXI sign with the passenger's emoji stands on the kerb, and Dot names it after
+  the nearest landmark ("the taxi stop by the Toy Shop", "near" when it is more than 120 m away).
 - Drop-off: green 🏁 marker; the **suggested route** (`roads.path` → `polyline`) is drawn as a dotted line on the
   minimap and big map, recalculated every 2 s from the taxi.
 - The big map (`Tab`) shows both with labels and the remaining time.
