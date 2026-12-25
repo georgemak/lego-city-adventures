@@ -1,9 +1,9 @@
 // Mission 5, The Great Escape (adventures/missions/05-the-great-escape.md).
-// The kid plays Raven on a dark-red motorbike. Part 1: the police van takes Rusty from the station to Brick Rock
-// Prison along Mission 4's route, stopping at red lights; ride up behind it, throw the hook (F), brake hard (S) to rip
-// the back door off, and Rusty leaps onto the pillion. Part 2: police cars patrol the south-east, each looking ahead
-// through a cone (on the road and on the minimap); stay out of sight and ride to Rusty's Secret Garage. Its door only
-// opens when nobody is chasing. Easy by default; ?m5=normal plays the Normal tuning.
+// The kid plays Raven on a dark-red motorbike. Part 1: the police van takes Rusty from the station to Brick Rock Prison
+// along Mission 4's route, stopping at red lights; ride up behind it (a ring on the road shows where), throw the hook
+// (F), brake hard (S) to rip the back door off, and Rusty leaps onto the pillion. Part 2: police cars patrol the
+// south-east, each looking ahead through a cone (on the road and on the minimap); stay out of sight and ride to Rusty's
+// Secret Garage. Its door only opens when nobody is chasing. Easy by default; ?m5=normal plays the Normal tuning.
 import * as THREE from 'three';
 import { Mission } from '../mission.js';
 import { ax, sz, bx, bz, NX, NZ, BLOCK, PARK } from '../../world.js';
@@ -16,6 +16,7 @@ import { buildPoliceVan } from '../../vehicles/models/police-van.js';
 import { Beacon } from '../m2-taxi/hud.js';
 import { Actor } from '../m4-transport/cast.js';
 import { lane } from '../m4-transport/gps.js';
+import { groundRing } from '../sq-kit/bits.js';
 import { LANE as WASH_X, TUNNEL } from '../sq-carwash/building.js';
 import { RavenBike, dressRaven } from './bike.js';
 import { AiCar, Path, TrafficGuard } from './ai.js';
@@ -30,6 +31,7 @@ export const LEVELS = {
   normal: { van: 14, vanAlert: 17, hookMax: 9, hookSide: 1.8, cars: ['A', 'B', 'C', 'D', 'E'], len: 50, half: 32 * DEG, spot: 1.2, chase: 21, giveUp: 25, bumps: 1 },
 };
 const TUNE = { hookMin: 3, hookSpeed: 4, catchDist: 9, wedge: 30 * DEG, snap: 14, corner: 0.6, yank: 4, alert: 6, swerve: 1, grace: 8, patrol: 11, ring: 4.2, turnSpeed: 6 };
+const ZONE = 3.5; // the hook zone ring's radius, before it is stretched over the hook window
 
 const RUSTY = { name: 'Rusty', face: '📻', color: '#ff8a1f', pitch: 1.2 };       // on the walkie-talkie
 const RUSTY_HERE = { name: 'Rusty', face: '🦹‍♀️', color: '#ff8a1f', pitch: 1.2 };   // on the pillion
@@ -102,6 +104,7 @@ export default class GreatEscape extends Mission {
     this.rusty = new Actor(g, 'rusty'); RUSTY_HERE.actor = this.rusty;
     this.officer = new Actor(g, 'guard'); this.officer.fig.mA.color.set(0x0a3463); this.officer.fig.mB.color.set(0x0a3463); OFFICER.actor = this.officer;
     this.ring = new Beacon(S, '#ffd21f', TUNE.ring);
+    this.zone = groundRing(S, ZONE); this.zone.visible = false;
     this.guard = new TrafficGuard(g, [this.van]);
     this.wpPos = new THREE.Vector3(); this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3();
     this.wasDriving = false; this.won = false; this.fails = {}; this.helper = false; this.rescue = null; this.loose = null;
@@ -196,7 +199,7 @@ export default class GreatEscape extends Mission {
     this.chain.update(dt);
     if (this.loose) this.loose.update(dt);
     this.rusty.update(dt); this.officer.update(dt);
-    this.ring.update(dt);
+    this.ring.update(dt); this._zone();
     this.hud.update(dt, this._marks());
     this.wasDriving = this.riding;
   }
@@ -242,7 +245,18 @@ export default class GreatEscape extends Mission {
     return { side, back, dist: Math.hypot(side, Math.max(0, back)), ang: Math.atan2(Math.abs(side), Math.max(0.01, back)) };
   }
   _inWedge(r) { return r.back > 0 && r.dist < TUNE.catchDist && r.ang < TUNE.wedge; }
-  _inWindow(r) { return r.back >= TUNE.hookMin && r.back <= this.T.hookMax && Math.abs(r.side) <= this.T.hookSide && this.bike.speed > TUNE.hookSpeed; }
+  // riding along behind it, or waiting behind it at a red light
+  _inWindow(r) { return r.back >= TUNE.hookMin && r.back <= this.T.hookMax && Math.abs(r.side) <= this.T.hookSide && (this.bike.speed > TUNE.hookSpeed || this.van.speed < TUNE.hookSpeed); }
+
+  // the hook window drawn on the road behind the van while the hook is ready: yellow, green when F will catch the door
+  _zone() {
+    const z = this.zone, T = this.T, v = this.van;
+    z.visible = (this.stage === 'call' || this.stage === 'catch' || this.stage === 'hook') && this.riding && !this.chain.busy;
+    if (!z.visible) return;
+    v.local(0, -2.7 - (TUNE.hookMin + T.hookMax) / 2, z.position); z.position.y += 0.12; z.rotation.y = v.yaw;
+    z.scale.set(T.hookSide / ZONE, 1, (T.hookMax - TUNE.hookMin) / 2 / ZONE);
+    z.material.color.set(this.stage === 'hook' && this._inWindow(this._behind()) ? 0x35e06a : 0xffe14d);
+  }
 
   // ---------------------------------------------------------------- Part 1: free Rusty
   _call(dt, input) {
@@ -535,6 +549,7 @@ export default class GreatEscape extends Mission {
     if (this.police) this.police.dispose();
     if (this.loose) this.loose.dispose();
     this.hud.dispose(); this.ring.dispose(); this.chain.dispose(); this.van.dispose(); this.bike.dispose();
+    g.scene.remove(this.zone); this.zone.geometry.dispose(); this.zone.material.dispose();
     this.rusty.dispose(); this.officer.dispose();
     this.hud = null;
   }
