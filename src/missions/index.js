@@ -63,7 +63,7 @@ export const ADVENTURES = [
   { id: 'sq-garbage', kind: 'side', title: 'Garbage Day', icon: '🗑️', color: '#3f9a3c', hero: '{name}', start: 'depot', requires: [],
     blurb: 'Gus is sick and the city smells! Collect the stinky trash.', cls: GarbageDay },
   { id: 'sq-quiz', kind: 'side', title: 'Brick Quiz', icon: '🧮', color: '#ff7a1a', hero: '{name}', start: 'quizKiosk', requires: [],
-    blurb: 'Ten maths questions with bricks to count. A coin for every answer right first time!', cls: BrickQuiz },
+    blurb: 'Maths questions with bricks to count. A coin for every answer right first time!', cls: BrickQuiz },
 ];
 
 export const byId = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));

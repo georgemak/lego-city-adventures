@@ -22,7 +22,8 @@ export class MissionManager {
   progress(id) { return (this.save.progress && this.save.progress[id]) || null; }
   isDone(id) { const p = this.progress(id); return !!(p && p.done); }
   isReady(meta) { return !!meta.cls; }
-  isUnlocked(meta) { return this.unlockAll || meta.requires.every((r) => this.isDone(r)); }
+  // a finished adventure stays open, even if a later version asks for more first (Sky Tour before Missions 10 and 11)
+  isUnlocked(meta) { return this.unlockAll || this.isDone(meta.id) || meta.requires.every((r) => this.isDone(r)); }
   lockReason(meta) {
     const need = meta.requires.filter((r) => !this.isDone(r)).map((r) => byId[r].title);
     return need.length ? `Finish ${need.join(' and ')} first!` : '';

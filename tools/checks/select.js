@@ -90,9 +90,11 @@ module.exports = async (page, assert, shot) => {
     M.record('m3', { stars: 1 }); out.m3only = M.isUnlocked(m11); out.reason = M.lockReason(m11);
     M.record('sq-heli', { stars: 2 }); out.both = M.isUnlocked(m11);
     delete M.save.progress.m3; delete M.save.progress['sq-heli'];
+    M.save.progress.m11 = { done: true, stars: 2 }; out.oldSave = M.isUnlocked(m11); delete M.save.progress.m11; // finished before Sky Tour was needed
     return out;
   });
   assert(r.m10 === 'Finish Jailbreak Patrol and Sky Tour first!' && !r.m3only && r.reason === 'Finish Sky Tour first!' && r.both, `Air Ambulance and The Big Break-Out need Sky Tour too (${r.m10} / ${r.reason})`);
+  assert(r.oldSave, 'an old save that already finished Air Ambulance keeps it open');
 
   // keys: down moves from Free Play to a mission card, Space picks it
   r = await ev(() => {
