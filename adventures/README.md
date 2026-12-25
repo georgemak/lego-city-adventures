@@ -46,7 +46,7 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | Garbage Day | `sq-garbage` | Gus is sick: lift stinky bins with the garbage truck's arm, collect bags, dump at the depot | City Depot | [garbage-day](side-quests/garbage-day.md) |
 
 Unlocks: `m1` first; then `m2`, `m3`, `m4`, `m7`, `m8`, `m9`; `m5` after `m4`; `m6` after `m5`; `m10` after `m6`; `m11`
-after `m3`. Side quests are open from
+after `m3`; both helicopter missions also need Sky Tour (`sq-heli`), the flying lesson. Side quests are open from
 the start.
 
 ## Building it with parallel workers

@@ -6,7 +6,7 @@
 | Hero | **Pilot {name}** — flies the police helicopter; **Chief Marlow** on the radio |
 | Vehicle | the police helicopter from Sky Tour (`src/vehicles/heli.js`, the one parked on the police helipad: `policeHeli()` in `sq-heli/index.js`) |
 | Starts at | `helipad` (the police yard, (−182, 438)) |
-| Requires | `m6` (Jailbreak Patrol) |
+| Requires | `m6` (Jailbreak Patrol) and `sq-heli` (Sky Tour, the flying lesson) |
 | Length | 6–10 minutes (five fugitives, one after another) |
 | Uses | `SideQuest` from `sq-kit` (HUD meters, speech, waypoint, map drawing, celebrate), the `Actor` figures of Mission 4 (`m4-transport/cast.js`) and the villain looks of Mission 6 (`m6-jailbreak/looks.js`), the police car model of Mission 6, `groundRing`/`emojiSprite` from `sq-kit/bits.js` |
 

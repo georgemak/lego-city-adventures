@@ -34,7 +34,7 @@ export class MissionManager {
   // everything the select screen shows for one adventure
   card(meta) {
     const p = this.progress(meta.id);
-    return { meta, locked: !this.isUnlocked(meta), reason: this.lockReason(meta), ready: this.isReady(meta), done: !!(p && p.done), stars: (p && p.stars) || 0, hero: this.heroName(meta) };
+    return { meta, locked: !this.isUnlocked(meta), reason: this.lockReason(meta), ready: this.isReady(meta), done: !!(p && p.done), stars: (p && p.stars) || 0, best: (p && p.best) || 0, hero: this.heroName(meta) };
   }
 
   // 'started' | 'preview' (coming soon: the pointer shows where it will start) | 'locked'
@@ -65,10 +65,10 @@ export class MissionManager {
 
   complete(id, result) { this.record(id, result); this.stop(); }
 
-  // save a result while the adventure is still on screen (a side quest's results card)
-  record(id, { stars = 1, coins = 0 } = {}) {
-    const s = this.save, prev = this.progress(id) || {};
-    s.progress = { ...(s.progress || {}), [id]: { done: true, stars: Math.max(prev.stars || 0, stars) } };
+  // save a result while the adventure is still on screen (a side quest's results card); a time (s) keeps the best one
+  record(id, { stars = 1, coins = 0, time } = {}) {
+    const s = this.save, prev = this.progress(id) || {}, best = time != null ? Math.round(Math.min(time, prev.best || Infinity)) : prev.best;
+    s.progress = { ...(s.progress || {}), [id]: { done: true, stars: Math.max(prev.stars || 0, stars), ...(best ? { best } : {}) } };
     s.coins = (s.coins || 0) + coins;
     this.game.persist();
   }

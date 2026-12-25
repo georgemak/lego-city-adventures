@@ -44,9 +44,9 @@ export const ADVENTURES = [
     blurb: 'Race to the fires and spray them out with your ladder hose.', cls: M8 },
   { id: 'm9', kind: 'mission', n: 9, title: 'City Sights Tour', icon: '🚌', color: '#d63a26', hero: 'Driver {name}', start: 'tourSquare', requires: ['m1'],
     blurb: 'Drive the double-decker tour bus: tourists hop on and off at the sights.', cls: M9 },
-  { id: 'm10', kind: 'mission', n: 10, title: 'The Big Break-Out', icon: '🚁', color: '#0055bf', hero: 'Pilot {name}', start: 'helipad', requires: ['m6'],
+  { id: 'm10', kind: 'mission', n: 10, title: 'The Big Break-Out', icon: '🚁', color: '#0055bf', hero: 'Pilot {name}', start: 'helipad', requires: ['m6', 'sq-heli'],
     blurb: 'Five prisoners escaped! Find them from the police helicopter with the searchlight.', cls: M10 },
-  { id: 'm11', kind: 'mission', n: 11, title: 'Air Ambulance', icon: '🚑', color: '#069d9f', hero: 'Flight Medic {name}', start: 'hospitalHelipad', requires: ['m3'],
+  { id: 'm11', kind: 'mission', n: 11, title: 'Air Ambulance', icon: '🚑', color: '#069d9f', hero: 'Flight Medic {name}', start: 'hospitalHelipad', requires: ['m3', 'sq-heli'],
     blurb: 'Fly the air ambulance: land at accidents, winch a sailor up, and fly patients to the hospital roof.', cls: M11 },
 
   // ---------- side quests: open from the start ----------

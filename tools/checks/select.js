@@ -1,6 +1,6 @@
 // The adventure select screen: PLAY! leads to it, Free Play starts the city, locked missions stay shut, a coming-soon
-// mission points the way there, finishing Driving Lessons unlocks the next ones, keys move between the cards,
-// and the screen also opens from the pause menu.
+// mission points the way there, finishing Driving Lessons unlocks the next ones, the helicopter missions also need Sky
+// Tour, keys move between the cards, and the screen also opens from the pause menu.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   // run.cjs starts in play mode: go back to the start menu and press PLAY!
@@ -83,6 +83,16 @@ module.exports = async (page, assert, shot) => {
   assert(r.stars === '⭐⭐☆' && r.coins === 35, `stars and coins are kept (${r.stars}, ${r.coins} coins)`);
   assert(r.saved && r.saved.m1 && r.saved.m1.done, 'progress is saved');
   await shot('select_unlocked.png');
+
+  // the helicopter missions also need Sky Tour, the flying lesson
+  r = await ev(() => {
+    const M = window.__game.missions, m11 = M.get('m11'), out = { m10: M.lockReason(M.get('m10')) };
+    M.record('m3', { stars: 1 }); out.m3only = M.isUnlocked(m11); out.reason = M.lockReason(m11);
+    M.record('sq-heli', { stars: 2 }); out.both = M.isUnlocked(m11);
+    delete M.save.progress.m3; delete M.save.progress['sq-heli'];
+    return out;
+  });
+  assert(r.m10 === 'Finish Jailbreak Patrol and Sky Tour first!' && !r.m3only && r.reason === 'Finish Sky Tour first!' && r.both, `Air Ambulance and The Big Break-Out need Sky Tour too (${r.m10} / ${r.reason})`);
 
   // keys: down moves from Free Play to a mission card, Space picks it
   r = await ev(() => {

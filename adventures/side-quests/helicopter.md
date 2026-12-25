@@ -50,12 +50,14 @@ icon; passing through (crossing the ring plane inside the radius) → *DING* + c
 | 8 | Ferris wheel | in front of the wheel's hub (0, 37, 950) | the wheel lights flash |
 | 🏁 | Landing | the helipad H | land softly within 6 m of the centre |
 
-Timer shown only as a best-time record (no fail).
+Timer shown only as a best-time record (no fail): on the results card, and on Sky Tour's select card (⏱️ next to the
+stars, and "Best time" in the line under the cards).
 
 ## Win / fail
 
 Win: all hoops + soft landing on the helipad. No fail. After winning, Captain Kite: *"You've got your wings!"*
-and the helicopter can be flown any time from the helipad (enterable like a car).
+and the helicopter can be flown any time from the helipad (enterable like a car). Sky Tour is the flying lesson: the
+Big Break-Out (`m10`) and Air Ambulance (`m11`) need it.
 
 ## Build list
 

@@ -168,7 +168,7 @@ export default class SkyTour extends SideQuest {
     kit.celebrate("YOU'VE GOT YOUR WINGS!", first ? 'Sticker: Wings 🚁 · fly any time!' : `Time: ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`, '#7fd4ff', heli.pos);
     this.say(KITE, 'Perfect landing! The helicopter is yours now — fly it whenever you like!');
     const stars = secs < 240 ? 3 : secs < 420 ? 2 : 1;
-    this.win({ stars, coins: 10, note: `Time ${mmss(secs)}${best ? ` · Best ${mmss(Math.min(best, secs))}` : ''}${stars < 3 ? ` · Under ${stars === 2 ? '4:00' : '7:00'} for ${'⭐'.repeat(stars + 1)}` : ''}` });
+    this.win({ stars, coins: 10, time: Math.min(secs, best || secs), note: `Time ${mmss(secs)}${best ? ` · Best ${mmss(Math.min(best, secs))}` : ''}${stars < 3 ? ` · Under ${stars === 2 ? '4:00' : '7:00'} for ${'⭐'.repeat(stars + 1)}` : ''}` });
   }
 
   // a pilot's helmet while you fly

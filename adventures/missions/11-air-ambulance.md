@@ -6,7 +6,7 @@
 | Hero | **Flight Medic {name}** — flies the air ambulance; **Dr. Ada** the flight doctor rides along, **Nurse Noor** waits on the hospital roof, **Dispatch** on the radio |
 | Vehicle | a second helicopter, the **air ambulance**: `new HeliVehicle(game, { look: 'medic' })` (same flying as the police one, see below) |
 | Starts at | `hospitalHelipad` (the round pad with the H on the hospital's taller wing, (179, 168), 27.9 m up) |
-| Requires | `m3` (Ambulance Rescue) |
+| Requires | `m3` (Ambulance Rescue) and `sq-heli` (Sky Tour, the flying lesson) |
 | Length | 8–12 minutes (four calls) |
 | Uses | `SideQuest` from `sq-kit` (HUD, speech, `kit.addVehicle`/`removeVehicle`/`enter`, celebrate, coins, stickers), the `Actor` figures of Mission 4, the yellow `Beacon` of Taxi Dash, `game.quiz` for the maths moments |
 
