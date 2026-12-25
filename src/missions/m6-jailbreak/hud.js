@@ -13,8 +13,9 @@ const CSS = `
 #m6hud .say .face { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--c); border: 3px solid #1d1530; font-size: 32px; line-height: 50px; text-align: center; }
 #m6hud .say b { display: block; font-size: 15px; color: var(--c); -webkit-text-stroke: .5px #1d1530; paint-order: stroke fill; }
 #m6hud .say p { margin: 2px 0 0; font-size: 20px; font-weight: 900; line-height: 1.25; }
-#m6hud .strip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: none; gap: 8px; align-items: stretch; }
+#m6hud .strip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: max-content; display: none; gap: 8px; align-items: stretch; }
 #m6hud .strip.on { display: flex; }
+#m6hud.chase .left { top: 106px; } /* under the villain strip: side by side they overlap on a 1280 screen */
 #m6hud .count { padding: 4px 14px; border-radius: 18px; background: #e8352c; color: #fff; border: 4px solid #1d1530; box-shadow: 0 5px 0 #1d1530; font: 900 30px/1.3 Impact, "Arial Black", sans-serif; }
 #m6hud .chip { min-width: 78px; padding: 3px 10px 4px; border-radius: 16px; background: #fff; border: 4px solid #1d1530; box-shadow: 0 5px 0 #1d1530; text-align: center; line-height: 1.1; }
 #m6hud .chip i { display: block; font-style: normal; font-size: 24px; }
@@ -52,6 +53,8 @@ const CSS = `
 #m6hud .card .opts { display: flex; gap: 14px; justify-content: center; margin: 12px 0; }
 #m6hud .card .opts div { flex: 1; padding: 10px; border-radius: 16px; border: 4px solid #1d1530; font-size: 19px; font-weight: 900; background: #eef4ff; }
 #m6hud .card .opts div b { display: block; font-size: 30px; }
+#m6hud .card.on .opts > div { pointer-events: auto; cursor: pointer; transition: transform .15s; }
+#m6hud .card .opts > div.hi { background: #ffe14d; transform: translateY(-4px) scale(1.05); }
 #m6hud .maphint { position: absolute; display: none; font-size: 12px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #1d1530; }
 #m6map, #m6big { position: absolute; pointer-events: none; }
 #m6big { display: none; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 5px solid #1d1530; border-radius: 18px; box-shadow: 0 10px 0 #1d1530; background: #4fb4ea; }
@@ -92,7 +95,7 @@ export class Hud {
 
   // the villain strip: list = [{ id, face, name, state, eta, urgent }] or null to hide it
   strip(list, caught, total) {
-    this._set('stripOn', !!list, (on) => this.stripEl.classList.toggle('on', on));
+    this._set('stripOn', !!list, (on) => { this.stripEl.classList.toggle('on', on); this.root.classList.toggle('chase', on); });
     if (!list) return;
     this._set('count', `${caught}/${total}`, (t) => { this.countEl.textContent = `🦹 ${t}`; });
     for (const v of list) {
@@ -125,8 +128,13 @@ export class Hud {
   }
   choiceCard() {
     this._card(`<h1>JAILBREAK PATROL</h1><div class="why">How tricky?</div><div class="opts"><div><b>1</b>🙂 Easy<br>4 villains</div><div><b>2</b>😎 Normal<br>5 villains, faster</div></div>`
-      + `<div class="keys">Press <b>1</b> or <b>2</b></div>`, '#e8352c');
+      + `<div class="keys">Press <b>1</b> or <b>2</b> — or <b>A</b> / <b>D</b> and <b>F</b></div>`, '#e8352c');
+    this.opts = [...this.cardEl.querySelectorAll('.opts > div')]; this.picked = 0;
+    this.opts.forEach((o, i) => { o.onclick = () => { this.picked = i + 1; }; });
+    this.choiceHi(1);
   }
+  // the lit-up choice (1 Easy, 2 Normal): F takes it
+  choiceHi(n) { this.hi = n; this.opts.forEach((o, i) => o.classList.toggle('hi', i + 1 === n)); }
   _card(html, color) { this.cardEl.innerHTML = html; this.cardEl.style.setProperty('--c', color); this.cardEl.classList.add('on'); this.cardOn = true; }
   hideCard() { this.cardEl.classList.remove('on'); this.cardOn = false; }
 
