@@ -50,11 +50,13 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m3, m = T.start(4);
     const before = { stage: m.stage, d: Math.hypot(T.g.player.pos.x - m.amb.pos.x, T.g.player.pos.z - m.amb.pos.z), prompt: T.g.ui.promptText, bay: [m.amb.pos.x, m.amb.pos.z].map((v) => Math.round(v)) };
     T.press('KeyC'); T.G.step(5);
-    return { before, stage: m.stage, driving: m.driving, siren: m.amb.siren, wp: !!T.g.ui.waypoint, heart: m.heart, pats: m.pats.length, hosp: !!T.g.landmarks.hospital };
+    return { before, stage: m.stage, driving: m.driving, siren: m.amb.siren, wp: !!T.g.ui.waypoint, heart: m.heart, pats: m.pats.length, hosp: !!T.g.landmarks.hospital,
+      call: m.call.id, tip: document.querySelector('#m3hud .talk').textContent.includes('siren with R'), heartT: m.heartT };
   });
   assert(r.hosp && r.before.bay[0] === 134 && r.before.bay[1] === 168, 'the hospital stands and the ambulance waits in its bay ' + JSON.stringify(r.before.bay));
   assert(r.before.stage === 'getIn' && r.before.d < 6 && r.before.prompt.includes('ambulance'), 'hero starts beside the ambulance with a prompt (' + r.before.d.toFixed(1) + ' m)');
   assert(r.driving && r.stage === 'toScene' && r.siren && r.wp && r.pats === 1, 'C gets in: call 1 starts, siren on, scene marked');
+  assert(r.call === 'hotdogs' && r.tip && r.heartT > 140, 'call 1 is the short hot-dog drive, with the siren tip and extra heart (' + r.heartT.toFixed(0) + ' s)');
   await shot('m3_call.png');
 
   // R toggles the siren and the lights flash
@@ -116,6 +118,17 @@ module.exports = async (page, assert, shot) => {
   });
   assert(r.stage === 'failed' && r.text.includes('forget'), 'walking 140 m away from the ambulance fails the call');
   await ev(() => { window.__m3.g.missions.stop(); });
+
+  // stopped at a scene with its nose in the lane: traffic queues behind the ambulance instead of shoving it away
+  r = await ev(() => {
+    const T = window.__m3, m = T.start(4); T.press('KeyC'); T.G.step(5); T.drop(); T.press('KeyC'); T.G.step(10);
+    const a = m.amb, s = m.stop, k = Math.round((s.z + 882) / 84), c = T.g.props.cars.find((x) => !x.L.vert && x.L.k === k);
+    a.place(s.x, s.z + 3, s.yaw); T.G.step(2); // 3 m out from the kerb of the westbound lane
+    c.dir = -1; c.p = a.pos.x + 30; c.lat = -4.6; c.v = 10; c.max = 12;
+    const x0 = a.pos.x, z0 = a.pos.z; T.G.step(360);
+    const out = { moved: Math.hypot(a.pos.x - x0, a.pos.z - z0), gap: c.x - a.pos.x, v: c.v, stage: m.stage }; T.g.missions.stop(); return out;
+  });
+  assert(r.moved < 0.1 && r.gap > 4 && r.v < 1 && r.stage === 'care', 'a car queues behind the stopped ambulance (gap ' + r.gap.toFixed(1) + ' m, ambulance moved ' + r.moved.toFixed(2) + ' m)');
 
   // the care routine on call 1 (seeded place): check, hold to bandage, stretcher, load, drive, hand over
   r = await ev(() => {

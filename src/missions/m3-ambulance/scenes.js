@@ -63,14 +63,16 @@ const P = {
 };
 
 // treat: type 'hold' (secs) | 'press' (times) | 'beat' (times); label on the button; icon; line = what they say
+// The hot dogs come first: the shortest drive (about 350 m), so the first call is for learning the siren and the care
+// routine (extraTime: more heart for that). The later calls are longer drives.
 export const CALLS = [
   {
-    id: 'skater', title: 'Skater down!', icon: '🛹', intro: 'A skater scraped a knee at {place}.', extraTime: 30,
+    id: 'hotdogs', title: 'Too many hot dogs!', icon: '🌭', intro: 'The hot-dog champion has a tummy ache at {place}.', extraTime: 30,
     places: [
-      { label: 'the skate spot in the park', stop: kerb('a', 3, -180, 1), spot: [{ x: -108, z: -180 }], decor: (s) => skateSpot(s, -100, -180) },
-      { label: 'the park\'s north path', stop: kerb('s', 5, -20, 1), spot: [{ x: -20, z: -446 }], decor: (s) => skateSpot(s, -14, -438) },
+      { label: "Frank's Hot Dog Hut", stop: kerb('s', 10, 8, -1), spot: [{ x: 5, z: -57 }], decor: (s) => contest(s, 5, -60) },
+      { label: 'the park gate', stop: kerb('s', 10, -14, -1), spot: [{ x: -16, z: -57 }], decor: (s) => contest(s, -16, -60) },
     ],
-    patients: [{ who: 'Zip the skater', pitch: 1.4, look: P.skater, pose: 'sit', hurt: 'Ow, ow! My knee!', thanks: 'That feels better! Thanks!', treat: { type: 'hold', secs: 1.5, label: 'Bandage the knee', icon: '🩹' } }],
+    patients: [{ who: 'Hungry Hugo', pitch: 0.85, look: P.champ, pose: 'belly', hurt: 'I ate eleven hot dogs… ooooh.', thanks: '*BUUURP!* Oh! Much better!', treat: { type: 'press', times: 3, label: 'Give some water', icon: '💧' }, burp: true }],
   },
   {
     id: 'ladder', title: 'Ladder tumble', icon: '🪜', intro: 'A window cleaner slipped off a ladder at {place}.',
@@ -81,12 +83,12 @@ export const CALLS = [
     patients: [{ who: 'Wally the window cleaner', pitch: 0.9, look: P.cleaner, pose: 'sit', hurt: 'Yikes, my ankle went all twisty!', thanks: 'Much better! You are a star!', treat: { type: 'hold', secs: 2, label: 'Splint the ankle', icon: '🦶' } }],
   },
   {
-    id: 'hotdogs', title: 'Too many hot dogs!', icon: '🌭', intro: 'The hot-dog champion has a tummy ache at {place}.',
+    id: 'skater', title: 'Skater down!', icon: '🛹', intro: 'A skater scraped a knee at {place}.',
     places: [
-      { label: "Frank's Hot Dog Hut", stop: kerb('s', 10, 8, -1), spot: [{ x: 5, z: -57 }], decor: (s) => contest(s, 5, -60) },
-      { label: 'the park gate', stop: kerb('s', 10, -14, -1), spot: [{ x: -16, z: -57 }], decor: (s) => contest(s, -16, -60) },
+      { label: 'the skate spot in the park', stop: kerb('a', 3, -180, 1), spot: [{ x: -108, z: -180 }], decor: (s) => skateSpot(s, -100, -180) },
+      { label: 'the park\'s north path', stop: kerb('s', 5, -20, 1), spot: [{ x: -20, z: -446 }], decor: (s) => skateSpot(s, -14, -438) },
     ],
-    patients: [{ who: 'Hungry Hugo', pitch: 0.85, look: P.champ, pose: 'belly', hurt: 'I ate eleven hot dogs… ooooh.', thanks: '*BUUURP!* Oh! Much better!', treat: { type: 'press', times: 3, label: 'Give some water', icon: '💧' }, burp: true }],
+    patients: [{ who: 'Zip the skater', pitch: 1.4, look: P.skater, pose: 'sit', hurt: 'Ow, ow! My knee!', thanks: 'That feels better! Thanks!', treat: { type: 'hold', secs: 1.5, label: 'Bandage the knee', icon: '🩹' } }],
   },
   {
     id: 'bikes', title: 'Bike bump', icon: '🚲', intro: 'Two cyclists bumped into each other at {place}. Two patients!',

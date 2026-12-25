@@ -56,9 +56,9 @@ While a patient is on board, comfort starts at 3 smileys and drops by one for: a
 
 | # | Call | Scene (2 candidate spots, seeded) | Patient | Treat (Action) | Twist |
 | --- | --- | --- | --- | --- | --- |
-| 1 | "Skater down!" | `skatePark` (−80, −180) or the duck pond south path | Skater kid (`skater`), scraped knee | **Bandage** — hold Action 1.5 s, the bandage wraps round | Tutorial: siren, care routine. The mission builds a small skate spot (two ramps, a rail). |
+| 1 | "Too many hot dogs!" | `hotDog` hut | Hot-dog contest champ, tummy ache | **Water** — press Action, he drinks and burps | Tutorial: siren, care routine; the shortest drive (≈ 350 m). Comic call. Frank the vendor apologises. Parking: the nearest kerb on street 10. |
 | 2 | "Ladder tumble" | `warehouse` roller door or `toyShop` door | Window cleaner, twisted ankle | **Splint** — hold Action 2 s | A ladder and bucket lie on the pavement; the scene is on the far west side (longer drive). |
-| 3 | "Too many hot dogs!" | `hotDog` hut | Hot-dog contest champ, tummy ache | **Water** — press Action, he drinks and burps | Comic call. Frank the vendor apologises. Parking: the nearest kerb on street 10. |
+| 3 | "Skater down!" | `skatePark` (−80, −180) or the duck pond south path | Skater kid (`skater`), scraped knee | **Bandage** — hold Action 1.5 s, the bandage wraps round | The mission builds a small skate spot (two ramps, a rail). |
 | 4 | "Bike bump" | street 6 near `N(8,6)` or street 4 near `N(7,4)` | **Two** cyclists (bikes lying on the road) | Bandage one, ice-pack (press) the other | Two stretchers: Sam takes one, you load the other. Traffic is cleared round the scene (`props.clearArea`). |
 | 5 | "Dizzy on the big wheel" | `pier` entrance (0, 896) | Ferris-wheel rider who feels dizzy | **Calm** — press Action 3 times on the beat ("breathe in… and out…") | **Night**: the sky goes to night for this call, traffic ×1.4, the city lights glow. Longest drive (≈ 730 m each way). |
 
