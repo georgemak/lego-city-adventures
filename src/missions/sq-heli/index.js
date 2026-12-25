@@ -12,7 +12,7 @@ reserveBlock(2, 15); // the police station block: for now just the helipad (must
 
 const KITE = { name: 'Captain Kite', face: '👩‍✈️', color: '#a9713f', pitch: 1.0 };
 export const PAD = { x: bx(2) + 18, z: bz(15) + 50 }; // (−182, 438)
-const RADIUS = 9;                                       // hoop radius (Easy, 18 m across)
+export const RADIUS = 9;                                // hoop radius (Easy, 18 m across)
 let heli = null;
 export const policeHeli = () => heli; // the one police helicopter on its pad (Mission 10 flies it too)
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -47,8 +47,8 @@ function buildPad(game) {
   return { g, sock };
 }
 
-// a glowing hoop with chequered flags; the current one pulses
-function buildHoop(scene) {
+// a glowing hoop with chequered flags; the current one pulses (Mission 10's warm-up uses it too)
+export function buildHoop(scene) {
   const g = new THREE.Group();
   const t = new THREE.Mesh(new THREE.TorusGeometry(RADIUS, 0.55, 10, 48), new THREE.MeshBasicMaterial({ color: 0xffd21f }));
   const t2 = new THREE.Mesh(new THREE.TorusGeometry(RADIUS - 0.9, 0.18, 6, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));

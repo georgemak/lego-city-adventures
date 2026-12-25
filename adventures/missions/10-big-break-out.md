@@ -49,7 +49,8 @@ lights flashing.
 
 | # | Stage | Objective text | Done when |
 | --- | --- | --- | --- |
-| 1 | `board` | 🚁 Hop in the police helicopter (C) | the player is flying the helicopter; the clock starts |
+| 1 | `board` | 🚁 Hop in the police helicopter (C) | the player is flying the helicopter; the clock starts (after the warm-up, if there is one) |
+| 1a | `warmup` | ⬆️ Warm-up: hold Space to go up · ↪️ Turn with A or D to face the hoop · ⬆️ Hold W to fly through the hoop | only while Sky Tour is not done: one of Sky Tour's hoops hangs 16 m up, 42 m ahead and to the right of the pad; the Chief says each control as it is needed; flying through starts the hunt |
 | 2 | `hunt` | 🔍 Find {who} {hint} — shine the light on them · 🔦 Keep the light on {who}! · ⬇️ Too high… | the **lock** meter fills |
 | 3 | `gotcha` | — | "GOTCHA!" pops, the backup arrives and the fugitive puts their hands up; after 3.4 s the next call (back to `hunt`) |
 | 4 | `pickup` | 🛬 Land on the roof inside the green ring, next to Sid | landed within 12 m of Sid and within 4 m of his roof's height |
@@ -78,4 +79,4 @@ The **lock** fills in 2 s of light (3 s on Normal) and drains at 0.35 per second
 | `src/missions/m10-breakout/index.js` | the mission (stages, search areas, lock, pickup, win/fail) |
 | `src/missions/m10-breakout/searchlight.js` | the beam, spot and edge, `lit(point)` |
 | `src/missions/m10-breakout/fugitives.js` | the five fugitives, Sid's look, the speedboat and police boat, the backup |
-| `tools/checks/m10.js` | board, too high, the five arrests (car, boat, car, car, roof landing), the flight home, the fail retry |
+| `tools/checks/m10.js` | board, the warm-up hoop (and none after Sky Tour), too high, the five arrests (car, boat, car, car, roof landing), the flight home, the fail retry |
