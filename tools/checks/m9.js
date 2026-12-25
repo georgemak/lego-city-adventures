@@ -1,7 +1,8 @@
 // Mission 9, City Sights Tour: meet Gigi, drive the double-decker, open the doors only in a bay (and the bus won't move
 // while they are open), tourists hop on with tickets and pay, hop off at their stop, photos at slow speed (missed when
 // fast), happiness for corners and red lights, "That was our stop!", the timetable, the maths moment with the real
-// counts, a retry from the last stop, and the end of the tour.   node tools/checks/run.cjs m9
+// counts, a retry from the last stop, the end of the tour, and a whole tour at the planned speed (on time, never a silent
+// wait), the Diner's clock question by age and a new seed each tour.   node tools/checks/run.cjs m9
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -146,4 +147,41 @@ module.exports = async (page, assert, shot) => {
   assert(r.results && r.left === 0 && /TOUR/.test(r.title || ''), `back at Tower Square everyone hops off and the tour report shows (${r.title})`);
   assert(r.done && r.prog && r.tip > 0 && r.sticker, `F finishes: Mission 9 done, a tip, the Tour Guide sticker (${JSON.stringify(r.prog)}, +${r.tip})`);
   assert(!r.hud && !r.bus, 'the tour HUD and the bus are gone afterwards');
+
+  // the whole tour at the planned speed (11 m/s, then serve the stop): on time everywhere, Gigi speaks whenever the bus
+  // must wait, and the Diner's clock question fits what a 7-year-old can read
+  r = await ev(() => {
+    const T = window.__m9, G = T.G, Q = G.quiz;
+    G.missions.start('m9'); G.step(5);
+    const m = T.m(), p = G.player, b = m.bus, said = [], say = m.say, asked = [], ask = Q.ask;
+    m.say = function (who, text, now) { said.push(text); return say.call(this, who, text, now); };
+    Q.ask = function (o, done) { asked.push(o.q); return ask.call(this, o, done); };
+    p.teleport(p.pos.clone().set(m.gigi.position.x + 1.5, 0.5, m.gigi.position.z)); G.step(15); T.press('KeyF'); G.step(3);
+    p.teleport(b.frontDoor(p.pos.clone()).setY(0.5)); G.step(5); T.press('KeyC'); G.step(3);
+    T.press('KeyF'); T.until(() => /close the doors/.test(T.obj()), 1500); T.press('KeyF'); G.step(3);
+    const stops = [];
+    for (let leg = 0; leg < 7 && m.stage === 'drive'; leg++) {
+      const s = m.target, pts = m.line; let len = 0;
+      for (let i = 0; i + 1 < pts.length; i++) len += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z);
+      m.clock += len / 11 / 6;
+      const q = (x, z) => { b.place(x, z, 0); return m._bay(s); }, q0 = q(0, 0), fx = q(1, 0).along - q0.along, fz = q(0, 1).along - q0.along;
+      b.place(-q0.along * fx + q0.lat * fz, -q0.along * fz - q0.lat * fx, Math.atan2(fx, fz)); G.step(2); // in the middle of the bay
+      const on0 = m.onTime, n0 = said.length; T.press('KeyF'); G.step(2);
+      let wait = 0; for (let i = 0; i < 3000 && m.stage === 'serve' && !/close the doors/.test(T.obj()); i++) { if (/watch the clock/.test(T.obj())) wait++; G.step(1); }
+      stops.push({ s, on: m.onTime > on0, wait: +(wait / 60).toFixed(1), told: said.slice(n0).some((t) => /early/.test(t)) });
+      if (m.stage === 'serve') { T.press('KeyF'); T.until(() => m.stage === 'drive', 300); }
+    }
+    Q.ask = ask; m.say = say;
+    const t = asked.find((x) => x.kind === 'time'), out = { stops, results: m.stage === 'results', time: t && `${t.skill} ${t.answer}` };
+    Q.setAge(8); Q.ask = function (o) { out.age8 = `${o.q.skill} ${o.q.answer}`; }; m._maths(6, { before: 9, off: 2, on: 1 }, () => {}); Q.ask = ask; Q.setAge(7);
+    // a new seed each tour (?test always plays seed 9009); the same seed, the same tourists
+    const cls = G.missions.get('m9').cls, looks = (seed) => { cls.seed = seed; G.missions.start('m9'); G.step(2); return T.m().waiting.map((x) => x.look).join(''); };
+    out.seeds = [looks(5), looks(5), looks(6)]; cls.seed = null; out.seed = (G.missions.start('m9'), T.m().seed);
+    G.missions.stop(); G.step(2);
+    return out;
+  });
+  assert(r.results && r.stops.length === 7 && r.stops.every((x) => x.on), 'at the planned speed the bus is on time at all 7 stops: ' + r.stops.map((x) => `${x.s}${x.on ? '✓' : '✗'}`).join(' '));
+  assert(r.stops.every((x) => !x.wait || x.told) && Math.max(...r.stops.map((x) => x.wait)) <= 30, 'when it is early Gigi says when it leaves, never a silent wait (waits ' + r.stops.map((x) => x.wait).join(', ') + ' s)');
+  assert(r.time === "oclock 10 o'clock" && r.age8 === 'half half past 11', `the Diner's clock question fits the child: o'clock at 7 (${r.time}), the time we are back at 8 (${r.age8})`);
+  assert(r.seeds[0] === r.seeds[1] && r.seeds[0] !== r.seeds[2] && r.seed === 9009, `each tour has its own seed, the same seed brings the same tourists (${r.seeds.join(' ')}), ?test plays 9009`);
 };

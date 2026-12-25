@@ -100,8 +100,9 @@ card. It is built from the real numbers at that stop and fitted to what the play
 - taking away: *"There were 9 tourists on the bus. 3 got off. How many were left?"* (`sub10`/`sub18`/`sub20` by size),
   or adding when nobody got off: *"6 tourists were on the bus and 2 got on. How many now?"*;
 - times, at the Blue Bridge once `mul2510` is learnt: *"4 tourists got on and each paid 2 coins. How many coins?"*;
-- telling the time, at the Rocket Diner once `oclock` is learnt: *"When are we back?"* with the return time on the
-  clock face (o'clock, half past, quarter or five-minute skill, whichever the time needs and the player has reached).
+- telling the time, at the Rocket Diner once the player has reached `oclock`: *"When are we back?"* with the return
+  time on the clock face, if the player can read that time yet (o'clock, half past, quarter or five-minute skill);
+  otherwise *"When did we start?"* with 10 o'clock.
 
 Build each question with the helpers in `src/quiz/questions.js` (`plus`, `minus`, `times`, `timeWords`) and set its
 `skill` to the matching skill id, so it counts towards that skill's mastery. A right answer adds happiness; a wrong one
@@ -119,10 +120,11 @@ never costs anything.
 - A tour clock on the HUD (a small clock face plus words, e.g. "quarter past 10"). It starts at **10:00** and runs
   **1 tour minute every 6 seconds**.
 - The **timetable card** (Tab, or shown at each stop) lists each stop with a clock face and the time in words. Each
-  departure time is worked out from the road distance at 11 m/s plus 35 s at each stop, rounded to 5 minutes.
-- Arriving on time (within 2 tour minutes either side) gives a bonus. Late costs a little happiness per late minute
-  (at most −10). Early means waiting: the doors stay open and Gigi says *"We leave at half past 10 — watch the
-  clock!"* while the minute hand moves. This is practice reading the clock without any pressure.
+  departure time is worked out from the road distance at 11 m/s plus 8 s at each stop, rounded up to 5 minutes.
+- Arriving on time (up to 6 tour minutes early, or a few minutes late) gives a bonus. Late costs a little happiness
+  per late minute (at most −10). Early means waiting: the doors stay open and Gigi says *"We are early! We leave at
+  half past 10. Watch the clock!"* while the minute hand moves. This is practice reading the clock without any
+  pressure.
 
 ## Happiness (the tour rating)
 

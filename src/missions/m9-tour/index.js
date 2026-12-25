@@ -20,15 +20,18 @@ const NORMAL = /[?&]m9=normal\b/.test(location.search);
 const TUNE = NORMAL
   ? { top: 17, bay: 14, lat: 1.6, yaw: 15, photo: 30 / 3.6, onTime: 2, floor: 0 }
   : { top: 19, bay: 16, lat: 2.2, yaw: 20, photo: 35 / 3.6, onTime: 4, floor: 20 };
-const CAP = 20, START = 600, SECS_PER_MIN = 6, PLAN_SPEED = 11, DWELL = 35, LEFT_BUS = 120;
+const CAP = 20, START = 600, SECS_PER_MIN = 6, PLAN_SPEED = 11, DWELL = 8, LEFT_BUS = 120;
+const EARLY = 6; // tour minutes early that still count as on time (the timetable rounds up to 5 minutes)
 const GIGI = { name: 'Gigi the guide', face: '🗺️', color: '#1fb8a6', pitch: 1.25 };
 const TOURIST = { name: 'Tourists', face: '📸', color: '#ff7eb6', pitch: 1.15 };
 const MATHS_AT = new Set([2, 4, 6]); // after these stops Gigi asks a counting question
+const TIME = ['oclock', 'half', 'quarter', 'five']; // the clock skills in the order they are learnt (src/quiz/questions.js)
 const SNAPS = {}; // the bus as it left each stop, kept for the session so a fresh start (pause menu, saved progress) can use them
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export default class CitySightsTour extends Mission {
   static checkpoints = ['start', 'stop1', 'stop2', 'stop3', 'stop4', 'stop5', 'stop6', 'stop7'];
+  static seed = null; // tests set this (or the page uses ?seed=n); ?test plays the same tour every time
 
   // ---------------------------------------------------------------- set-up and checkpoints
   begin(checkpoint) {
@@ -41,7 +44,9 @@ export default class CitySightsTour extends Mission {
     if (!snap) { // from the start, at Tower Square
       for (const k in SNAPS) delete SNAPS[k];
       this.cp = 'start'; this.leg = 0; this.clock = START; this.happy = 70; this.fares = 0; this.done = new Set(); this.sightT = {}; this.fast = new Set();
-      this.perfect = 0; this.onTime = 0; this.photos = 0; this.missed = 0; this.rnd = mulberry32(9009); this.started = false;
+      this.perfect = 0; this.onTime = 0; this.photos = 0; this.missed = 0; this.started = false;
+      const q = new URLSearchParams(location.search); // new tourists and new maths each tour
+      this.seed = CitySightsTour.seed ?? (Number(q.get('seed')) || (q.has('test') ? 9009 : (Math.random() * 1e9) | 0)); this.rnd = mulberry32(this.seed);
       const s0 = STOPS[0];
       this.bus.place(s0.x, s0.z, s0.yaw);
       if (p.state === 'drive') p.exitCar();
@@ -55,7 +60,7 @@ export default class CitySightsTour extends Mission {
       this.say(GIGI, 'Hello, driver {name}! Over here, by the tour stop!');
     } else { // back at the stop the bus last left, the same tourists aboard
       this.cp = checkpoint; Object.assign(this, { leg: snap.leg, clock: snap.clock, happy: snap.happy, fares: snap.fares, perfect: snap.perfect, onTime: snap.onTime, photos: snap.photos, missed: snap.missed, started: true });
-      this.done = new Set(snap.done); this.sightT = {}; this.fast = new Set(); this.rnd = mulberry32(9009 + snap.leg * 17);
+      this.done = new Set(snap.done); this.sightT = {}; this.fast = new Set(); this.seed = snap.seed; this.rnd = mulberry32(snap.seed + snap.leg * 17);
       const s = STOPS[snap.leg];
       this.bus.place(s.x, s.z, s.yaw);
       if (p.state === 'drive' && p.car !== this.bus) p.exitCar();
@@ -238,7 +243,7 @@ export default class CitySightsTour extends Mission {
     const late = Math.floor(this.clock) - this.due;
     const noseAlong = bay.along + BUS.half[1];
     if (Math.abs(noseAlong - 7.2) <= 1.5) { this.perfect++; this._mood(3); g.fx.pop('PERFECT STOP!', _v.copy(b.pos).setY(5.5), '#8fe39f', 3); g.audio.coin(6); }
-    if (Math.abs(late) <= TUNE.onTime) { this.onTime++; this._mood(5); this.hud.objective(`✅ On time at ${st.name}!`); }
+    if (late <= TUNE.onTime && late >= -EARLY) { this.onTime++; this._mood(5); this.hud.objective(`✅ On time at ${st.name}!`); }
     else if (late > 0) this._mood(-Math.min(10, late - TUNE.onTime));
     this.at = s; this.serving = { t: 0.6, offs: this.aboard.filter((t) => s === 0 || t.dest === s), boarding: [] };
     this.lastCounts = { before: this.aboard.length, off: this.serving.offs.length, on: Math.min(this.waiting.length, CAP - this.aboard.length + this.serving.offs.length) };
@@ -267,7 +272,10 @@ export default class CitySightsTour extends Mission {
     if (this.at === 0 && this.started) { this._results(); return; }
     // early: wait for the departure time on the clock
     const due = this.at === 0 ? START : this.due;
-    if (this.started && Math.floor(this.clock) < due) { this.hud.objective(`⏰ We leave at ${words(due)} — watch the clock!`); return; }
+    if (this.started && Math.floor(this.clock) < due) {
+      if (!sv.early) { sv.early = true; this.say(GIGI, `We are early! We leave at ${words(due)}. Watch the clock!`); }
+      this.hud.objective(`⏰ We leave at ${words(due)} — watch the clock!`); return;
+    }
     this.hud.objective('🚪 All aboard! Press F to close the doors');
     if (this.st > 0.4 && input.actionPressed) this._depart();
   }
@@ -283,19 +291,20 @@ export default class CitySightsTour extends Mission {
     if (MATHS_AT.has(s) && this.lastCounts) { this._stage('maths'); this._maths(s, this.lastCounts, (res) => { if (res.right) this._mood(3); go(); }); }
     else go();
   }
-  _snap() { return { leg: this.leg, clock: this.clock, happy: this.happy, fares: this.fares, perfect: this.perfect, onTime: this.onTime, photos: this.photos, missed: this.missed, done: [...this.done], aboard: this.aboard.map((t) => ({ look: t.look, dest: t.dest, grumpy: t.grumpy })) }; }
+  _snap() { return { seed: this.seed, leg: this.leg, clock: this.clock, happy: this.happy, fares: this.fares, perfect: this.perfect, onTime: this.onTime, photos: this.photos, missed: this.missed, done: [...this.done], aboard: this.aboard.map((t) => ({ look: t.look, dest: t.dest, grumpy: t.grumpy })) }; }
 
   // a counting question about this stop (game.quiz), fitted to what the player has learnt
   _maths(s, c, done) {
     const Q = this.game.quiz;
     let q;
-    if (s === 6 && Q.knows('oclock')) {
-      const { h, m } = hm(this.timetable()[STOPS.length].due);
-      const skill = m === 0 ? 'oclock' : m === 30 ? 'half' : m % 15 === 0 ? 'quarter' : 'five';
-      if (Q.knows(skill) || Q.skill.id === skill || skill === 'oclock') {
-        const set = new Set([timeWords(h, m)]); for (const [hh, mm] of [[h % 12 + 1, m], [h, (m + 30) % 60], [(h + 10) % 12 + 1, m]]) set.add(timeWords(hh, mm));
-        q = { kind: 'time', skill, a: h, b: m, answer: timeWords(h, m), clock: { h, m }, choices: [...set], text: 'When are we back?', speech: 'Look at the timetable clock. When will we be back at Tower Square?' };
-      }
+    // the clock at the child's level: when we are back if they can read that time yet, else when the tour started
+    let lv = -1; TIME.forEach((k, i) => { if (Q.knows(k) || Q.skill.id === k) lv = i; });
+    if (s === 6 && lv >= 0) {
+      const back = hm(this.timetable()[STOPS.length].due), need = back.m === 0 ? 0 : back.m === 30 ? 1 : back.m % 15 === 0 ? 2 : 3, ok = need <= lv;
+      const { h, m } = ok ? back : hm(START), skill = TIME[ok ? need : 0];
+      const set = new Set([timeWords(h, m)]); for (const [hh, mm] of [[h % 12 + 1, m], skill === 'oclock' ? [(h + 5) % 12 + 1, m] : [h, (m + 30) % 60], [(h + 10) % 12 + 1, m]]) set.add(timeWords(hh, mm));
+      q = { kind: 'time', skill, a: h, b: m, answer: timeWords(h, m), clock: { h, m }, choices: [...set], text: ok ? 'When are we back?' : 'When did we start?',
+        speech: ok ? 'Look at the timetable clock. When will we be back at Tower Square?' : 'Look at the clock. Our tour started at this time. What time is it?' };
     }
     if (!q && s === 4 && c.on > 0 && Q.knows('mul2510')) q = { ...times(c.on, 2), skill: 'mul2510', text: `${c.on} × 2 = ?`, speech: `${c.on} tourists got on and each paid 2 coins. How many coins is that?` };
     if (!q && c.off > 0) { const k = c.before <= 10 ? 'sub10' : c.before <= 18 ? 'sub18' : 'sub20'; q = { ...minus(c.before, c.off), skill: k, speech: `There were ${c.before} tourists on the bus. ${c.off} got off. How many were left?` }; }
