@@ -40,12 +40,12 @@ export default class Balloons extends SideQuest {
     this.go('walk');
   }
 
-  // first time: 2 red, 2 blue, 1 yellow. Later: five balloons in three random colours.
+  // sized by age (none yet counts as 7): three balloons for 4–5, five for 6–7, seven in four colours for 8+.
+  // First time in the picker's order (2 red, 2 blue, 1 yellow at 7), later in random colours.
   _order(first) {
-    if (first) return { red: 2, blue: 2, yellow: 1 };
-    const ids = COLORS.map((c) => c.id).sort(() => Math.random() - 0.5).slice(0, 3), n = {};
-    [2, 2, 1].forEach((k, i) => { n[ids[i]] = k; });
-    return n;
+    const age = this.game.save.age || 7, k = age < 6 ? [2, 1] : age < 8 ? [2, 2, 1] : [3, 2, 1, 1], ids = COLORS.map((c) => c.id);
+    if (!first) ids.sort(() => Math.random() - 0.5);
+    return Object.fromEntries(k.map((n, i) => [ids[i], n]));
   }
   _left(id) { return (this.need[id] || 0) - (this.got[id] || 0); }
   _total() { return Object.values(this.need).reduce((a, b) => a + b, 0); }
@@ -101,7 +101,7 @@ export default class Balloons extends SideQuest {
       case 'carry': {
         const n = this.bunch.count;
         this.objective(p.state === 'drive' ? `🎂 Drive to Pip's party (${n} 🎈)` : `🎂 Take the balloons to Pip's party (${n} 🎈)`);
-        if (n < NEED) { // too many popped: back to Bella for free ones
+        if (n < Math.min(NEED, this._total() - 1)) { // too many popped (a three-balloon order may lose one): back to Bella for free ones
           this.say(BELLA, 'Oh no, they popped! Come back, I will give you more!');
           this.refill = true; this.got = {}; for (const b of this.bunch.items) { const c = COLORS.find((x) => x.color === b.color); this.got[c.id] = (this.got[c.id] || 0) + 1; }
           this.waypoint(ORDER, "🎈 Bella's", '#ff7eb6'); this.go('walk');
