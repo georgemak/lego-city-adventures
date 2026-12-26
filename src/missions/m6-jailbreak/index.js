@@ -519,6 +519,7 @@ export default class JailbreakPatrol extends Mission {
       g.fx.sparkle(_v.copy(p.pos).setY(p.pos.y + 1.6), 0xffd21f, 30); g.fx.pop('HERO MEDAL!', _v.setY(p.pos.y + 3.4), '#ffd21f', 3.2);
       g.audio.fanfare();
       this.say(CHIEF, 'Officer {name}, for catching every villain: the Hero of Brick City medal!', true);
+      this.say(CHIEF, 'Brick Rock is too easy to break out of. Off to Prison Island!');
     }
     if ((this.fireT -= dt) <= 0) { this.fireT = 0.7; g.fx.firework(_v.set(S.chief.x - 18 + Math.random() * 36, 34 + Math.random() * 14, S.chief.z - 30 + Math.random() * 20)); g.audio.firework(); }
     // the camera: in the yard, looking at the Chief, the hero and the jail cell

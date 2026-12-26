@@ -38,6 +38,8 @@ const RUSTY_HERE = { name: 'Rusty', face: '🦹‍♀️', color: '#ff8a1f', pit
 const OFFICER = { name: 'Officer', face: '👮', color: '#4f86ff', pitch: 0.85 };
 const POLICE = { name: 'Police', face: '🚓', color: '#2f7bff', pitch: 0.8 };
 const RADIO = { name: 'Police radio', face: '📻', color: '#9aa3b2', pitch: 0.75 };
+const BURT = { name: 'Big Burt', face: '🧔', color: '#ff5fa2', pitch: 0.75 };      // waiting in the garage (Mission 6's looks)
+const FLO = { name: 'Sticky Flo', face: '👩‍🦰', color: '#35b85a', pitch: 1.35 };
 const BLUE = '#2f9bff', GARAGE = '#b0243a';
 const DINER = { x: PLACES.diner.pos.x, z: PLACES.diner.pos.z, yaw: Math.PI }; // the kerb in front of the Rocket Diner
 const LATE = { x: ax(1), z: sz(3) };                                           // prisonApproach: past here it is too late
@@ -77,7 +79,7 @@ export default class GreatEscape extends Mission {
       this._stage('call');
       g.ui.showBanner('THE GREAT ESCAPE', 'Free Rusty!', 3.2, GARAGE);
       this.say(RUSTY, "Psst… Raven! It's me, Rusty!");
-      this.say(RUSTY, "They're driving me to Brick Rock Prison in the police van. Get me out before we reach the prison!");
+      this.say(RUSTY, "They're moving me to Prison Island! Get me out of the police van before we get there!");
       this.say(RUSTY, 'Then take me to the secret garage on the other side of town. And watch out for the police cars!');
     } else {
       this.cp = 'rescued';
@@ -456,6 +458,7 @@ export default class GreatEscape extends Mission {
       R.detach(); b.local(_q.set(-1.5, 0, -0.4), _v); R.place(_v.x, _v.z, b.yaw - Math.PI / 2); R.act('cheer');
       g.audio.cheer(); g.fx.confetti(_v.setY(2.5), 60);
       this.say(RUSTY_HERE, "Thanks, Raven! Now let's lie low…", true);
+      this.say(BURT, "Woo-hoo! Rusty's back!"); this.say(FLO, 'Hooray! Now look at all our bricks!');
     }
     if (t > 3.4) this._showResults();
   }

@@ -93,7 +93,8 @@ seeds, without using the bridge guard save.
 ## Win
 
 All villains caught → `🦹 4/4 ALL CAUGHT!` → cut to the police station at sunset: the Chief pins a medal on the hero,
-the villains wave sheepishly from the jail cell, fireworks over the station.
+the villains wave sheepishly from the jail cell, fireworks over the station. The Chief: *"Brick Rock is too easy to
+break out of. Off to Prison Island!"* (where Mission 10's break-out happens).
 
 ## Fail and retry
 

@@ -12,9 +12,9 @@
 
 ## Story
 
-> **Rusty (on a walkie-talkie, pitch 1.2):** "Psst… Raven! It's me, Rusty! They're driving me to Brick Rock Prison
-> in the police van. Get me out before we reach the prison — then take me to the secret garage on the other side of
-> town. And watch out for the police cars!"
+> **Rusty (on a walkie-talkie, pitch 1.2):** "Psst… Raven! It's me, Rusty! They're moving me to Prison Island! Get
+> me out of the police van before we get there — then take me to the secret garage on the other side of town. And
+> watch out for the police cars!"
 
 The kid switches sides for one adventure: Raven rides a dark-red motorbike with a chain and hook. It's a cheeky
 cartoon caper (nobody gets hurt), and Mission 6 shows how the police round everyone up again.
@@ -92,7 +92,9 @@ the garage → the door rolls down → win.
 
 ## Win
 
-Inside the safehouse: Rusty jumps off and does a happy dance, *"Thanks, Raven! Now let's lie low…"*
+Inside the safehouse: Rusty jumps off and does a happy dance, *"Thanks, Raven! Now let's lie low…"*, and Big Burt
+and Sticky Flo cheer from inside the garage (heard, not seen): *"Woo-hoo! Rusty's back!"* · *"Hooray! Now look at
+all our bricks!"*
 Results card. The last line teases Mission 6: the police radio crackles *"All units, there's trouble at the prison…"*
 
 ## Fail and retry
