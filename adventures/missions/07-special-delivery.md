@@ -37,7 +37,7 @@
   (`player.carry(handTruck, { mode: 'push', speedMul: 0.66, noJump: true })`). Action at the rear again puts it back.
 - Load boxes: with the gate open, face a shelf slot and press Action — the box slides onto the hand truck's plate.
   Up to **3 boxes** stacked (the big box counts as 3).
-- **Picture matching**: every box has a picture (race car, excavator, sponge, spaceship, teddy, fire truck).
+- **Picture matching**: every box has a picture of what the shop ordered (see *Orders and shelves* below).
   The HUD clipboard shows the picture(s) this shop ordered. A wrong box → the shopkeeper: *"That's not mine — I ordered
   the race car!"*, and the box must go back on the shelf.
 - **Wobble**: the stack leans when you speed up, stop or turn quickly. Model it as a spring:
@@ -70,18 +70,39 @@ your tablet (press Action → a squiggly signature), *"Thank you!"*, coins.
 
 | # | Stage | What happens | Checkpoint |
 | --- | --- | --- | --- |
-| 0 | `tutorial` | At the warehouse: open the roller door; take the hand truck; push the last box (race car) from the pallet inside to the van; lift the side gate at its lever; put the box on the shelf; return the hand truck; close the gate at the lever. Boss Bea talks through every step. | `start` |
-| 1 | `toyShop` | **Tiny Bricks Toy Shop** — 1 box (race car). Shutter to lift. | `d1` |
-| 2 | `buildingSite` | **Building site** — 2 boxes (excavator ×2). Barrier arm. The path to the site hut crosses sand (hand truck slower). | `d2` |
-| 3 | `carWash` | **Bubbles Car Wash shop** — 2 boxes (sponge ×2). The attendant and mascot cheer. | `d3` |
-| 4 | `pip` | **Pip's House** — 3 boxes (spaceship, teddy, party) for Pip's birthday — the tall-stack wobble test up a garden path with a little step. Pip jumps for joy. | `d4` |
-| 5 | `fireStation` | **Fire Station 1** — the **big box** (fire truck). Open the big door. Then pick up an empty crate to bring back. | `d5` |
+| 0 | `tutorial` | At the warehouse: open the roller door; take the hand truck; push the last box (the toy shop's toy) from the pallet inside to the van; lift the side gate at its lever; put the box on the shelf; return the hand truck; close the gate at the lever. Boss Bea talks through every step. **Skipped once the mission is done** (`save.progress.m7.done`): Bea says one welcome-back line and the run starts in the loaded van at delivery 1. | `start` |
+| 1 | `toyShop` | **Tiny Bricks Toy Shop** — 1 toy (classic: race car). Shutter to lift. | `d1` |
+| 2 | `buildingSite` | **Building site** — 2 building things (classic: excavator ×2). Barrier arm. The path to the site hut crosses sand (hand truck slower). | `d2` |
+| 3 | `carWash` | **Bubbles Car Wash shop** — 2 cleaning things (classic: sponge ×2). The attendant and mascot cheer. | `d3` |
+| 4 | `pip` | **Pip's House** — 3 presents (classic: spaceship, teddy, party) for Pip's birthday — the tall-stack wobble test up a garden path with a little step. Pip jumps for joy. | `d4` |
+| 5 | `fireStation` | **Fire Station 1** — the **big box** (classic: fire truck). Open the big door. Then pick up an empty crate to bring back. | `d5` |
 | 6 | `return` | Drive back to the warehouse dock and park in the bay. | — |
 
 For each delivery stage the flow is the same: drive → park in the yellow **delivery bay** at the kerb (bonus ✓ if
 fully inside and stopped) → get out → lift the side gate at its lever → hand truck → pick the right boxes → open the
 shop's gate → push to the drop ring → sign → put the hand truck back → close the side gate at the lever → next address
 appears.
+
+### Orders and shelves
+
+Each run picks new orders and new shelf places from a seeded generator (mulberry32), so a child who plays again finds
+different boxes. Each shop orders from its own things, all different within one order:
+
+| Shop | Picks from |
+| --- | --- |
+| Toy shop (1) | race car, robot, ball, train, dinosaur, puzzle |
+| Building site (2) | excavator, bricks, hammer, spanner, toolbox |
+| Car wash shop (2) | sponge, soap, shampoo, broom |
+| Pip's house (3) | spaceship, teddy, party, present, balloon, unicorn, crown |
+| Fire station (big box) | fire truck, fire extinguisher, helmet, siren |
+
+- The eight small boxes ride two to a shelf column, the one for the earlier stop on top, so at every stop a hand reaches
+  the wanted boxes without moving another. The toy shop's box is always on top: in the tutorial its slot is the one
+  left free.
+- The seed: the class's `static seed` (tests), then `?seed=n`, then **7007 under `?test`**, which plays the classic
+  run (the orders in brackets in *Stages*, the shelves as they always were), else random.
+- A retry, and a fresh start at a checkpoint (pause menu, select screen), keep the run's orders: the seed is saved in
+  `save.progress.m7.seed`. Starting from the beginning picks a new one.
 
 ## Win
 
@@ -120,8 +141,9 @@ Coins: 20 + 5 per star (+1 per perfect parking). Sticker: **Brick Box Courier**.
 
 ## Voice lines
 
-- Bea: "Press Action at the big red lever to lift the gate!" · "Take the hand truck from the back." · "Match the picture on the clipboard!" · "Slow and steady — don't let the boxes wobble!" · "Close the gate before you drive!"
-- Shopkeepers: "My race car is here!" · "Excavators! Brilliant!" · "Bubbles for everyone!" · "Happy birthday to ME!" (Pip) · "Woo-hoo, a new fire truck!"
+- Bea: "Welcome back, {name}! The van is all loaded. Follow the orange arrows to the toy shop!" (once finished) ·
+  "Press Action at the big red lever to lift the gate!" · "Take the hand truck from the back." · "Match the picture on the clipboard!" · "Slow and steady — don't let the boxes wobble!" · "Close the gate before you drive!"
+- Shopkeepers: "My race car is here!" (the toy's name) · "Just what we need! Brilliant!" · "Bubbles for everyone!" · "Happy birthday to ME!" (Pip) · "Woo-hoo, a new fire truck!" (the big box's name)
 - Courier tips on mistakes: "Oops, a box fell! Pick it up with Action."
 
 ## Build list
@@ -142,3 +164,7 @@ Coins: 20 + 5 per star (+1 per perfect parking). Sticker: **Brick Box Courier**.
 5. Each shop's gate opens and its collider no longer blocks the path.
 6. Timer expiry → fail card; retry restores the van, gate and shelves.
 7. All deliveries + return → win; quit → van, hand truck, boxes, shop props removed, landmark gates closed.
+8. Two seeds give different orders and shelves; every order is from its own shop; no wanted box is under one for a
+   later stop; a retry and a fresh start at the checkpoint keep the orders; `?test` plays the classic run.
+9. A whole run on a random seed goes through; once the mission is done, starting again skips the tutorial with one
+   welcome-back line.

@@ -2,7 +2,8 @@
 // box onto a shelf; F at the shelves never works the gate); an open gate on the move throws a box that can be picked up; the wobbling stack (a sharp turn drops the top
 // box, a slow walk does not); a wrong picture refused and the right one signed for; Bea saying each step once per stop
 // and again when the child stalls; every shop's door or gate opens and stops blocking; the shop closing (with a hint for
-// what went wrong) and the retry; all five deliveries and back to the dock; a clean quit.
+// what went wrong) and the retry; all five deliveries and back to the dock; a clean quit. ?test plays the classic orders;
+// with a seed each run picks new orders and shelves, kept for a retry; a courier who has finished skips the tutorial.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -34,6 +35,24 @@ module.exports = async (page, assert, shot) => {
       // the van at a bay, stopped, with the hero in it
       park(bay) { const m = this.m(), p = g.player; if (p.state !== 'drive') { m.van.place(bay.x, bay.z, bay.yaw); p.enterCar(m.van); } m.van.place(bay.x, bay.z, bay.yaw); G.step(30); },
       out() { this.press('KeyC'); G.step(40); },
+      // one whole delivery at the current stop: park, gate, hand truck, whichever wanted box is on top of its column,
+      // the shop's door, the ring, the signature, pack up. '' when it went through, else what went wrong
+      deliver() {
+        const m = this.m(), S = m.stop; this.park(S.bay); if (m.phase !== 'work') return 'no arrival at ' + S.key;
+        this.out(); this.gate(); this.rear(); this.press('KeyF');
+        for (let n = 0; n < S.want.length; n++) {
+          const left = m._match(m.truck.parcels).left;
+          const b = m.parcels.find((q) => left.includes(q.picture) && q.where === 'shelf' && (q.big || m.van.topOf(q.slot >> 1) === q));
+          if (!b) return 'nothing to take for ' + left;
+          this.atBox(b); this.tap();
+        }
+        if (S.door) { this.stand(S.door.spot.x, S.door.spot.z, 0); if (S.door.hold) this.hold('KeyF', 95); else this.press('KeyF'); G.step(100); }
+        this.stand(S.ring.x, S.ring.z - 1.2, 0, (S.ring.y || 0.2) + 0.4); this.tap(); this.tap(); G.step(140);
+        if (m.phase !== 'pack') return `${S.key}: phase ${m.phase}, truck ${m.truck.parcels.map((q) => q.picture)}`;
+        if (m.crate) { const c = m.crate.pos; this.stand(c.x, c.z - 1.6, 0); this.tap(); this.side(); this.tap(); }
+        this.rear(); this.press('KeyF'); this.gate();
+        return '';
+      },
       noTraffic() { for (const c of g.props.cars) { c.p = c.L.lo + 5; c.v = 0; c.max = 0; } },
       ground: () => g.missions.active.parcels.filter((q) => q.where === 'ground' && q.alert),
       sunk: (gate) => gate.b.maxY < 0,
@@ -220,23 +239,7 @@ module.exports = async (page, assert, shot) => {
     g.save.progress = {}; g.save.stickers = []; const coins0 = g.save.coins || 0;
     const m = T.start('d1'), said = [[]], say0 = m.say; m.say = function (...a) { said[said.length - 1].push(a[1]); return say0.apply(this, a); };
     for (let k = 0; k < 5; k++) {
-      const S = m.stop; T.park(S.bay); if (m.phase !== 'work') { log.push('no arrival at ' + S.key); break; }
-      T.out(); T.gate(); T.rear(); T.press('KeyF');
-      for (let n = 0; n < S.want.length; n++) { // whichever wanted box is on top of its column
-        const left = m._match(m.truck.parcels).left;
-        const b = m.parcels.find((q) => left.includes(q.picture) && q.where === 'shelf' && (q.big || m.van.topOf(q.slot >> 1) === q));
-        if (!b) { log.push('nothing to take for ' + left); break; }
-        T.atBox(b); T.tap();
-      }
-      if (S.door) {
-        T.stand(S.door.spot.x, S.door.spot.z, 0);
-        if (S.door.hold) T.hold('KeyF', 95); else T.press('KeyF');
-        T.G.step(100);
-      }
-      T.stand(S.ring.x, S.ring.z - 1.2, 0, (S.ring.y || 0.2) + 0.4); T.tap(); T.tap(); G.step(140);
-      if (m.phase !== 'pack') { log.push(`${S.key}: phase ${m.phase}, truck ${m.truck.parcels.map((q) => q.picture)}`); break; }
-      if (m.crate) { const c = m.crate.pos; T.stand(c.x, c.z - 1.6, 0); T.tap(); T.side(); T.tap(); }
-      T.rear(); T.press('KeyF'); T.gate();
+      const S = m.stop, bad = T.deliver(); if (bad) { log.push(bad); break; }
       log.push(S.key + ':' + (m.stage === 'return' ? 'return' : m.cp)); said.push([]);
     }
     const ret = m.stage;
@@ -266,4 +269,55 @@ module.exports = async (page, assert, shot) => {
   assert(r.during.kids > r.before.kids && r.during.hud === 1 && r.during.open, 'during a delivery the van, boxes, people and HUD are in the world');
   assert(!r.after.active && r.after.kids === r.before.kids && r.after.hud === 0, `H quits: the van, hand truck, boxes, props and HUD are all gone (${r.after.kids} vs ${r.before.kids} scene objects)`);
   assert(r.after.car && r.after.hooks && r.after.shut, 'the hero gets their own car back, the hooks are undone and the landmark gates are shut');
+
+  // ---------- 8. new orders and shelves each run, the same ones on a retry
+  r = await ev(() => {
+    const T = window.__m7, g = T.g, G = T.G, cls = g.missions.get('m7').cls, runs = {}, bad = [];
+    const owner = {}; for (const s of T.start('d1').stops) for (const w of s.pool) owner[w] = (owner[w] || 0) + 1; // each picture belongs to one shop
+    const look = (m) => ({ want: JSON.stringify(m.stops.map((s) => s.want)), shelves: JSON.stringify([...m.van.slots.map((p) => p && p.picture), m.van.bigBox && m.van.bigBox.picture]) });
+    for (let seed = 1; seed <= 30; seed++) {
+      cls.seed = seed; const m = T.start('d1'), at = {};
+      for (const [slot, pic, stop] of m.layout) at[slot] = stop;
+      const small = m.stops.filter((s) => !s.big).flatMap((s) => s.want).sort().join(), onShelves = m.van.slots.map((p) => p && p.picture).sort().join();
+      if (!m.stops.every((s) => new Set(s.want).size === s.want.length && s.want.every((w) => s.pool.includes(w)))) bad.push(seed + ': order not from its shop');
+      if (small !== onShelves || m.van.bigBox.picture !== m.stops[4].want[0]) bad.push(seed + ': the van does not carry the orders');
+      for (let c = 0; c < 4; c++) if (at[c * 2 + 1] > at[c * 2]) bad.push(seed + `: column ${c} has a later stop's box on top`);
+      if (seed <= 2) runs[seed] = look(m);
+    }
+    const sizes = T.start('d1').stops.map((s) => s.want.length).join();
+    // a retry at the building site, and a fresh start there (pause menu or select screen): the same orders, the same shelves
+    cls.seed = 123; let m = T.start('d2'); const first = look(m), saved = g.save.progress.m7 && g.save.progress.m7.seed;
+    T.park(m.stop.bay); T.out(); T.gate(); T.rear(); T.press('KeyF'); const box = m.van.topOf(0); T.atBox(box); T.tap();
+    m.clockT = 0.02; G.step(3); const failed = m.stage; G.step(45); T.press('KeyF'); G.step(40);
+    const retry = look(m), retryStage = m.stage;
+    cls.seed = null; m = T.start(m.checkpoint); const fresh = look(m);
+    m = T.start(); const test = { seed: m.seed, want: m.stops[0].want[0] }; // ?test with no seed: the classic run
+    return { bad, runs, sizes, first, saved, failed, retry, retryStage, fresh, test, shared: Object.keys(owner).filter((w) => owner[w] > 1) };
+  });
+  assert(!r.bad.length && !r.shared.length && r.sizes === '1,2,2,3,1', `30 seeds: every shop orders its own kind of thing (1, 2, 2, 3 boxes and the big one), the van carries exactly those, and no box hides under one for a later stop${r.bad.length ? ': ' + r.bad.slice(0, 3) : ''}`);
+  assert(r.runs[1].want !== r.runs[2].want && r.runs[1].shelves !== r.runs[2].shelves, `two seeds give different orders and shelves (${r.runs[1].want} vs ${r.runs[2].want})`);
+  assert(r.saved === 123 && r.failed === 'failed' && r.retryStage === 'deliver' && r.retry.want === r.first.want && r.retry.shelves === r.first.shelves, 'a retry after the shop closed has the same orders and shelves as the try it retries');
+  assert(r.fresh.want === r.first.want && r.fresh.shelves === r.first.shelves, 'a fresh start at that checkpoint (pause menu, select screen) finds the seed in the save: the same orders and shelves');
+  assert(r.test.seed === 7007 && r.test.want === 'raceCar', '?test with no seed plays the classic run');
+
+  // ---------- 9. a whole run on a random seed, the tutorial with its own box, and the tutorial skipped once finished
+  r = await ev(() => {
+    const T = window.__m7, g = T.g, G = T.G, cls = g.missions.get('m7').cls, S = g.save, log = [];
+    const said = [], proto = cls.prototype, say0 = proto.say; proto.say = function (...a) { said.push(a[1]); return say0.apply(this, a); };
+    cls.seed = 123; delete S.progress.m7;
+    let m = T.start(); const toy = m.stops[0].want[0], slot = m.layout.find((e) => e[2] === 0)[0];
+    const tut = { stage: m.stage, first: m.first && m.first.picture, where: m.first && m.first.where, toy, free: m.van.slots.filter((p) => !p).length, upper: slot % 2 === 1 && !m.van.slots[slot], greet: said[0] };
+    m = T.start('d1');
+    for (let k = 0; k < 5; k++) { const st = m.stop, bad = T.deliver(); if (bad) { log.push(bad); break; } log.push(st.key + ':' + st.want); }
+    T.park({ x: -218.4, z: -167.25, yaw: 0 }); const won = m.stage;
+    S.progress.m7 = { done: true, stars: 3 }; said.length = 0;
+    m = T.start(); G.step(30);
+    const skip = { stage: m.stage, cp: m.cp, driving: m.driving, said: said.slice(), clip: m.hud.clipEl.textContent, boxes: m.van.shelfParcels.length };
+    g.missions.stop(); proto.say = say0; cls.seed = null; delete S.progress.m7;
+    return { tut, log, won, skip };
+  });
+  assert(r.tut.stage === 'tutorial' && r.tut.first === r.tut.toy && r.tut.where === 'pallet' && r.tut.free === 1 && r.tut.upper && r.tut.greet.startsWith('Welcome to Brick Box'), `a courier who never finished gets the tutorial, with the toy shop's own box (the ${r.tut.toy}) on the pallet and its top-shelf slot free`);
+  assert(r.log.length === 5 && !r.log.some((l) => /nothing|phase|no arrival/.test(l)) && r.won === 'results', 'a whole run on a random seed: ' + r.log.join(', '));
+  assert(r.skip.stage === 'deliver' && r.skip.cp === 'd1' && r.skip.driving && r.skip.boxes === 8 && r.skip.clip.includes('Toy Shop'), 'once Special Delivery is done, starting again skips the tutorial: in the loaded van, off to the toy shop');
+  assert(r.skip.said.length === 1 && r.skip.said[0].startsWith('Welcome back'), `Bea says one welcome-back line (${r.skip.said.join(' | ')})`);
 };
