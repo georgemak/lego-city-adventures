@@ -1,6 +1,6 @@
 # Brick City Adventures — the adventure specs
 
-Twelve missions and seven side quests for Brick City, written so that **several workers (subagents) can build them in
+Thirteen missions and seven side quests for Brick City, written so that **several workers (subagents) can build them in
 parallel**. Each document is a complete brief: story, setup, stages, mechanics, win and fail rules, scoring, tuning,
 voice lines, the files to create, and the checks that prove it works.
 
@@ -35,6 +35,7 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | 10 | `m10` | **The Big Break-Out** — five prisoners escape: fly the police helicopter to each search area, pin them down with the searchlight until the police arrive, land on a roof to pick up the last one | Pilot {name} | police helicopter (`police-station-…png`) | Police helipad | m6 | [10](missions/10-big-break-out.md) |
 | 11 | `m11` | **Air Ambulance** — four calls: land in the park, on the Red Bridge and on Prison Island's roof, winch a sailor off a boat; fly gently back to the hospital roof | Flight Medic {name} | air ambulance (new look of the helicopter, with a winch) | Hospital roof helipad | m3 | [11](missions/11-air-ambulance.md) |
 | 12 | `m12` | **The Brick Trail** — on foot: three glowing clues by the torn-off van door, three witnesses who answer in picture bubbles, a trail of orange bricks to count, then the raid on Rusty's garage. No clock, no fail | Detective {name} | police car, then on foot | Police station | m4 | [12](missions/12-brick-trail.md) |
+| 13 | `m13` | **Build It!** — dig three scoops of sand with the digger, drive the dump truck to the park and tip it, stack big bricks with the crane following a picture plan; what you build stays in the city (a playground, then a statue, then a little bridge) | Builder {name} | digger, dump truck, mobile crane (new models) | Building site | m7 | [13](missions/13-build-it.md) |
 
 | Side quest | id | What you do | Starts at | Doc |
 | --- | --- | --- | --- | --- |
@@ -47,7 +48,7 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | Garbage Day | `sq-garbage` | Gus is sick: lift stinky bins with the garbage truck's arm, collect bags, dump at the depot | City Depot | [garbage-day](side-quests/garbage-day.md) |
 
 Unlocks: `m1` first; then `m2`, `m3`, `m4`, `m7`, `m8`, `m9`, `m9s`; `m5` and `m12` after `m4`; `m6` after `m12` (so
-The Great Escape can be skipped); `m10` after `m6`; `m11` after `m3`; both helicopter missions also need Sky Tour (`sq-heli`), the flying lesson. Side quests are open from
+The Great Escape can be skipped); `m10` after `m6`; `m11` after `m3`; both helicopter missions also need Sky Tour (`sq-heli`), the flying lesson; `m13` after `m7`. Side quests are open from
 the start.
 
 ## Building it with parallel workers

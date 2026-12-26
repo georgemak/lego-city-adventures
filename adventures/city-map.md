@@ -90,7 +90,7 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | `depot` | City Depot | (8,8) x 304..368, z −200..−136 | gate (302.4, −168, π) | Gus's window (360, −150) | recycling yard with a gate, a dump pit (344, −168), sorting bins, Gus's little office | C |
 | `pipsHouse` | Pip's House | (7,4) x 220..284, z −536..−472 | (218.4, −504, π) | garden (226, −504) | colourful house with a front garden (party in SQ balloons, delivery in M7) | C |
 | `toyShop` | Tiny Bricks Toy Shop | north face of (5,13) | (84, 218.4, π/2) | door (84, 222) | shop front with a roller shutter | M7 |
-| `buildingSite` | Building site | north face of (7,16) | (252, 470.4, π/2) | gate (252, 476) | fence, sand pile, little excavator | M7 |
+| `buildingSite` | Building site | north face of (7,16) | (252, 470.4, π/2) | gate (252, 476) | fence, sand pile, little excavator. M13 digs here: the digger at (248, 487.5), its sand pile at (247.2, 492.1), the dump truck at (251.8, 483.6) facing the gate, the hero at (246.6, 483.6) | M7, M13 |
 | `hotDog` | Frank's Hot Dog Hut | park south pavement (20, −60) | — | counter (20, −57) | hut with a giant hot-dog on the roof | SQ hot dog |
 | `iceCream` | Scoops ice-cream van | kerb of street 21 (−30, 890.4, π/2) | — | hatch (−30, 893) faces the promenade | parked van, open hatch, jingle | SQ ice cream (van model by D) |
 | `balloons` | Bella's Balloons | south shore of the pond (0, −284) | — | cart (0, −284) | cart with a huge bunch of balloons | SQ balloons |
@@ -102,6 +102,21 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | `pond` | Duck Pond | (0, −322) r 30 | — | — | exists today (big duck) | — |
 | `pier` | Pier & Ferris wheel | entrance (0, 896) | — | — | exists today (on foot only; cars stay on the island) | — |
 | `skatePark` | Skate spot | park west lawn (−80, −180) | — | — | ramps and rails (M3 call 1) | M3 |
+
+### Build It! plots (M13)
+
+Three plots on the west half of the park's big lawn (the treeless circle round (0, −142), y 0.24); build *i* stands
+on plot *i* mod 3 and stays there (`save.builds`). Around each plot (x, z):
+
+| Plot | Where | Builds |
+| --- | --- | --- |
+| 1 | (−24, −120) | 🛝 playground |
+| 2 | (−24, −142) | 🗿 statue |
+| 3 | (−24, −164) | 🌉 little bridge |
+| the truck's ring | (x + 9, z + 10), r 5 | where the dump truck tips |
+| the mobile crane | (x − 8, z − 4) | the hook reaches x − 4 … x + 4, z − 15 … z + 4.6 |
+| three pallets | (x + 1.5, z − 7 / − 10.2 / − 13.4) | red, blue, yellow (shuffled) |
+| the crane camera | (x + 12.5, 9.5, z − 2.6), looking west | |
 
 ### Helicopter spots (M10, M11)
 
