@@ -112,7 +112,7 @@ once. They are ranked by harm to a 7-year-old.
 | --- | --- | --- | --- | --- |
 | 1 | Driving Lessons | 4–5 min | Traffic rear-ends you at a red; one knocked slalom cone loses a star | The held light turning red as you arrive, "PERFECT STOP!" |
 | 2 | Taxi Dash | 5–6 min | Normal fares are silent drives with only penalties; pickups at "the blue door" that doesn't exist | The RUSH fare reveal |
-| 3 | Ambulance Rescue | 13–16 min | Too long for one sitting; the same drive back to the bay five times | Call 5 at night with the breathing rhythm |
+| 3 | Ambulance Rescue | 10–13 min | Too long for one sitting; the same drive back to the bay five times | Call 5 at night with the breathing rhythm |
 | 4 | Prisoner Transport | 4.5–6 min | The siren makes smooth driving pointless; Rusty runs slower than you walk | The van door bursting open |
 | 5 | The Great Escape | 3.5–5 min | Stealth can be skipped by riding straight; the hook doesn't work on a stopped van | Rusty's leap onto the pillion |
 | 6 | Jailbreak Patrol | 4–5 min | Two minutes of patrol that teaches only "press R" | Rolling up beside Flo with the siren |

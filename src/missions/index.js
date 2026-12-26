@@ -31,7 +31,7 @@ export const ADVENTURES = [
   { id: 'm2', kind: 'mission', n: 2, title: 'Taxi Dash', icon: '🚕', color: '#ffc91f', hero: 'Cabbie {name}', start: 'taxiRank', requires: ['m1'],
     blurb: 'Pick up three passengers and beat the clock.', cls: M2 },
   { id: 'm3', kind: 'mission', n: 3, title: 'Ambulance Rescue', icon: '🚑', color: '#1fb8a6', hero: 'Medic {name}', start: 'hospital', requires: ['m1'],
-    blurb: 'Answer five calls and rush patients to the hospital.', cls: M3 },
+    blurb: 'Answer four calls and rush patients to the hospital.', cls: M3 },
   { id: 'm4', kind: 'mission', n: 4, title: 'Prisoner Transport', icon: '🚓', color: '#2c5fd6', hero: 'Officer {name}', start: 'policeStation', requires: ['m1'],
     blurb: 'Drive Rusty Rivers safely to Brick Rock Prison.', cls: M4 },
   { id: 'm5', kind: 'mission', n: 5, title: 'The Great Escape', icon: '🏍️', color: '#b0243a', hero: 'Raven', start: 'diner', requires: ['m4'],

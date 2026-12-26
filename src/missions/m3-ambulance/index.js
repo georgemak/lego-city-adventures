@@ -1,4 +1,4 @@
-// Mission 3, Ambulance Rescue (adventures/missions/03-ambulance-rescue.md): five calls from Dr. Patch. Drive with the
+// Mission 3, Ambulance Rescue (adventures/missions/03-ambulance-rescue.md): four calls from Dr. Patch. Drive with the
 // siren on, stop at the scene, check and treat the patient, let Sam wheel the stretcher, then bring them smoothly to
 // the hospital. A heart meter slowly drains (treating adds to it); bumps cost comfort smileys. With the siren on you may
 // cross a red light, slowly. The last call is at night. H stops the mission.
@@ -24,7 +24,7 @@ const STAGES_DRIVE = new Set(['toScene', 'toHospital']);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export default class AmbulanceRescue extends Mission {
-  static checkpoints = ['start', 'call2', 'call3', 'call4', 'call5'];
+  static checkpoints = ['start', 'call2', 'call3', 'call4']; // an old save's 'call5' (five calls once) is not one: it starts afresh
   static seed = null; // tests set this (or the page uses ?seed=n) for the same places every time
 
   static decorate(game) { (game.landmarks || (game.landmarks = {})).hospital = buildHospital(game.scene, game.world); }
