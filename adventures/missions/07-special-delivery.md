@@ -4,7 +4,7 @@
 | --- | --- |
 | id / folder | `m7` · `src/missions/m7-delivery/` · check `tools/checks/m7.js` |
 | Hero | **Courier {name}** — costume `courier` |
-| Vehicle | `deliveryVan` model (reference `delivery-van.webp`), `deliveryVan` profile; the **side gate** lifts up; a red **hand truck** ("wheelbarrow") rides on the back |
+| Vehicle | `deliveryVan` model (reference `delivery-van.webp`), `deliveryVan` profile; the **side gate** lifts up, worked by a big red **gate lever** at the front right corner; a red **hand truck** ("wheelbarrow") rides on the back |
 | Starts at | `warehouse` beacon (Brick Box Warehouse, block (1,8)) |
 | Requires | `m1` |
 | Length | 10–14 minutes (tutorial + 5 deliveries) |
@@ -20,8 +20,12 @@
 ### 1. The van's side gate
 
 - The whole right-side panel of the van hinges at the roof and **lifts up like a wing** (`parts.sideGate`, 0° → 110°).
-- Only when the van is stopped (< 0.5 m/s). Walk to the van's right side and **hold Action 0.8 s**: a hydraulic hiss,
-  the gate swings up, revealing the shelves and the colourful brick mosaic underneath. Hold Action again to close.
+- Only when the van is stopped (< 0.5 m/s). Walk to the **big red lever** at the van's front right corner
+  (`parts.gateLever`) and **press Action**: the lever swings up, a hydraulic hiss, and the gate swings up, revealing the
+  shelves and the colourful brick mosaic underneath. Press Action at the lever again to close it (the lever goes back
+  down). In the driving seat, holding Action 0.8 s while stopped works the gate too.
+- At the shelves Action only ever works the shelves (a box on or off), however long it is held, so a child can never
+  shut the gate on the boxes by mistake. The shelves stop a step short of the lever, so the two never mix.
 - **Driving with the gate open** is the classic mistake: a warning chime and *"Close the gate!"* when the van starts
   moving; above 3 m/s every sharp turn (yaw rate > 0.6 rad/s), kerb bump or crash throws **one box** off the shelf.
   It tumbles onto the road and lies there with a ❗ marker until picked up (on foot: Action → carry it in your arms,
@@ -66,7 +70,7 @@ your tablet (press Action → a squiggly signature), *"Thank you!"*, coins.
 
 | # | Stage | What happens | Checkpoint |
 | --- | --- | --- | --- |
-| 0 | `tutorial` | At the warehouse: open the roller door; take the hand truck; push the last box (race car) from the pallet inside to the van; open the side gate; put the box on the shelf; return the hand truck; close the gate. Boss Bea talks through every step. | `start` |
+| 0 | `tutorial` | At the warehouse: open the roller door; take the hand truck; push the last box (race car) from the pallet inside to the van; lift the side gate at its lever; put the box on the shelf; return the hand truck; close the gate at the lever. Boss Bea talks through every step. | `start` |
 | 1 | `toyShop` | **Tiny Bricks Toy Shop** — 1 box (race car). Shutter to lift. | `d1` |
 | 2 | `buildingSite` | **Building site** — 2 boxes (excavator ×2). Barrier arm. The path to the site hut crosses sand (hand truck slower). | `d2` |
 | 3 | `carWash` | **Bubbles Car Wash shop** — 2 boxes (sponge ×2). The attendant and mascot cheer. | `d3` |
@@ -75,8 +79,9 @@ your tablet (press Action → a squiggly signature), *"Thank you!"*, coins.
 | 6 | `return` | Drive back to the warehouse dock and park in the bay. | — |
 
 For each delivery stage the flow is the same: drive → park in the yellow **delivery bay** at the kerb (bonus ✓ if
-fully inside and stopped) → get out → lift the side gate → hand truck → pick the right boxes → open the shop's gate →
-push to the drop ring → sign → put the hand truck back → close the side gate → next address appears.
+fully inside and stopped) → get out → lift the side gate at its lever → hand truck → pick the right boxes → open the
+shop's gate → push to the drop ring → sign → put the hand truck back → close the side gate at the lever → next address
+appears.
 
 ## Win
 
@@ -115,7 +120,7 @@ Coins: 20 + 5 per star (+1 per perfect parking). Sticker: **Brick Box Courier**.
 
 ## Voice lines
 
-- Bea: "Hold Action to lift the gate!" · "Take the hand truck from the back." · "Match the picture on the clipboard!" · "Slow and steady — don't let the boxes wobble!" · "Close the gate before you drive!"
+- Bea: "Press Action at the big red lever to lift the gate!" · "Take the hand truck from the back." · "Match the picture on the clipboard!" · "Slow and steady — don't let the boxes wobble!" · "Close the gate before you drive!"
 - Shopkeepers: "My race car is here!" · "Excavators! Brilliant!" · "Bubbles for everyone!" · "Happy birthday to ME!" (Pip) · "Woo-hoo, a new fire truck!"
 - Courier tips on mistakes: "Oops, a box fell! Pick it up with Action."
 
@@ -129,7 +134,8 @@ Coins: 20 + 5 per star (+1 per perfect parking). Sticker: **Brick Box Courier**.
 
 ## Acceptance checks
 
-1. Tutorial: the roller door opens on hold; the side gate opens only while stopped; the box ends on a shelf.
+1. Tutorial: the roller door opens on hold; the side gate opens on its lever, only while stopped; Action held 2 s
+   anywhere at the shelves never works the gate; the box ends on a shelf.
 2. Driving at 5 m/s with the gate open and turning sharply drops one box on the road with a marker; picking it up works.
 3. Wobble: a scripted sharp turn with 3 boxes drops the top box; a slow walk with 3 boxes does not.
 4. A wrong picture is refused; the right one is accepted and signed.

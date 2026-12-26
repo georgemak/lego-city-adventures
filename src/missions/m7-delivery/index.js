@@ -1,9 +1,10 @@
 // Mission 7, Special Delivery (adventures/missions/07-special-delivery.md).
-// The courier drives the yellow Brick Box van round town: lift the side gate (only when stopped), take the hand truck
-// off the back, pick the boxes whose pictures match the clipboard, open the shop's door or gate, push the wobbly stack
-// into the green ring and sign. A tutorial at the warehouse, five deliveries against "Shop closes in…", then back to
-// the dock. The warehouse and Pip's house are city landmarks; the toy shop and the building site are built at load
-// (shops.js); the van, hand truck, boxes, people and HUD live in this folder.
+// The courier drives the yellow Brick Box van round town: lift the side gate with the big lever at the van's front
+// corner (only when stopped), take the hand truck off the back, pick the boxes whose pictures match the clipboard, open
+// the shop's door or gate, push the wobbly stack into the green ring and sign. A tutorial at the warehouse, five
+// deliveries against "Shop closes in…", then back to the dock. The warehouse and Pip's house are city landmarks; the
+// toy shop and the building site are built at load (shops.js); the van, hand truck, boxes, people and HUD live in this
+// folder.
 import * as THREE from 'three';
 import { Mission } from '../mission.js';
 import { angleDiff } from '../../util.js';
@@ -22,13 +23,13 @@ import { Hud } from './hud.js';
 import { Route } from './route.js';
 import { GateRule } from './gate.js';
 import { VOICES as V, person, findPartyPip, dressCourier, BrickConfetti } from './cast.js';
-import { SLOT_COLUMNS } from '../../vehicles/models/delivery-van.js';
+import { SLOT_COLUMNS, LEVER } from '../../vehicles/models/delivery-van.js';
 
 // Normal and Easy (Helper mode, after two fails at the same checkpoint) from the brief. Times in s, distances in m.
 const TUNE = {
   normal: { push: 0.66, limits: [0.9, 0.6, 0.45], timer: [60, 8], everyOther: false },
   easy: { push: 0.7, limits: [1.0, 0.7, 0.55], timer: [75, 7], everyOther: true },
-  gateHold: 0.8, doorHold: 1.5, tap: 0.45, reach: 1.7, ring: 1.7, closeAfter: 20, lostAt: 120, arrive: 16, near: 60, nudge: 8,
+  gateHold: 0.8, doorHold: 1.5, reach: 1.7, ring: 1.7, closeAfter: 20, lostAt: 120, arrive: 16, near: 60, nudge: 8,
 };
 // the tip when a shop closes: what went wrong on that try (a box off the open gate, a box off the wobbly stack, a wrong
 // picture), else where the child got stuck (still driving, or at the shop)
@@ -66,6 +67,9 @@ const STOP_OF = { raceCar: 0, excavator: 1, sponge: 2, spaceship: 3, teddy: 3, p
 const LAYOUT = [[0, 'excavator'], [1, 'excavator'], [2, 'sponge'], [3, 'sponge'], [4, 'spaceship'], [5, 'teddy'], [6, 'party'], [7, 'raceCar']];
 const WH_DOOR = { gate: (L) => L.warehouse.rollerDoor, spot: WAREHOUSE.crank, hold: TUNE.doorHold, name: 'the warehouse door', inside: { x0: WAREHOUSE.hall.x0, z0: WAREHOUSE.hall.z0, x1: WAREHOUSE.hall.x1 + 0.5, z1: WAREHOUSE.hall.z1 } };
 const HERO = { x: WAREHOUSE.bea.x + 2.2, z: WAREHOUSE.bea.z + 2.4 };
+// the two steps at the gate lever (at: where the lever is now)
+const GATE_UP = (at) => ({ key: 'gate', text: 'Lift the side gate: press F at the big red lever', at, label: '🕹️ Gate lever', say: 'Press Action at the big red lever to lift the gate!' });
+const GATE_DOWN = (at) => ({ key: 'close', text: 'Close the side gate: press F at the lever', at, label: '🕹️ Gate lever', say: 'Close the gate with the lever before you drive!' });
 const inRect = (p, r) => !!r && p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -90,7 +94,7 @@ export default class SpecialDelivery extends Mission {
     const T = this.tune;
     this.truck.limits = T.limits.slice();
     this.hud.hideCard(); this.hud.tabletClose(); this.hud.clock(null); this.hud.hold('', null); this.hud.gateWarning(false);
-    this.queue.length = 0; this.sayT = 0; this.signing = null; this.holdT = 0; this.holdKey = null; this.side = null; this.lock = false;
+    this.queue.length = 0; this.sayT = 0; this.signing = null; this.holdT = 0; this.holdKey = null; this.lock = false;
     for (const d of this.doors) { d.gate(g.landmarks, this.props).snap(false); d.t = 0; }
     if (p.state === 'drive' && p.car !== van) p.exitCar();
     this._stock(this.cp === 'start' ? -1 : +this.cp.slice(1) - 1);
@@ -488,15 +492,21 @@ export default class SpecialDelivery extends Mission {
         return { key: 'rear', text: '🛒 Press <b>F</b> to put the hand truck back', press: () => truck.mount() };
       }
     }
-    // 5. the right side of the van: tap for the shelves, hold for the gate
-    if (l.x < -0.9 && l.x > -4 && l.z > -3.1 && l.z < 2.8) return { key: 'side', side: this._shelfAction() };
+    // 5. the big lever at the front corner works the gate, and only the lever: F at the shelves never shuts it
+    if (l.x < -0.6 && l.x > -3.2 && l.z > 1.5 && l.z < 3.8) {
+      if (van.gateMoving) return { key: 'lever', text: '' };
+      const open = van.gateOpen;
+      return { key: 'lever', text: `🕹️ Press <b>F</b> to ${open ? 'close' : 'lift'} the gate`, press: () => (van.still ? van.setGate(!open) : this.say('bea', 'Stop the van first!', true)) };
+    }
+    // 6. the right side of the van: the shelves (a step short of the lever, so the two never mix)
+    if (l.x < -0.9 && l.x > -4 && l.z > -3.1 && l.z < 1.3) { const side = this._shelfAction(); return { key: 'side', side, text: side.text, press: side.run }; }
     return null;
   }
 
-  // what a tap at the shelves does: { text, run } or a hint
+  // what F at the shelves does: { text, run } or a hint
   _shelfAction() {
     const van = this.van, truck = this.truck, push = truck.mode === 'push', g = this.game;
-    if (!van.gateOpen) return { text: 'Hold <b>F</b> to lift the side gate' };
+    if (!van.gateOpen) return { text: 'Lift the gate with the big lever at the front 🕹️' };
     if (van.gateMoving) return { text: '' };
     const col = this._column();
     // an armful, or a box on the truck that the clipboard does not want, goes back on the shelf
@@ -505,11 +515,11 @@ export default class SpecialDelivery extends Mission {
       const bad = [...truck.parcels].reverse().find((p) => !this._wanted(p));
       if (bad) return { text: `Press <b>F</b> to put the ${bad.label} box ${this.phase === 'work' ? 'back' : 'on the shelf'}`, run: () => this._shelve(bad, col) || this.say('courier', 'The shelves are full!', true) };
       const top = this._takeable(col);
-      if (!top) return { text: 'Walk along the van to pick a box (hold <b>F</b> to close the gate)' };
+      if (!top) return { text: 'Walk along the van to pick a box' };
       if (truck.room < top.units || (top.big && truck.parcels.length)) return { text: 'The hand truck is full! Push it to the green ring.' };
       return { text: `Press <b>F</b> to take the ${top.label} box`, run: () => { van.takeFromShelf(top); truck.load(top); }, box: top };
     }
-    return { text: this.phase === 'work' ? 'Take the hand truck from the back of the van first' : 'Hold <b>F</b> to close the side gate' };
+    return { text: this.phase === 'work' ? 'Take the hand truck from the back of the van first' : 'Close the gate with the big lever at the front 🕹️' };
   }
   // the shelf column in front of the hero (or the hand truck's nose)
   _column() {
@@ -540,9 +550,7 @@ export default class SpecialDelivery extends Mission {
 
   _actions(dt, input) {
     const g = this.game, ctx = (this.ctx = this._context());
-    if (!ctx) { this.side = null; this.holdT = 0; this.hud.hold('', null); g.ui.setPrompt(''); if (!input.action) this.lock = false; return; }
-    if (ctx.key === 'side') return this._sideInput(dt, input, ctx.side);
-    this.side = null;
+    if (!ctx) { this.holdT = 0; this.hud.hold('', null); g.ui.setPrompt(''); if (!input.action) this.lock = false; return; }
     g.ui.setPrompt(ctx.text);
     if (ctx.press) { this.hud.hold('', null); if (input.actionPressed) { ctx.press(); this.lock = true; } if (!input.action) this.lock = false; return; }
     if (ctx.hold) {
@@ -554,29 +562,6 @@ export default class SpecialDelivery extends Mission {
       return;
     }
     this.hud.hold('', null); if (!input.action) this.lock = false;
-  }
-
-  // at the van's side: a tap works the shelves, holding 0.8 s lifts or closes the gate
-  _sideInput(dt, input, act) {
-    const g = this.game, van = this.van;
-    g.ui.setPrompt(act.text && act.text + (van.gateOpen && !/close/.test(act.text) ? ' &nbsp;·&nbsp; hold <b>F</b>: close the gate' : ''));
-    if ((input.actionPressed || input.action) && !this.side && !this.lock) this.side = { t: 0 };
-    const s = this.side;
-    if (!s) { if (!input.action) this.lock = false; this.hud.hold('', null); return; }
-    if (input.action) {
-      s.t += dt;
-      if (s.t > 0.15) this.hud.hold(van.gateOpen ? 'Closing the gate…' : 'Lifting the gate…', s.t / TUNE.gateHold);
-      if (s.t >= TUNE.gateHold) {
-        this.side = null; this.lock = true; this.hud.hold('', null);
-        if (!van.still) { this.say('bea', 'Stop the van first!', true); return; }
-        van.setGate(!van.gateOpen);
-        if (!van.gateOpen) this.pointer.visible = false;
-      }
-      return;
-    }
-    // let go: a short press is a tap
-    this.side = null; this.hud.hold('', null); this.lock = false;
-    if (s.t <= TUNE.tap && act.run) act.run();
   }
 
   // gates close by themselves 20 s after the courier (and the hand truck) left them
@@ -610,18 +595,18 @@ export default class SpecialDelivery extends Mission {
   }
   _tutorialGoal() {
     const L = this.game.landmarks, van = this.van, truck = this.truck, rc = this.parcels.find((p) => p.picture === 'raceCar');
-    const side = { x: van.local(-2.6, -1.2, _w).x, z: _w.z }, rear = { x: van.local(0, -3.6, _w).x, z: _w.z };
+    const side = { x: van.local(-2.6, -1.2, _w).x, z: _w.z }, rear = { x: van.local(0, -3.6, _w).x, z: _w.z }, lever = { x: van.local(LEVER.x, LEVER.z, _w).x, z: _w.z };
     if (rc.where === 'pallet' && !L.warehouse.rollerDoor.isOpen) return { key: 'door', text: 'Open the warehouse door: hold F at the crank', at: WAREHOUSE.crank, label: '🔧 Crank', say: 'First, open the warehouse door. Hold Action at the crank!' };
     if (rc.where === 'pallet' || rc.where === 'ground') {
       if (truck.mode === 'mounted') return { key: 'truck', text: 'Take the hand truck from the back of the van', at: rear, label: '🛒 Hand truck', say: 'Take the hand truck from the back.' };
       return { key: 'pallet', text: 'Push the hand truck to the race car box', at: rc.pos, label: '📦 Race car box', say: 'Push it to the race car box on the pallet, and press Action.' };
     }
     if (rc.where === 'truck' || rc.where === 'arms') {
-      if (!van.gateOpen) return { key: 'gate', text: "Lift the van's side gate: hold F at its side", at: side, label: '🚚 Side gate', say: 'Hold Action to lift the gate!' };
+      if (!van.gateOpen) return GATE_UP(lever);
       return { key: 'shelf', text: 'Put the box on a shelf: press F', at: side, label: '🚚 Shelves', say: 'Now press Action to put the box on a shelf.' };
     }
     if (truck.mode !== 'mounted') return { key: 'back', text: 'Put the hand truck back on the van', at: rear, label: '🛒 Back of the van', say: 'Put the hand truck back on the van.' };
-    if (van.gateOpen || van.gateMoving) return { key: 'close', text: 'Close the side gate: hold F', at: side, label: '🚚 Side gate', say: 'Close the gate before you drive!' };
+    if (van.gateOpen || van.gateMoving) return GATE_DOWN(lever);
     return null;
   }
 
@@ -652,7 +637,7 @@ export default class SpecialDelivery extends Mission {
   }
   _deliverGoal() {
     const g = this.game, s = this.stop, van = this.van, truck = this.truck, L = g.landmarks;
-    const side = { x: van.local(-2.6, -1.2, _w).x, z: _w.z }, rear = { x: van.local(0, -3.6, _w).x, z: _w.z };
+    const side = { x: van.local(-2.6, -1.2, _w).x, z: _w.z }, rear = { x: van.local(0, -3.6, _w).x, z: _w.z }, lever = { x: van.local(LEVER.x, LEVER.z, _w).x, z: _w.z };
     const fallen = this.fallen.filter((p) => dist(p.pos, g.player.pos) < TUNE.near || dist(p.pos, van.pos) < TUNE.near);
     if (fallen.length && !(this.phase === 'drive' && this.driving && !van.still && dist(fallen[0].pos, van.pos) > 25)) {
       if (this.driving) return { text: 'A box fell off! Stop and pick it up', at: fallen[0].pos, label: '❗ Box' };
@@ -666,14 +651,14 @@ export default class SpecialDelivery extends Mission {
     }
     if (this.phase === 'work') {
       const { left, bad } = this._match(this.load);
-      if (this.driving) return { key: 'out', text: 'Get out (C) and lift the side gate', at: side, label: '🚚 Side gate', say: 'Hop out of the van!' };
+      if (this.driving) return { key: 'out', text: 'Get out (C) and lift the side gate', at: lever, label: '🕹️ Gate lever', say: 'Hop out of the van!' };
       if (bad.length) return { key: 'bad', text: `Not on the clipboard! Put the ${bad[0].label} box back`, at: side, label: '🚚 Shelves', say: 'That box is not on the clipboard. Put it back!' };
       if (!left.length) {
         const gate = s.door && s.door.gate(L, this.props);
         if (gate && !gate.isOpen) return { key: 'door', text: `Open ${s.door.name}`, at: s.door.spot, label: `${s.icon} ${s.title}`, say: `Now open ${s.door.name}!` };
         return { key: 'ring', text: 'Push the boxes into the green ring', at: s.ring, label: `${s.icon} Drop ring`, say: 'Push the boxes into the green ring!' };
       }
-      if (!van.gateOpen) return { key: 'gate', text: "Lift the van's side gate: hold F at its side", at: side, label: '🚚 Side gate', say: 'Hold Action to lift the gate!' };
+      if (!van.gateOpen) return GATE_UP(lever);
       if (truck.mode !== 'push' && !this.arms) return { key: 'truck', text: 'Take the hand truck from the back of the van', at: rear, label: '🛒 Hand truck', say: 'Take the hand truck from the back.' };
       const names = [...new Set(left)].map((w) => PICTURES[w].label);
       if (this.load.length && (truck.mode !== 'push' || truck.room < 1)) return { key: 'ring', text: 'Push the boxes into the green ring', at: s.ring, label: `${s.icon} Drop ring`, say: 'Push the boxes into the green ring!' };
@@ -683,7 +668,7 @@ export default class SpecialDelivery extends Mission {
     if (this.crate && this.crate.where !== 'shelf') return { key: 'crate', text: this.crate.where === 'ground' ? 'Take the empty crate back to the van' : 'Put the crate on a shelf', at: this.crate.where === 'ground' ? this.crate.pos : side, label: '📦 Crate', say: 'Put the crate on a shelf in the van!' };
     if (this.arms) return { key: 'shelf', text: 'Put the box on a shelf', at: side, label: '🚚 Shelves', say: 'Now press Action to put the box on a shelf.' };
     if (truck.mode !== 'mounted') return { key: 'back', text: 'Put the hand truck back on the van', at: rear, label: '🛒 Back of the van', say: 'Put the hand truck back on the van.' };
-    return { key: 'close', text: 'Close the side gate: hold F', at: side, label: '🚚 Side gate', say: 'Close the gate before you drive!' };
+    return GATE_DOWN(lever);
   }
   _clip() {
     const s = this.stop;

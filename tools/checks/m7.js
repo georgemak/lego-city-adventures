@@ -1,5 +1,5 @@
-// Mission 7, Special Delivery: the tutorial (roller door on a hold, the side gate only while stopped, the box onto a
-// shelf); an open gate on the move throws a box that can be picked up; the wobbling stack (a sharp turn drops the top
+// Mission 7, Special Delivery: the tutorial (roller door on a hold, the side gate on its lever only while stopped, the
+// box onto a shelf; F at the shelves never works the gate); an open gate on the move throws a box that can be picked up; the wobbling stack (a sharp turn drops the top
 // box, a slow walk does not); a wrong picture refused and the right one signed for; Bea saying each step once per stop
 // and again when the child stalls; every shop's door or gate opens and stops blocking; the shop closing (with a hint for
 // what went wrong) and the retry; all five deliveries and back to the dock; a clean quit.
@@ -15,6 +15,7 @@ module.exports = async (page, assert, shot) => {
       stepUntil(cond, max = 900) { for (let i = 0; i < max && !cond(); i++) G.step(1); return !!cond(); },
       press(code) { G.input.pressed.add(code); G.step(1); },
       hold(code, n) { for (let i = 0; i < n; i++) { K.add(code); G.step(1); } K.clear(); G.step(1); },
+      longF(n) { G.input.pressed.add('KeyF'); this.hold('KeyF', n); }, // a real key held down: pressed once, then held
       // the hero on foot somewhere (facing yaw); a hand truck being pushed comes along and is calmed down
       stand(x, z, yaw, y = 0.6) {
         const p = g.player; p.teleport(p.pos.clone().set(x, y, z)); if (yaw != null) p.yaw = yaw;
@@ -25,10 +26,11 @@ module.exports = async (page, assert, shot) => {
       at(lx, lz) { const v = this.m().van; return v.local(lx, lz, v.pos.clone()); },
       side(lz = -1.2, lx = -2.9) { const v = this.m().van, q = this.at(lx, lz); this.stand(q.x, q.z, v.yaw + Math.PI / 2); }, // square on to the shelves
       rear() { const v = this.m().van, q = this.at(0, -3.6); this.stand(q.x, q.z, v.yaw); },
+      lever() { const v = this.m().van, q = this.at(-2.6, 2.1); this.stand(q.x, q.z, v.yaw + Math.PI / 2); }, // by the gate lever at the front corner
       // the column a box is in → stand in front of it
       atBox(p) { const zs = [-2.1, -1.5, -0.9, -0.3]; this.side(p.slot >= 0 && p.slot < 8 ? zs[p.slot >> 1] : -1.2); },
       tap() { this.press('KeyF'); G.step(2); },
-      gate() { this.hold('KeyF', 55); G.step(75); },
+      gate() { this.lever(); this.press('KeyF'); G.step(75); }, // F at the lever, and the gate swings
       // the van at a bay, stopped, with the hero in it
       park(bay) { const m = this.m(), p = g.player; if (p.state !== 'drive') { m.van.place(bay.x, bay.z, bay.yaw); p.enterCar(m.van); } m.van.place(bay.x, bay.z, bay.yaw); G.step(30); },
       out() { this.press('KeyC'); G.step(40); },
@@ -50,21 +52,33 @@ module.exports = async (page, assert, shot) => {
     T.rear(); T.press('KeyF'); const pushing = m.truck.mode;
     T.stand(-231.6, -168, -Math.PI / 2); const pickPrompt = g.ui.promptText; T.tap();
     const onTruck = m.parcels.find((q) => q.picture === 'raceCar').where;
-    // the side gate will not lift while the van rolls
-    T.side(); for (let i = 0; i < 55; i++) { m.van.vel.set(0, 0, 2); m.van.speed = 2; T.K.add('KeyF'); G.step(1); } T.K.clear();
-    m.van.vel.set(0, 0, 0); m.van.speed = 0; G.step(2); const whileRolling = m.van.gateOpen; G.step(30); T.side();
-    T.gate(); const lifted = m.van.gateOpen && m.van.gateK === 1;
-    T.tap(); const rc = m.parcels.find((q) => q.picture === 'raceCar'), shelved = rc.where === 'shelf' && rc.slot >= 0;
+    // F at the shelves never works the gate: a long hold at every column, the cab end too, leaves it shut
+    const shutHold = [-2.1, -1.5, -0.9, -0.3, 0.5, 1.1].map((z) => { T.side(z); const pr = g.ui.promptText; T.longF(120); return { z, shut: !m.van.gateOpen && !m.van.gateMoving, pr }; });
+    // the big lever at the front corner: easy to find, and it will not work while the van rolls
+    const lv = m.van.model.parts.gateLever, lp = m.van.toLocal(lv.getWorldPosition(lv.position.clone())), shut0 = lv.rotation.x;
+    const knob = lv.children.find((c) => c.geometry && c.geometry.type === 'SphereGeometry');
+    const lever = { right: lp.x < -1.1, front: lp.z > 1.8, x: lp.x, z: lp.z, knob: knob ? knob.geometry.parameters.radius : 0 };
+    T.lever(); lever.prompt = g.ui.promptText;
+    const said = [], say0 = m.say; m.say = function (...a) { said.push(a[1]); return say0.apply(this, a); };
+    for (let i = 0; i < 20; i++) { m.van.vel.set(0, 0, 2); m.van.speed = 2; if (i === 5) G.input.pressed.add('KeyF'); G.step(1); }
+    m.van.vel.set(0, 0, 0); m.van.speed = 0; G.step(2); const whileRolling = m.van.gateOpen || m.van.gateMoving, stopFirst = said.includes('Stop the van first!'); m.say = say0; G.step(30);
+    T.gate(); const lifted = m.van.gateOpen && m.van.gateK === 1; lever.moved = Math.abs(lv.rotation.x - shut0) > 1; lever.prompt2 = g.ui.promptText;
+    // with the gate up, a long hold at the shelves puts the box on a shelf and nothing else: the gate stays up
+    T.side(); T.longF(120); G.step(10); const rc = m.parcels.find((q) => q.picture === 'raceCar'), shelved = rc.where === 'shelf' && rc.slot >= 0, heldOpen = m.van.gateOpen && m.van.gateK === 1;
+    const openHold = [-2.1, -0.3, 0.5, 1.1].every((z) => { T.side(z); T.longF(120); return m.van.gateOpen && m.van.gateK === 1; });
     T.rear(); T.press('KeyF'); const mounted = m.truck.mode;
-    T.side(); T.gate();
-    return { start, prompt, early, door, pushing, pickPrompt, onTruck, whileRolling, lifted, shelved, mounted, after: { stage: m.stage, cp: m.cp, clock: Math.round(m.clockT), gate: m.van.gateOpen } };
+    T.gate();
+    return { start, prompt, early, door, pushing, pickPrompt, onTruck, shutHold, lever, whileRolling, stopFirst, lifted, shelved, heldOpen, openHold, mounted, after: { stage: m.stage, cp: m.cp, clock: Math.round(m.clockT), gate: m.van.gateOpen } };
   });
   assert(r.start.stage === 'tutorial' && r.start.van && r.start.rc === 'pallet' && r.start.shirt !== 'e8352c', 'the mission starts at the warehouse in the courier uniform, the race car box on the pallet');
   assert(r.prompt.includes('warehouse door') && !r.early && r.door.open && r.door.sunk, 'holding F 1.5 s at the crank rolls the warehouse door up (not sooner) and it stops blocking');
   assert(r.pushing === 'push' && r.pickPrompt.includes('race car') && r.onTruck === 'truck', 'the hand truck comes off the back and the race car box goes onto it');
-  assert(!r.whileRolling && r.lifted, 'the side gate does not lift while the van rolls, and lifts on a 0.8 s hold when stopped');
-  assert(r.shelved && r.mounted === 'mounted', 'a tap puts the box on a shelf; the hand truck goes back on the van');
-  assert(r.after.stage === 'deliver' && r.after.cp === 'd1' && !r.after.gate && r.after.clock > 100 && r.after.clock < 200, `closing the gate ends the tutorial: the toy shop appears with its clock (${r.after.clock} s)`);
+  assert(r.shutHold.every((h) => h.shut && h.pr.includes('lever')), `holding F 2 s anywhere along the shelves never lifts the gate; the prompt points to the lever (${r.shutHold.filter((h) => !h.shut).map((h) => h.z)})`);
+  assert(r.lever.right && r.lever.front && r.lever.knob >= 0.15 && r.lever.prompt.includes('lift the gate'), `the van has a big lever at its front right corner (at ${r.lever.x.toFixed(2)}, ${r.lever.z.toFixed(2)}), and standing there says "Press F to lift the gate"`);
+  assert(!r.whileRolling && r.stopFirst && r.lifted && r.lever.moved && r.lever.prompt2.includes('close the gate'), 'F at the lever does nothing while the van rolls ("Stop the van first!"), and lifts the gate when stopped; the lever swings up');
+  assert(r.shelved && r.heldOpen && r.openHold, 'with the gate up, F held 2 s at the shelves puts the box on a shelf and never shuts the gate');
+  assert(r.mounted === 'mounted', 'the hand truck goes back on the van');
+  assert(r.after.stage === 'deliver' && r.after.cp === 'd1' && !r.after.gate && r.after.clock > 100 && r.after.clock < 200, `closing the gate at the lever ends the tutorial: the toy shop appears with its clock (${r.after.clock} s)`);
   await shot('m7-tutorial.png');
 
   // ---------- 2. driving with the gate open throws a box
@@ -81,7 +95,7 @@ module.exports = async (page, assert, shot) => {
     T.hold('KeyF', 55); G.step(70); // close it before getting out
     T.out(); const q = box.pos; T.stand(q.x + 0.8, q.z, -Math.PI / 2);
     res.prompt = g.ui.promptText; T.tap(); res.arms = box.where;
-    T.side(); res.gateOpen = m.van.gateOpen; T.gate(); T.tap(); res.back = box.where; res.left = T.ground().length;
+    T.side(); res.gateOpen = m.van.gateOpen; T.gate(); T.side(); T.tap(); res.back = box.where; res.left = T.ground().length;
     m.clockT = 0.02; G.step(3); res.hint = m.hud.cardEl.textContent; // the shop closes after a box fell off the open gate
     return res;
   });
@@ -93,7 +107,7 @@ module.exports = async (page, assert, shot) => {
   // ---------- 3. the wobbling stack
   r = await ev(() => {
     const T = window.__m7, g = T.g, G = T.G, K = T.K, m = T.start('d4'), p = g.player;
-    T.park(m.stop.bay); T.out(); T.side(); T.gate(); T.rear(); T.press('KeyF');
+    T.park(m.stop.bay); T.out(); T.gate(); T.rear(); T.press('KeyF');
     for (const pic of ['teddy', 'spaceship', 'party']) { const b = m.parcels.find((q) => q.picture === pic); T.atBox(b); T.tap(); }
     const loaded = m.truck.parcels.length;
     const walk = (turn) => {
@@ -117,7 +131,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m7, g = T.g, G = T.G, m = T.start('d1'), S = m.stop;
     T.park(S.bay); const arrived = m.phase;
-    T.out(); T.side(); T.gate(); T.rear(); T.press('KeyF');
+    T.out(); T.gate(); T.rear(); T.press('KeyF');
     const teddy = m.parcels.find((q) => q.picture === 'teddy'); T.atBox(teddy); T.tap(); const took = teddy.where;
     T.stand(S.door.spot.x, S.door.spot.z, 0); T.hold('KeyF', 95); T.stepUntil(() => g.landmarks.toyShop.shutter.k === 1, 200);
     T.stand(S.ring.x, S.ring.z - 1.2, 0); const ringPrompt = g.ui.promptText; T.tap();
@@ -138,11 +152,11 @@ module.exports = async (page, assert, shot) => {
 
   // ---------- 4b. Bea says each step once per stop, and again after 8 s of doing nothing
   r = await ev(() => {
-    const T = window.__m7, G = T.G, m = T.start('d1'), said = [], GATE = 'Hold Action to lift the gate!';
+    const T = window.__m7, G = T.G, m = T.start('d1'), said = [], GATE = 'Press Action at the big red lever to lift the gate!';
     const say0 = m.say; m.say = function (...a) { said.push(a[1]); return say0.apply(this, a); };
     const n = () => said.filter((t) => t === GATE).length, quiet = () => T.stepUntil(() => m.sayT <= 0 && !m.queue.length, 60 * 40);
     T.park(m.stop.bay); T.out(); const step = m.hud.objEl.textContent; quiet(); // after the shopkeeper's hello
-    T.side(); T.gate(); T.side(); T.gate(); // lift the gate and shut it again: the same step comes back
+    T.gate(); T.gate(); // lift the gate and shut it again: the same step comes back
     const once = n(), shut = !m.van.gateOpen && m.hud.objEl.textContent === step;
     quiet(); G.step(60 * 7); const at7 = n();
     G.step(60 * 1.5); const at8 = n();
@@ -150,7 +164,7 @@ module.exports = async (page, assert, shot) => {
     G.step(60 * 3); const later = n();
     return { step, once, shut, at7, at8, keyed, later };
   });
-  assert(r.step.includes('side gate') && r.once === 1 && r.shut, `Bea says "lift the gate" once at the shop, even when the step comes back (said ${r.once}×)`);
+  assert(r.step.includes('lever') && r.once === 1 && r.shut, `Bea says "lift the gate" once at the shop, even when the step comes back (said ${r.once}×)`);
   assert(r.at7 === 1 && r.at8 === 2, 'after 8 s of doing nothing (not 7) she says it again');
   assert(r.keyed === 2 && r.later === 3, 'a key press counts as doing something: the next reminder waits another 8 s');
 
@@ -185,7 +199,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m7, g = T.g, G = T.G, m = T.start('d2'), S = m.stop;
     const clock0 = Math.round(m.clockT), shelf0 = m.van.shelfParcels.length;
-    T.park(S.bay); T.out(); T.side(); T.gate(); T.rear(); T.press('KeyF');
+    T.park(S.bay); T.out(); T.gate(); T.rear(); T.press('KeyF');
     const ex = m.van.topOf(0); T.atBox(ex); T.tap(); const took = ex.where;
     m.clockT = 0.02; G.step(3);
     const failed = { stage: m.stage, card: m.hud.cardEl.classList.contains('on') && m.hud.cardEl.textContent.includes('shop closed'), hint: m.hud.cardEl.textContent.includes('listen to Boss Bea') && !m.hud.cardEl.textContent.includes('van gate') };
@@ -207,7 +221,7 @@ module.exports = async (page, assert, shot) => {
     const m = T.start('d1'), said = [[]], say0 = m.say; m.say = function (...a) { said[said.length - 1].push(a[1]); return say0.apply(this, a); };
     for (let k = 0; k < 5; k++) {
       const S = m.stop; T.park(S.bay); if (m.phase !== 'work') { log.push('no arrival at ' + S.key); break; }
-      T.out(); T.side(); T.gate(); T.rear(); T.press('KeyF');
+      T.out(); T.gate(); T.rear(); T.press('KeyF');
       for (let n = 0; n < S.want.length; n++) { // whichever wanted box is on top of its column
         const left = m._match(m.truck.parcels).left;
         const b = m.parcels.find((q) => left.includes(q.picture) && q.where === 'shelf' && (q.big || m.van.topOf(q.slot >> 1) === q));
@@ -222,7 +236,7 @@ module.exports = async (page, assert, shot) => {
       T.stand(S.ring.x, S.ring.z - 1.2, 0, (S.ring.y || 0.2) + 0.4); T.tap(); T.tap(); G.step(140);
       if (m.phase !== 'pack') { log.push(`${S.key}: phase ${m.phase}, truck ${m.truck.parcels.map((q) => q.picture)}`); break; }
       if (m.crate) { const c = m.crate.pos; T.stand(c.x, c.z - 1.6, 0); T.tap(); T.side(); T.tap(); }
-      T.rear(); T.press('KeyF'); T.side(); T.gate();
+      T.rear(); T.press('KeyF'); T.gate();
       log.push(S.key + ':' + (m.stage === 'return' ? 'return' : m.cp)); said.push([]);
     }
     const ret = m.stage;
@@ -242,7 +256,7 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m7, g = T.g, G = T.G, L = g.landmarks, S = g.scene, p = g.player;
     G.step(300); // let the fireworks of the last run burn out
     const before = { kids: S.children.length, carUpdate: g.car.update, playerUpdate: p.update, hud: document.querySelectorAll('#m7hud').length };
-    const m = T.start('d1'); T.park(m.stop.bay); T.out(); T.side(); T.gate(); T.rear(); T.press('KeyF');
+    const m = T.start('d1'); T.park(m.stop.bay); T.out(); T.gate(); T.rear(); T.press('KeyF');
     const b = m.parcels.find((q) => q.picture === 'raceCar'); T.atBox(b); T.tap();
     T.stand(m.stop.door.spot.x, m.stop.door.spot.z, 0); T.hold('KeyF', 95); G.step(100);
     const during = { kids: S.children.length, hud: document.querySelectorAll('#m7hud').length, open: L.toyShop.shutter.isOpen };
