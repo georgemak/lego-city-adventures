@@ -30,7 +30,7 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m10, G = T.G, p = G.player;
     const how = G.missions.start('m10'); G.setMode('play'); G.step(5);
     const m = T.m(), h = m.heli;
-    const r0 = { how, stage: m.stage, enterable: h.enterable, near: Math.hypot(p.pos.x - h.pos.x, p.pos.z - h.pos.z), landed: h.landed };
+    const r0 = { how, stage: m.stage, enterable: h.enterable, near: Math.hypot(p.pos.x - h.pos.x, p.pos.z - h.pos.z), landed: h.landed, box: document.querySelector('#sqhud .say .txt').textContent };
     const said = [], say = m.say; m.say = function (who, text) { said.push(text); return say.call(this, who, text); };
     G.step(5); T.press('KeyC'); G.step(5);
     const warm = m.stage === 'warmup' && !!m.hoop && m.hoop.g.visible, k = G.input.keys;
@@ -41,6 +41,7 @@ module.exports = async (page, assert, shot) => {
     return { ...r0, flying: m.flying, warm, said: said.join(' | '), clock: m.time, after: m.stage, who: m.f && m.f.id, area: !!m.area, caught: m.caught };
   });
   assert(r.how === 'started' && r.stage === 'board' && r.enterable && r.near < 9 && r.landed, `Mission 10 starts by the police helicopter on its pad (${r.stage}, ${r.near.toFixed(1)} m)`);
+  assert(/^Pilot \S/.test(r.box) && !r.box.includes('{name}'), `the speech box shows the hero's name, not {name} (${r.box})`);
   assert(r.flying && r.warm, 'C gets in: Sky Tour is not done yet, so first a warm-up hoop by the pad');
   assert(/Space to go up/.test(r.said) && /A or D to turn/.test(r.said) && /W to fly forward/.test(r.said), 'the Chief says how to go up, turn and fly forward: ' + r.said);
   assert(r.after === 'hunt' && r.who === 'rusty' && r.area && r.clock < 0.1, `through the hoop: the Chief calls in Rusty, a search circle shows, and the clock starts only now (${r.clock.toFixed(2)} s)`);

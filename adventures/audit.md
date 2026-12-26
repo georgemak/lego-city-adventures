@@ -303,7 +303,8 @@ play.
 
 The smallest repair is a few lines of dialogue (S):
 
-- Mission 5's call becomes "They're moving me to Prison Island!".
+- Mission 5's call says the van is driving Rusty *back* to Brick Rock, which explains the second van trip. (This
+  first said "They're moving me to Prison Island!", but Mission 5's van visibly drives to Brick Rock.)
 - Mission 5 ends with Burt and Flo cheering in the garage.
 - Mission 6's ending has the Chief say "Brick Rock is too easy to break out of. Off to Prison Island!".
 

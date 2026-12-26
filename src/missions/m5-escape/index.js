@@ -79,7 +79,7 @@ export default class GreatEscape extends Mission {
       this._stage('call');
       g.ui.showBanner('THE GREAT ESCAPE', 'Free Rusty!', 3.2, GARAGE);
       this.say(RUSTY, "Psst… Raven! It's me, Rusty!");
-      this.say(RUSTY, "They're moving me to Prison Island! Get me out of the police van before we get there!");
+      this.say(RUSTY, "They're driving me back to Brick Rock Prison in the police van. Get me out before we reach the prison!");
       this.say(RUSTY, 'Then take me to the secret garage on the other side of town. And watch out for the police cars!');
     } else {
       this.cp = 'rescued';
@@ -483,7 +483,7 @@ export default class GreatEscape extends Mission {
     this.coins = 20 + 5 * this.stars;
     this.hud.winCard({ stars: this.stars, coins: this.coins, note: n === 0 ? 'Not one police car saw you. Super sneaky!' : `The police spotted you ${n === 1 ? 'once' : n + ' times'}, but you got away!` });
     this.stage = 'results'; this.st = 0; this.game.ui.setWaypoint(null);
-    this.say(RADIO, "All units, there's trouble at the prison…");
+    this.say(RADIO, 'All units, the police van is empty! We need a detective…');
   }
 
   // ---------------------------------------------------------------- fail and retry

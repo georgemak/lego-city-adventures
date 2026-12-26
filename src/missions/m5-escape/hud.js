@@ -89,7 +89,7 @@ export class Hud {
   failCard(why, hint) { this._card(`<h1>OOPS!</h1><div class="why">${why}</div><div class="hint">💡 ${hint}</div><div class="keys">Press <b>F</b> to try again &nbsp; <b>H</b> to stop</div>`, '#ff5a1f'); }
   winCard({ stars, coins, note }) {
     this._card(`<h1>SAFE AND SOUND!</h1><div class="why">${note}</div><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>`
-      + `<div class="coins">🪙 +${coins} &nbsp; 🪖 Raven's Helmet</div><div class="radio">📻 "All units, there's trouble at the prison…"</div><div class="keys">Press <b>F</b> to finish</div>`, '#b0243a');
+      + `<div class="coins">🪙 +${coins} &nbsp; 🪖 Raven's Helmet</div><div class="radio">📻 "All units, the police van is empty! We need a detective…"</div><div class="keys">Press <b>F</b> to finish</div>`, '#b0243a');
   }
   _card(html, color) { this.cardEl.innerHTML = html; this.cardEl.style.setProperty('--c', color); this.cardEl.classList.add('on'); }
   hideCard() { this.cardEl.classList.remove('on'); }

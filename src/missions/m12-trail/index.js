@@ -1,5 +1,5 @@
 // Mission 12, The Brick Trail (adventures/missions/12-brick-trail.md).
-// Detective {name}'s first case, and the first level played on foot. Rusty got away while the police were moving her:
+// Detective {name}'s first case, and the first level played on foot. Rusty got away from the police van on the way to Brick Rock:
 // drive the police car to the van door left on avenue 6 and find three glowing clues round it, ask three people what
 // they saw (they answer with pictures in speech bubbles), follow a trail of orange bricks to the Old Garage and count
 // them, then the raid: Rusty and Raven give up and go back to Brick Rock, next to Burt and Flo. Every find adds a picture
@@ -83,7 +83,7 @@ export default class BrickTrail extends SideQuest {
       this.car.place(STATION.car.x, STATION.car.z, STATION.car.yaw);
       p.teleport(_v.set(STATION.chief.x + 2.6, 0.5, STATION.chief.z)); p.yaw = -Math.PI / 2; g.cam.yaw = p.yaw + Math.PI; g.cam.first = true;
       g.ui.showBanner('THE BRICK TRAIL', 'Detective time!', 3.2, this.meta.color);
-      this.say(CHIEF, 'Detective {name}! Rusty got away while we were moving her to Prison Island!');
+      this.say(CHIEF, 'Detective {name}! Rusty got away from the police van on the way to Brick Rock!');
       this.say(CHIEF, 'Someone pulled the van door right off. Drive to the door, and look for clues!');
       this.say(CHIEF, 'Hop in the police car. Press C!');
       this.go('brief');

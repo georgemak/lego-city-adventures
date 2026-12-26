@@ -12,8 +12,8 @@
 
 ## Story
 
-> **Chief Marlow (pitch 0.8):** "Detective {name}! Rusty got away while we were moving her to Prison Island! Someone
-> pulled the van door right off. Drive to the door, and look for clues!"
+> **Chief Marlow (pitch 0.8):** "Detective {name}! Rusty got away from the police van on the way to Brick Rock!
+> Someone pulled the van door right off. Drive to the door, and look for clues!"
 
 The lines fit both ways through the police chapter: after Prisoner Transport Rusty sits in Brick Rock, and whether or
 not the child then played The Great Escape, the Chief tells what happened: she got away while being moved. The case
@@ -121,7 +121,7 @@ always stay) and a little jitter in where they lie.
 
 ## Voice lines
 
-- Chief: "Detective {name}! Rusty got away while we were moving her to Prison Island!" · "Someone pulled the van door
+- Chief: "Detective {name}! Rusty got away from the police van on the way to Brick Rock!" · "Someone pulled the van door
   right off. Drive to the door, and look for clues!" · "Hop in the police car. Press C!"
 - Chief (radio): "There is the van door! Hop out with C, and look for three glowing clues." · "Three clues! Now let's
   find someone who saw them. Drive to Frank's Hot Dog Hut by the park." · "Hop out and ask Frank, and the kid at the

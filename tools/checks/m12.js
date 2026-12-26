@@ -49,7 +49,7 @@ module.exports = async (page, assert, shot) => {
   });
   assert(r.stage === 'brief' && r.d < 4 && r.seed === 1212 && r.cp === 'start', `the case starts by Chief Marlow at the station, seeded under ?test (${r.seed})`);
   assert(r.shirt !== r.oldShirt && r.glass, 'the detective wears a tan coat and holds a magnifying glass');
-  assert(r.chief.includes('Rusty got away while we were moving her') && r.extra && r.wp, `the Chief says Rusty got away while being moved; the police car waits, the arrow shows it (“${r.chief}”)`);
+  assert(r.chief.includes('Rusty got away from the police van') && r.extra && r.wp, `the Chief says Rusty got away while being moved; the police car waits, the arrow shows it (“${r.chief}”)`);
   assert(r.prompt.includes('police car') && r.inCar && r.stage2 === 'drive' && /door/.test(r.wp2), `C gets in the police car and the arrow points to the van door (${r.wp2})`);
   r = await ev(() => {
     const T = window.__m12, m = T.m(), b = T.g.landmarks.policeStation.barrier;
