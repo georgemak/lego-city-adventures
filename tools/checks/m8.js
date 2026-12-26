@@ -1,8 +1,10 @@
-// Mission 8, Fire Rescue: call 1's bin and the extinguisher (practice: it waits for the extinguisher and can't be lost);
-// the water cannon (only when parked near a fire, an arc that falls, hits that put fires out) and its key bar, which
-// gains keys as they are taught; the tank and the hydrant (drains, fills, the hose comes off when the truck drives
-// away); fires that wait for the truck and then grow and spread; the ladder rescue ("Rescue first!" as soon as they
-// call); the danger fail and the retry; night, fireworks and the win; a clean quit; and the cost of ten burning fires.
+// Mission 8, Fire Rescue: call 1's bin and the extinguisher (practice: it waits for the extinguisher and can't be lost,
+// and wandering off brings the hero back to the truck); the water cannon (only when parked near a fire, an arc that
+// falls, hits that put fires out) and its key bar, which gains keys as they are taught; the tank and the hydrant
+// (drains, fills, the hose comes off when the truck drives away); fires that wait for the truck and then grow and
+// spread; the ladder rescue ("Rescue first!" as soon as they call, and no hydrant line until they are safe); the
+// danger fail, the left-the-truck fail and the retry; night, fireworks and the win; a clean quit; and the cost of ten
+// burning fires.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -65,6 +67,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m8, g = T.g, m = T.m(), p = g.player, bin = m.fires.slots[0];
     T.press('KeyC'); T.G.step(30);
+    T.stand(m.truck.pos.x + 160, m.truck.pos.z); const back = { stage: m.stage, d: Math.hypot(p.pos.x - m.truck.pos.x, p.pos.z - m.truck.pos.z), said: m.hud.textEl.textContent }; // wandered off
     const ls = m.truck.lockerSpot(p.pos.clone()); T.stand(ls.x, ls.z);
     const prompt = g.ui.promptText; T.press('KeyF'); const has = m.ext.has;
     const b0 = bin.hp; T.G.step(60 * 40); const practice = { grew: bin.hp > b0 + 20, top: bin.hp, stage: m.stage }; bin.hp = b0; // 40 s holding it, not spraying
@@ -75,8 +78,9 @@ module.exports = async (page, assert, shot) => {
     const out = !bin.burning, secs = n / 60, soot = m.fires.soot.count;
     T.stepUntil(() => m.stage === 'clear', 120); const clear = m.stage;
     T.stepUntil(() => m.call.n === 2, 600);
-    return { prompt, has, practice, hp, out, secs, soot, clear, next: m.call.id };
+    return { back, prompt, has, practice, hp, out, secs, soot, clear, next: m.call.id };
   });
+  assert(r.back.stage === 'fight' && r.back.d < 6 && r.back.said.includes('fire truck'), `walking 160 m off on call 1 brings the hero back to the truck (${r.back.d.toFixed(1)} m), no fail: "${r.back.said}"`);
   assert(r.prompt.includes('extinguisher') && r.has, 'F at the side locker takes the extinguisher');
   assert(r.practice.grew && r.practice.top < 99 && r.practice.stage === 'fight', `then the bin grows, but stops short of the fail point (${r.practice.top.toFixed(0)} hp after 40 s): call 1 can't be lost`);
   assert(r.out && r.secs < 5, `foam puts out the bin (${r.hp.toFixed(0)} hp in ${r.secs.toFixed(1)} s), a soot mark stays (${r.soot})`);
@@ -137,6 +141,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m8, g = T.g, m = T.m(), t = m.truck, p = g.player;
     T.press('KeyC'); T.stepUntil(() => m.call.n === 4, 600);
+    const say = m.say; T.said = []; m.say = function (w, text, now) { T.said.push({ text, saved: !!m.rescue && m.rescue.saved }); return say.call(this, w, text, now); };
     T.arrive();
     const R = m.rescue, help = { calling: R.calling, obj: m.objText, wp: !!g.ui.waypoint && g.ui.waypoint.pos === R.pos, fires: m.fires.burning };
     const low = m.tank.low, glow = m.hydrants.list.some((h) => h.glow.visible);
@@ -170,8 +175,10 @@ module.exports = async (page, assert, shot) => {
     T.stepUntil(() => R.saved, 900);
     const time = m.rescueTimes[3], wpGone = !g.ui.waypoint;
     T.stepUntil(() => m.stage === 'clear', 200);
-    return { hose, calling, waiting, near, prompt, half, riding, keys, saved: R.saved, time, wpGone, stage: m.stage };
+    delete m.say; const early = T.said.filter((s) => !s.saved && s.text.includes('blue hydrant')).length, radio = T.said.slice(0, 3).map((s) => s.text).join(' / ');
+    return { hose, calling, waiting, near, prompt, half, riding, keys, saved: R.saved, time, wpGone, stage: m.stage, early, radio };
   });
+  assert(r.early === 0 && r.radio.includes('window'), `call 4 gives one instruction: no hydrant line until the worker is safe (${r.radio})`);
   assert(r.hose.obj.includes('basket') && !r.hose.keys.includes('shorter'), `in hose mode: "${r.hose.obj}", and no Shift on the key bar yet`);
   assert(r.calling && r.waiting === 'waiting', 'the worker calls for help from the window');
   assert(r.near && r.prompt.includes('Hold') && r.half === 'waiting' && r.riding === 'riding', 'with the basket at the window, holding F for 2 s helps them in');
@@ -182,12 +189,15 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m8, m = T.m();
     m.begin('call3'); T.arrive();
+    T.press('KeyC'); T.G.step(30); T.stand(m.truck.pos.x + 160, m.truck.pos.z); const left = m.stage === 'failed' && m.hud.cardEl.textContent.includes('fire truck');
+    m.begin('call3'); T.arrive();
     for (const s of m.fires.slots) m.fires.light(s, 100), (s.hp = 100);
     const meter = m.fires.danger; T.stepUntil(() => m.stage === 'failed', 60 * 12);
     const failed = m.stage, card = m.hud.cardEl.textContent;
     m.tank.level = 3; T.G.step(40); T.press('KeyF');
-    return { meter, failed, card, retry: m.stage, call: m.call.id, tank: m.tank.level === m.tank.max, slots: m.fires.slots.map((s) => s.hp) };
+    return { left, meter, failed, card, retry: m.stage, call: m.call.id, tank: m.tank.level === m.tank.max, slots: m.fires.slots.map((s) => s.hp) };
   });
+  assert(r.left, 'from call 2 on, walking 160 m off still fails: "Don\'t forget your fire truck!"');
   assert(r.meter >= 0.999 && r.failed === 'failed' && r.card.includes('too big'), 'danger at 100% for too long: "The fire got too big!"');
   assert(r.retry === 'alarm' && r.call === 'call3' && r.tank, 'F retries the same call with a full tank');
 
