@@ -121,7 +121,7 @@ module.exports = async (page, assert, shot) => {
   assert(r.caught.stage === 'reload' && r.caught.cuffed, 'touching Rusty and pressing F catches her');
   assert(r.again.stage === 'board' && r.again.tape && r.again.loose === 0 && !r.again.frozen && r.stage === 'drive' && r.driving, 'loading her again tapes the door and resets the bolts; the drive goes on');
 
-  // ---------- Rusty gets away: fail, then back on the road with her inside
+  // ---------- Rusty gets away: fail, then back on the road with her inside (the retry forgets that try's escape)
   r = await ev(() => {
     const T = window.__m4, m = T.m();
     m.loose = 3; m._bump('crash'); const chase = m.stage; m.clockT = 0.02; T.G.step(3);
@@ -130,7 +130,7 @@ module.exports = async (page, assert, shot) => {
     return { chase, failed, card, stage: m.stage, driving: m.driving, loose: m.loose, hidden: !m.rusty.visible, z: m.van.pos.z, cp: m.cp, tape: m.van.model.parts.tape.visible };
   });
   assert(r.chase === 'chase' && r.failed === 'failed' && String(r.card).includes('got away'), 'the clock running out fails with "Rusty got away!"');
-  assert(r.stage === 'drive' && r.driving && r.loose === 0 && r.hidden && r.cp === 'drive' && Math.abs(r.z - 400) < 2 && r.tape, 'F retries on the road with Rusty back inside');
+  assert(r.stage === 'drive' && r.driving && r.loose === 0 && r.hidden && r.cp === 'drive' && Math.abs(r.z - 400) < 2 && !r.tape, 'F retries on the road with Rusty back inside; the failed try is forgotten (no tape)');
   r = await ev(() => {
     const T = window.__m4, m = T.m();
     m.loose = 3; m._bump('crash'); T.press('KeyC'); T.G.step(10); T.stand(m.rusty.pos.x + 130, m.rusty.pos.z); T.G.step(2);
@@ -191,7 +191,7 @@ module.exports = async (page, assert, shot) => {
       m5: g.missions.get('m5').requires.every((q) => g.missions.isDone(q)) };
   });
   assert(r.done && r.seen && r.inCell && r.shot.includes('PRISON SAFE'), 'the guards walk Rusty inside and the results show');
-  assert(r.stars === 1 && r.coins === 20 && r.saved && r.badge && !r.active, 'F finishes: one star (she ran), 20 coins, the badge, m4 saved');
+  assert(r.stars === 3 && r.coins === 30 && r.saved && r.badge && !r.active, 'F finishes: three stars (she only ran in the failed try), 30 coins, the badge, m4 saved');
   assert(r.m5 && r.home < 3 && r.car, 'Mission 5 is unlocked and the hero is home with the own car');
   await shot('m4_done.png');
 
@@ -201,7 +201,7 @@ module.exports = async (page, assert, shot) => {
     const fresh = { stage: m.stage, driving: m.driving };
     m.escapes = 0; m.maxLoose = 1; m._showResults(); const stars = m.stars; m.stage = 'drive';
     const hooked = g.car.update !== orig; T.roll(-121.4, 300, Math.PI, 0); T.G.step(5);
-    T.press('KeyH'); T.G.step(3);
+    T.press('KeyH'); T.press('KeyH'); T.G.step(3);
     const L = g.landmarks;
     return { fresh, stars, hooked, active: !!g.missions.active, restored: g.car.update === orig, hud: !!document.getElementById('m4hud'), map: !!document.getElementById('m4map'),
       kids: g.scene.children.length - T.kids, shut: !L.policeStation.barrier.isOpen && !L.policeStation.cell.isOpen && !L.prison.gate.isOpen, car: g.player.car === g.car, state: g.player.state, wp: g.ui.waypoint };

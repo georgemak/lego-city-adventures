@@ -76,6 +76,8 @@ export default class PrisonerTransport extends Mission {
     } else {
       const at = RESTART[checkpoint];
       this.cp = checkpoint;
+      if (this.mark && this.mark.cp === checkpoint) { this.escapes = this.mark.escapes; this.maxLoose = this.mark.maxLoose; } // a retry forgets the failed try
+      else this._keepScore(); // started at this checkpoint (pause menu, saved progress)
       this.rusty.stop(); this.rusty.cuff(true); this.rusty.show(false);
       policeStation.cell.snap(true);
       this.van.tape(this.escapes > 0);
@@ -87,6 +89,9 @@ export default class PrisonerTransport extends Mission {
       this.say(CHIEF, 'Rusty is back in the van. Drive smoothly, Officer!');
     }
   }
+
+  // the score a retry from the current checkpoint goes back to
+  _keepScore() { this.mark = { cp: this.cp, escapes: this.escapes, maxLoose: this.maxLoose }; }
 
   _setup() {
     const g = this.game, p = g.player, S = g.scene;
@@ -125,15 +130,15 @@ export default class PrisonerTransport extends Mission {
   // ---------------------------------------------------------------- talking
   say(who, text, now = false) {
     text = text.replace('{name}', this.game.save.name || 'friend');
-    if (now) { this.queue.length = 0; this._speak(who, text); }
+    if (now) { this.queue.length = 0; this._speak(who, text, true); }
     else if (this.sayT > 0 || this.queue.length) this.queue.push([who, text]);
     else this._speak(who, text);
   }
-  _speak(who, text) {
+  _speak(who, text, now = false) {
     const secs = 1.4 + text.length * 0.062;
     this.sayT = secs; this.hud.say(who, text, secs + 0.6);
     if (who.actor && who.actor.visible) who.actor.talk(secs * 0.85);
-    this.game.audio.speak(text, who.pitch, 1);
+    this.game.audio.speak(text, who.pitch, 1, now);
   }
 
   // ---------------------------------------------------------------- stages
@@ -160,7 +165,6 @@ export default class PrisonerTransport extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, input = g.input, van = this.van, L = g.landmarks;
-    if (input.homePressed) { g.missions.stop(); return; } // H ends the mission; the game then takes the hero home
     this.st += dt;
     if ((this.sayT -= dt) <= 0 && this.queue.length) this._speak(...this.queue.shift());
     this._vehicleKey(input);
@@ -291,7 +295,7 @@ export default class PrisonerTransport extends Mission {
   _board() {
     if (!this.driving) return;
     if (this.resume) { this.resume = false; this.rules.reset(); this._stage('drive'); return; }
-    this.cp = 'drive'; this.chatT = 9; this.rules.reset();
+    this.cp = 'drive'; this.chatT = 9; this.rules.reset(); this._keepScore();
     this._stage('drive');
     this.say(CHIEF, 'Follow the blue line to the prison. Bumps shake the bolts out of the back door, so drive smoothly!', true);
     this.say(CHIEF, 'It is not an emergency, but you may use the siren. Press R, and slow down at red lights!');
@@ -309,7 +313,7 @@ export default class PrisonerTransport extends Mission {
     if ((this.chatT -= dt) <= 0) { this.chatT = 24 + Math.random() * 10; if (this.sayT <= 0) this.say(RUSTY, CHATTER[(Math.random() * CHATTER.length) | 0]); }
 
     if (this.cp === 'drive' && (Math.hypot(p.x - ax(6), p.z - sz(5)) < 34 || this.gps.remaining < 840)) {
-      this.cp = 'halfway'; g.audio.coin(6); g.ui.showBanner('HALFWAY!', 'Keep it smooth!', 2, '#8fe39f');
+      this.cp = 'halfway'; this._keepScore(); g.audio.coin(6); g.ui.showBanner('HALFWAY!', 'Keep it smooth!', 2, '#8fe39f');
     }
     if (!this.ravenSeen && van.speed > 6 && (Math.hypot(p.x - ax(6), p.z - sz(8)) < 45 || (this.cp === 'halfway' && this.gps.remaining < 780))) this._raven();
 

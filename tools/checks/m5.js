@@ -1,7 +1,8 @@
-// Mission 5, The Great Escape: Raven on the bike and the van on its way (red lights too); too late at the prison road;
-// the hook, the snapped chain, ripping the door off and Rusty's leap; what a police car sees, the spot meter and the
-// chase; the cones on the minimap; caught and the retry; the garage door, the win; a clean quit; hiding and losing the
-// police; the chain snapping at corners and when the brake comes too late; Normal, and Helper mode after two fails.
+// Mission 5, The Great Escape: Raven on the bike and the van on its way (red lights too); the hook zone, and hooking
+// the van at a red light; too late at the prison road; the hook, the snapped chain, ripping the door off and Rusty's
+// leap; what a police car sees, the spot meter and the chase; the cones on the minimap; caught and the retry; the
+// garage door, the win; a clean quit; hiding and losing the police; the chain snapping at corners and when the brake
+// comes too late; Normal, and Helper mode after two fails.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -74,6 +75,25 @@ module.exports = async (page, assert, shot) => {
   });
   assert(r.stop.speed < 0.3 && r.stop.gap > 6 && r.stop.gap < 16, 'the van stops at a red light (' + r.stop.gap.toFixed(1) + ' m before the crossing\'s middle)');
   assert(r.past > 15, 'and drives on when it turns green');
+
+  // ---------- at a red light: the hook zone on the road behind the van, and the hook works on the stopped van
+  r = await ev(() => {
+    const T = window.__m5, m = T.m(), g = T.g, G = T.G, v = m.van, b = m.bike, z = m.zone, red = (n) => { for (let i = 0; i < n; i++) { g.props.phase = 9; G.step(1); } };
+    T.noTraffic(); T.line(T.sz(11) + 60, 30); red(360);
+    b.place(v.pos.x, v.pos.z + 2.7 + 14, v.yaw); red(20);
+    const far = { stage: m.stage, on: z.visible, color: z.material.color.getHexString(), back: Math.hypot(z.position.x - v.pos.x, z.position.z - v.pos.z) };
+    b.place(v.pos.x, v.pos.z + 2.7 + 6, v.yaw); red(20);
+    const near = { stage: m.stage, van: v.speed, bike: b.speed, color: z.material.color.getHexString(), prompt: g.ui.promptText };
+    G.input.pressed.add('KeyF'); red(1); T.stepUntil(() => m.stage === 'yank', 60, () => { g.props.phase = 9; });
+    const yank = { stage: m.stage, on: z.visible };
+    T.stepUntil(() => m.stage !== 'yank', 30, () => { g.props.phase = 9; G.input.keys.add('KeyS'); }); G.input.keys.clear();
+    const rip = m.stage; T.start();
+    const M = T.m(); return { far, near, yank, rip, again: M.stage, door: M.van.model.parts.panel.visible && !M.loose };
+  });
+  assert((r.far.stage === 'catch' || r.far.stage === 'call') && r.far.on && r.far.color === 'ffe14d' && Math.abs(r.far.back - 9.2) < 0.1, 'a yellow ring on the road ' + r.far.back.toFixed(1) + ' m behind the van shows where the hook can catch');
+  assert(r.near.stage === 'hook' && r.near.van < 0.1 && r.near.bike < 0.5 && r.near.color === '35e06a' && r.near.prompt.includes('hook'), 'waiting in it behind the van at a red light, the ring turns green: press F');
+  assert(r.yank.stage === 'yank' && !r.yank.on && r.rip === 'jump', 'F hooks the stopped van (the ring goes), S rips the door off');
+  assert(r.again === 'call' && r.door, 'and a fresh start puts the door back on');
 
   // ---------- too late
   r = await ev(() => {
@@ -214,7 +234,7 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m5, g = T.g, orig = g.car.update, traffic = g.props._updateCars, own = Object.prototype.hasOwnProperty.call(g.props, '_updateCars');
     const m = T.start(); T.rescue(); m.police._chase(m.police.cops[1]); T.G.step(30);
     const mid = { stage: m.stage, hooked: g.car.update !== orig, guard: g.props._updateCars !== traffic, loose: !!m.loose };
-    T.press('KeyH'); T.G.step(3);
+    T.press('KeyH'); T.press('KeyH'); T.G.step(3);
     const L = g.landmarks;
     return { mid, active: !!g.missions.active, car: g.car.update === orig, traffic: g.props._updateCars === traffic && Object.prototype.hasOwnProperty.call(g.props, '_updateCars') === own,
       hud: !!document.getElementById('m5hud'), kids: g.scene.children.length - T.kids, shirt: g.player.model.mA.color.getHexString(), heads: g.player.model.head.children.length - T.heads, cap: g.player.model.head.children[1].visible,

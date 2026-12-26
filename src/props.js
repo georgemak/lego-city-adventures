@@ -235,6 +235,12 @@ export class Props {
     const aveGreen = this.phase < 7, stGreen = this.phase >= 8 && this.phase < 15;
     this.street.update(this.phase);
     const cars = this.cars;
+    // the player's vehicles (main.js sets this.vehicles): traffic queues behind them like behind another car,
+    // instead of stopping inside one that waits at a red light and shoving it over the line
+    const mine = [];
+    for (const v of this.vehicles ? this.vehicles() : []) {
+      if (v && v.pos && Math.abs(v.pos.y) < 3 && !mine.some((m) => m.v === v)) mine.push({ v, x: v.pos.x, z: v.pos.z, h: v.halfLength || 2.2 });
+    }
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i], L = c.L, d = c.dir;
       let target = c.max;
@@ -250,6 +256,10 @@ export class Props {
         if (o === c || o.L !== L || o.dir !== d) continue;
         const gap = (o.p - c.p) * d;
         if (gap > 0 && gap < 13) target = Math.min(target, Math.max(0, (gap - 7) * 1.6));
+      }
+      for (const m of mine) {
+        const gap = ((L.vert ? m.z - c.z : m.x - c.x) * d) - m.h + 2.2, off = L.vert ? m.x - c.x : m.z - c.z;
+        if (Math.abs(off) < 2.8 && gap > 0 && gap < 13) target = Math.min(target, Math.max(0, (gap - 7) * 1.6));
       }
       c.v = damp(c.v, target, target < c.v ? 5 : 1.5, dt);
       c.p += c.v * d * dt;

@@ -1,7 +1,8 @@
-// Mission 8, Fire Rescue: call 1's bin and the extinguisher; the water cannon (only when parked near a fire, an arc
-// that falls, hits that put fires out); the tank and the hydrant (drains, fills, the hose comes off when the truck
-// drives away); fires that wait for the truck and then grow and spread; the ladder rescue; the danger fail and the
-// retry; night, fireworks and the win; a clean quit; and the cost of ten burning fires.
+// Mission 8, Fire Rescue: call 1's bin and the extinguisher (practice: it waits for the extinguisher and can't be lost);
+// the water cannon (only when parked near a fire, an arc that falls, hits that put fires out) and its key bar, which
+// gains keys as they are taught; the tank and the hydrant (drains, fills, the hose comes off when the truck drives
+// away); fires that wait for the truck and then grow and spread; the ladder rescue ("Rescue first!" as soon as they
+// call); the danger fail and the retry; night, fireworks and the win; a clean quit; and the cost of ten burning fires.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -51,7 +52,8 @@ module.exports = async (page, assert, shot) => {
     const drive = { driving: m.driving, stage: m.stage, siren: m.truck.siren, route: !!m.guide.points };
     const binHp = m.fires.slots[0].hp; T.G.step(120); const waits = m.fires.slots[0].hp === binHp; // 230 m away: no growing yet
     T.arrive(); const fight = m.stage;
-    return { first, doors, board, drive, waits, fight, noHose: (() => { T.press('KeyF'); return !m.hoseOn; })() };
+    const hp1 = m.fires.slots[0].hp; T.G.step(60 * 20); const parked = m.fires.slots[0].hp === hp1 && m.stage === 'fight'; // 20 s at the hut, still in the truck
+    return { first, doors, board, drive, waits, fight, parked, noHose: (() => { T.press('KeyF'); return !m.hoseOn; })() };
   });
   assert(r.first.stage === 'alarm' && r.first.call === 'call1' && r.first.inStation, 'call 1 starts with the alarm in the fire station, next to the truck');
   assert(r.first.shirt === '20242e', 'the hero wears the black firefighter suit');
@@ -59,11 +61,13 @@ module.exports = async (page, assert, shot) => {
   assert(r.drive.driving && r.drive.stage === 'drive' && r.drive.siren && r.drive.route, 'C gets in: siren on, a route to the hot-dog hut');
   assert(r.waits, 'the fire does not grow while the truck is more than 150 m away');
   assert(r.fight === 'fight' && r.noHose, 'parking at the hut starts the fire fight; call 1 has no water cannon');
+  assert(r.parked, 'call 1 is practice: parked at the hut, the bin does not grow until the extinguisher is out');
   r = await ev(() => {
     const T = window.__m8, g = T.g, m = T.m(), p = g.player, bin = m.fires.slots[0];
     T.press('KeyC'); T.G.step(30);
     const ls = m.truck.lockerSpot(p.pos.clone()); T.stand(ls.x, ls.z);
     const prompt = g.ui.promptText; T.press('KeyF'); const has = m.ext.has;
+    const b0 = bin.hp; T.G.step(60 * 40); const practice = { grew: bin.hp > b0 + 20, top: bin.hp, stage: m.stage }; bin.hp = b0; // 40 s holding it, not spraying
     T.stand(bin.pos.x - 3.5, bin.pos.z + 1); p.yaw = Math.atan2(bin.pos.x - p.pos.x, bin.pos.z - p.pos.z);
     const hp = bin.hp; let n = 0;
     for (; n < 600 && bin.burning; n++) { T.G.input.keys.add('KeyF'); T.G.step(1); }
@@ -71,9 +75,10 @@ module.exports = async (page, assert, shot) => {
     const out = !bin.burning, secs = n / 60, soot = m.fires.soot.count;
     T.stepUntil(() => m.stage === 'clear', 120); const clear = m.stage;
     T.stepUntil(() => m.call.n === 2, 600);
-    return { prompt, has, hp, out, secs, soot, clear, next: m.call.id };
+    return { prompt, has, practice, hp, out, secs, soot, clear, next: m.call.id };
   });
   assert(r.prompt.includes('extinguisher') && r.has, 'F at the side locker takes the extinguisher');
+  assert(r.practice.grew && r.practice.top < 99 && r.practice.stage === 'fight', `then the bin grows, but stops short of the fail point (${r.practice.top.toFixed(0)} hp after 40 s): call 1 can't be lost`);
   assert(r.out && r.secs < 5, `foam puts out the bin (${r.hp.toFixed(0)} hp in ${r.secs.toFixed(1)} s), a soot mark stays (${r.soot})`);
   assert(r.clear === 'clear' && r.next === 'call2', 'all clear, then call 2 comes in');
 
@@ -87,7 +92,7 @@ module.exports = async (page, assert, shot) => {
     t.place(c.x, c.z, c.yaw); t.vel.set(6, 0, 0); t.speed = 6; T.G.step(1); T.press('KeyF'); const movingNo = !m.hoseOn; // still rolling
     T.stepUntil(() => t.stopped && m.stage === 'fight', 200);
     const prompt = g.ui.promptText; T.press('KeyF'); T.G.step(60);
-    const on = { hose: m.hoseOn, state: p.state, onLadder: p.pos.y > 3 };
+    const on = { hose: m.hoseOn, state: p.state, onLadder: p.pos.y > 3, keys: m.hud.keysEl.textContent };
     // the stream falls in an arc: a drop shot level comes down on the road
     m.aim.pitch = 0; m.aim.tilt = 0; t.setAim(m.aim.yaw, 0, 0, 0); T.G.step(60);
     const tank0 = m.tank.level; T.hold('KeyF', 30); const fell = [...Array(300).keys()].some((i) => m.cannon.life[i] > 0 && m.cannon.v[i * 3 + 1] < -3);
@@ -97,6 +102,7 @@ module.exports = async (page, assert, shot) => {
   });
   assert(r.farNo && r.movingNo, 'no water cannon too far from a fire or while the truck rolls');
   assert(r.prompt.includes('water cannon') && r.on.hose && r.on.state === 'hose' && r.on.onLadder, 'parked by the fire, F starts hose mode and the hero rides up the ladder');
+  assert(r.on.keys.includes('aim') && r.on.keys.includes('spray') && !r.on.keys.includes('ladder') && !r.on.keys.includes('longer') && !r.on.keys.includes('shorter'), `call 2's key bar shows only aiming and spraying (${r.on.keys})`);
   assert(r.fell, 'the water falls with gravity');
   assert(Math.abs(r.used - 2.5) < 0.6, `spraying uses the tank (${r.used.toFixed(1)} in half a second)`);
   assert(r.out && r.secs < 7, `water on the burning car puts it out (${r.hp0.toFixed(0)} hp in ${r.secs.toFixed(1)} s)`);
@@ -121,9 +127,10 @@ module.exports = async (page, assert, shot) => {
   assert(!r.lit && !r.early && r.spread && r.at >= 29 && r.count === 1, `a window left at full size lights its linked neighbour at 30 hp (spreads counted: ${r.count})`);
   r = await ev(() => {
     const T = window.__m8, m = T.m();
-    T.press('KeyF'); T.G.step(30); const ok = T.fightAll(); T.stepUntil(() => m.stage === 'clear', 200);
-    return { ok, stage: m.stage };
+    T.press('KeyF'); T.G.step(30); const keys = m.hud.keysEl.textContent; const ok = T.fightAll(); T.stepUntil(() => m.stage === 'clear', 200);
+    return { ok, stage: m.stage, keys };
   });
+  assert(r.keys.includes('ladder') && r.keys.includes('longer') && !r.keys.includes('shorter'), 'call 3 adds the ladder keys (W/S, Space) to the key bar');
   assert(r.ok && r.stage === 'clear', 'the ladder and the water cannon put out the kitchen and the rocket');
 
   // ---------- call 4: hydrant and the ladder rescue
@@ -131,6 +138,7 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m8, g = T.g, m = T.m(), t = m.truck, p = g.player;
     T.press('KeyC'); T.stepUntil(() => m.call.n === 4, 600);
     T.arrive();
+    const R = m.rescue, help = { calling: R.calling, obj: m.objText, wp: !!g.ui.waypoint && g.ui.waypoint.pos === R.pos, fires: m.fires.burning };
     const low = m.tank.low, glow = m.hydrants.list.some((h) => h.glow.visible);
     const h = m.hydrants.list[0];
     T.press('KeyC'); T.G.step(30);
@@ -139,14 +147,16 @@ module.exports = async (page, assert, shot) => {
     // drive away: the hose comes off
     T.stand(t.pos.x + 2.6, t.pos.z); T.press('KeyC'); T.hold('KeyW', 40); const off = !m.hoseLine.on && !m.filling;
     const c = m.call.stop; t.place(c.x, c.z, c.yaw); T.G.step(20);
-    return { low, glow, prompt, hose, filled, off };
+    return { help, low, glow, prompt, hose, filled, off };
   });
+  assert(r.help.calling && r.help.fires > 0 && r.help.obj.includes('Rescue first') && r.help.wp, `the worker calls as the truck arrives: "${r.help.obj}" and the pointer is on them, with ${r.help.fires} fires still burning`);
   assert(r.low && r.glow, 'call 4 starts with a low tank and the hydrants glow blue');
   assert(r.prompt.includes('fill') && r.hose && Math.abs(r.filled - 25) < 3, `F at the hydrant connects the hose and fills the tank (+${r.filled.toFixed(1)} a second)`);
   assert(r.off, 'driving off pulls the hose off');
   r = await ev(() => {
     const T = window.__m8, g = T.g, m = T.m(), t = m.truck, R = m.rescue, p = g.player;
     m.tank.fill(); T.press('KeyF'); T.G.step(20);
+    const hose = { obj: m.objText, keys: m.hud.keysEl.textContent };
     T.fightAll();
     const calling = R.calling, waiting = R.state;
     // swing the basket to the window
@@ -155,16 +165,18 @@ module.exports = async (page, assert, shot) => {
     m.aim.yaw = Math.atan2(dx, dz) - t.yaw; m.aim.pitch = Math.atan2(dh, hd); m.aim.ext = Math.max(0, Math.hypot(hd, dh) - 5.2); t.setAim(m.aim.yaw, m.aim.pitch, m.aim.ext);
     T.stepUntil(() => R.near(t.tipPos(p.pos.clone())), 600);
     const near = R.near(t.tipPos(p.pos.clone())), prompt = g.ui.promptText;
-    T.hold('KeyF', 60); const half = R.state; T.hold('KeyF', 80); const riding = R.state;
+    T.hold('KeyF', 60); const half = R.state; T.hold('KeyF', 80); const riding = R.state, keys = m.hud.keysEl.textContent;
     m.aim.pitch = 0; m.aim.ext = 0; t.setAim(m.aim.yaw, 0, 0);
     T.stepUntil(() => R.saved, 900);
-    const time = m.rescueTimes[3];
+    const time = m.rescueTimes[3], wpGone = !g.ui.waypoint;
     T.stepUntil(() => m.stage === 'clear', 200);
-    return { calling, waiting, near, prompt, half, riding, saved: R.saved, time, stage: m.stage };
+    return { hose, calling, waiting, near, prompt, half, riding, keys, saved: R.saved, time, wpGone, stage: m.stage };
   });
+  assert(r.hose.obj.includes('basket') && !r.hose.keys.includes('shorter'), `in hose mode: "${r.hose.obj}", and no Shift on the key bar yet`);
   assert(r.calling && r.waiting === 'waiting', 'the worker calls for help from the window');
   assert(r.near && r.prompt.includes('Hold') && r.half === 'waiting' && r.riding === 'riding', 'with the basket at the window, holding F for 2 s helps them in');
-  assert(r.saved && r.time > 0 && r.stage === 'clear', `lowering the ladder brings them down safe (rescue took ${r.time && r.time.toFixed(1)} s)`);
+  assert(r.keys.includes('shorter'), 'once they ride the basket, Shift joins the key bar for the way down');
+  assert(r.saved && r.time > 0 && r.stage === 'clear' && r.wpGone, `lowering the ladder brings them down safe (rescue took ${r.time && r.time.toFixed(1)} s); the pointer goes`);
 
   // ---------- the danger fail and the retry
   r = await ev(() => {
@@ -207,7 +219,7 @@ module.exports = async (page, assert, shot) => {
     const T = window.__m8, g = T.g;
     const m = T.start('call4'); T.arrive(); T.press('KeyF'); T.G.step(30); T.G.input.keys.add('KeyF'); T.G.step(30); T.G.input.keys.delete('KeyF');
     const busy = { water: m.cannon.alive, fires: m.fires.flames.count };
-    T.press('KeyH'); T.G.step(5);
+    T.press('KeyH'); T.press('KeyH'); T.G.step(5);
     let lights = 0; g.scene.traverse((o) => { if (o.isLight) lights++; });
     const p = g.player;
     return { busy, active: !!g.missions.active, kids: g.scene.children.length - T.kids, lights: lights - T.lights, state: p.state, car: p.car === g.car, hud: !!document.getElementById('m8hud'), sky: !Object.prototype.hasOwnProperty.call(g.sky, 'update'), carHook: !g.car.update.on };

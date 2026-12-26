@@ -13,7 +13,7 @@ import M5 from './m5-escape/index.js';
 import M6 from './m6-jailbreak/index.js';
 import M7 from './m7-delivery/index.js';
 import M8 from './m8-fire/index.js';
-import M9 from './m9-tour/index.js';
+import M9, { CityTourSouth as M9S } from './m9-tour/index.js';
 import M10 from './m10-breakout/index.js';
 import M11 from './m11-medevac/index.js';
 import CarWash from './sq-carwash/index.js';
@@ -31,7 +31,7 @@ export const ADVENTURES = [
   { id: 'm2', kind: 'mission', n: 2, title: 'Taxi Dash', icon: '🚕', color: '#ffc91f', hero: 'Cabbie {name}', start: 'taxiRank', requires: ['m1'],
     blurb: 'Pick up three passengers and beat the clock.', cls: M2 },
   { id: 'm3', kind: 'mission', n: 3, title: 'Ambulance Rescue', icon: '🚑', color: '#1fb8a6', hero: 'Medic {name}', start: 'hospital', requires: ['m1'],
-    blurb: 'Answer five calls and rush patients to the hospital.', cls: M3 },
+    blurb: 'Answer four calls and rush patients to the hospital.', cls: M3 },
   { id: 'm4', kind: 'mission', n: 4, title: 'Prisoner Transport', icon: '🚓', color: '#2c5fd6', hero: 'Officer {name}', start: 'policeStation', requires: ['m1'],
     blurb: 'Drive Rusty Rivers safely to Brick Rock Prison.', cls: M4 },
   { id: 'm5', kind: 'mission', n: 5, title: 'The Great Escape', icon: '🏍️', color: '#b0243a', hero: 'Raven', start: 'diner', requires: ['m4'],
@@ -42,11 +42,13 @@ export const ADVENTURES = [
     blurb: 'Lift the gate and wheel boxes to shops all over town.', cls: M7 },
   { id: 'm8', kind: 'mission', n: 8, title: 'Fire Rescue', icon: '🚒', color: '#d62b1f', hero: 'Firefighter {name}', start: 'fireStation', requires: ['m1'],
     blurb: 'Race to the fires and spray them out with your ladder hose.', cls: M8 },
-  { id: 'm9', kind: 'mission', n: 9, title: 'City Sights Tour', icon: '🚌', color: '#d63a26', hero: 'Driver {name}', start: 'tourSquare', requires: ['m1'],
-    blurb: 'Drive the double-decker tour bus: tourists hop on and off at the sights.', cls: M9 },
-  { id: 'm10', kind: 'mission', n: 10, title: 'The Big Break-Out', icon: '🚁', color: '#0055bf', hero: 'Pilot {name}', start: 'helipad', requires: ['m6'],
+  { id: 'm9', kind: 'mission', n: '9N', title: 'City Tour North', icon: '🚌', color: '#d63a26', hero: 'Driver {name}', start: 'tourSquare', requires: ['m1'],
+    blurb: 'Drive the double-decker tour bus north: the giant duck, Prison Island and the Red Bridge.', cls: M9 },
+  { id: 'm9s', kind: 'mission', n: '9S', title: 'City Tour South', icon: '🚌', color: '#2c7be8', hero: 'Driver {name}', start: 'tourSquare', requires: ['m1'],
+    blurb: 'Drive the double-decker tour bus south: the Blue Bridge, the Ferris wheel and the Rocket Diner.', cls: M9S },
+  { id: 'm10', kind: 'mission', n: 10, title: 'The Big Break-Out', icon: '🚁', color: '#0055bf', hero: 'Pilot {name}', start: 'helipad', requires: ['m6', 'sq-heli'],
     blurb: 'Five prisoners escaped! Find them from the police helicopter with the searchlight.', cls: M10 },
-  { id: 'm11', kind: 'mission', n: 11, title: 'Air Ambulance', icon: '🚑', color: '#069d9f', hero: 'Flight Medic {name}', start: 'hospitalHelipad', requires: ['m3'],
+  { id: 'm11', kind: 'mission', n: 11, title: 'Air Ambulance', icon: '🚑', color: '#069d9f', hero: 'Flight Medic {name}', start: 'hospitalHelipad', requires: ['m3', 'sq-heli'],
     blurb: 'Fly the air ambulance: land at accidents, winch a sailor up, and fly patients to the hospital roof.', cls: M11 },
 
   // ---------- side quests: open from the start ----------
@@ -63,7 +65,7 @@ export const ADVENTURES = [
   { id: 'sq-garbage', kind: 'side', title: 'Garbage Day', icon: '🗑️', color: '#3f9a3c', hero: '{name}', start: 'depot', requires: [],
     blurb: 'Gus is sick and the city smells! Collect the stinky trash.', cls: GarbageDay },
   { id: 'sq-quiz', kind: 'side', title: 'Brick Quiz', icon: '🧮', color: '#ff7a1a', hero: '{name}', start: 'quizKiosk', requires: [],
-    blurb: 'Ten maths questions with bricks to count. A coin for every answer right first time!', cls: BrickQuiz },
+    blurb: 'Maths questions with bricks to count. A coin for every answer right first time!', cls: BrickQuiz },
 ];
 
 export const byId = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));

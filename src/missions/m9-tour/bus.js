@@ -15,6 +15,7 @@ export class TourBus extends PlayerCar {
     super(game.scene, game.world, game.props, game.fx, game.audio, 0xffffff, 0xffffff);
     this.game = game; this.top = top;
     this.allowTurbo = false; this.drift = 0;
+    this.halfLength = 5.2; // traffic queues this far behind the bus's centre (props.js)
     this.ctl = { moveX: 0, moveY: 0, sprint: false, jumpPressed: false, hornPressed: false, handbrake: false };
     this.doors = 0; this.doorsWant = 0; this.kneel = 0; this.smoothX = 0;
     this.lateral = 0; this.decel = 0; this.knocks = 0; // what the tourists feel: sideways push, braking, bumps this frame

@@ -176,7 +176,7 @@ export class Quiz {
     this.el.querySelector('.qbricks').innerHTML = this._picture(a.q, true);
     const word = PRAISE[(Math.random() * PRAISE.length) | 0];
     this._msg(`✔ ${word}`, 'good');
-    g.audio.coin(6); g.audio.speak(`${word} ${explain(a.q)}`, 1.2, 1);
+    g.audio.coin(6); g.audio.speak(`${word} ${explain(a.q)}`, 1.2, 1, true);
     const card = this.el.querySelector('.qcard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('pop');
   }
   _wrong() {
@@ -191,7 +191,7 @@ export class Quiz {
         : q.kind === 'mul' ? "Not quite! Let's count the groups together." : q.kind === 'div' ? "Not quite! Let's share them out together."
           : "Not quite! Let's count the bricks together.";
       this._msg(say.replace("Let's", 'Let’s'), 'hint');
-      g.audio.speak(say, 1.1, 0.95);
+      g.audio.speak(say, 1.1, 0.95, true);
       return;
     }
     a.phase = 'reveal'; a.t = 0; // show the answer and go on
@@ -199,7 +199,7 @@ export class Quiz {
     this.el.querySelector('.qbricks').innerHTML = this._picture(q, true);
     this.el.querySelectorAll('.qopt').forEach((b, i) => b.classList.toggle('yes', a.list[i] === q.answer));
     this._msg(`It’s ${q.answer}! Press F to go on`, 'hint');
-    g.audio.speak(`It's ${q.answer}. ${q.kind === 'time' ? '' : explain(q)} You will get the next one!`, 1.1, 0.95);
+    g.audio.speak(`It's ${q.answer}. ${q.kind === 'time' ? '' : explain(q)} You will get the next one!`, 1.1, 0.95, true);
   }
   // light up the counting pieces one at a time, with their running numbers
   _countStep(dt) {

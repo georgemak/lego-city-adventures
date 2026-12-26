@@ -132,3 +132,38 @@ export class Beacon {
     for (const m of [this.pillar, this.ring]) { m.geometry.dispose(); m.material.dispose(); }
   }
 }
+
+// A taxi-stop sign on the pavement at a pickup: a board with TAXI and the waiting passenger's emoji, facing along
+// the road so it reads from either way. Shows the child the exact spot once the pillar has brought them close.
+export class StopSign {
+  constructor(scene, color) {
+    this.scene = scene; this.color = color;
+    this.canvas = document.createElement('canvas'); this.canvas.width = 256; this.canvas.height = 320;
+    this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.group = new THREE.Group(); this.group.visible = false;
+    this.poleMat = new THREE.MeshLambertMaterial({ color: 0x9aa0aa }); this.boardMat = new THREE.MeshBasicMaterial({ map: this.tex });
+    this.poleGeo = new THREE.CylinderGeometry(0.09, 0.09, 5, 8); this.boardGeo = new THREE.PlaneGeometry(2, 2.5);
+    const pole = new THREE.Mesh(this.poleGeo, this.poleMat); pole.position.y = 2.5; this.group.add(pole);
+    for (const s of [1, -1]) { const b = new THREE.Mesh(this.boardGeo, this.boardMat); b.position.set(0, 3.9, s * 0.1); b.rotation.y = s > 0 ? 0 : Math.PI; this.group.add(b); }
+    scene.add(this.group);
+  }
+  // stop: a kerb spot from stops.js (x, z, yaw in the lane; px, pz on the pavement)
+  set(stop, icon) {
+    const g = this.canvas.getContext('2d'), W = 256, H = 320;
+    g.clearRect(0, 0, W, H); g.fillStyle = this.color; g.strokeStyle = '#1d1530'; g.lineWidth = 12;
+    g.beginPath(); g.roundRect(8, 8, W - 16, H - 16, 28); g.fill(); g.stroke();
+    g.fillStyle = '#1d1530'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 70px Impact, "Arial Black", sans-serif'; g.fillText('TAXI', W / 2, 64);
+    g.fillStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, 202, 84, 0, 7); g.fill(); g.stroke();
+    g.font = '112px "Segoe UI Emoji", "Apple Color Emoji", sans-serif'; g.fillText(icon, W / 2, 208);
+    this.tex.needsUpdate = true;
+    // at the kerb edge, a little ahead of where the passenger waits
+    this.group.position.set(stop.px + (stop.x - stop.px) * 0.3 + Math.sin(stop.yaw) * 2.5, 0.2, stop.pz + (stop.z - stop.pz) * 0.3 + Math.cos(stop.yaw) * 2.5);
+    this.group.rotation.y = stop.yaw; this.group.visible = true;
+  }
+  hide() { this.group.visible = false; }
+  dispose() {
+    this.scene.remove(this.group);
+    this.poleGeo.dispose(); this.boardGeo.dispose(); this.poleMat.dispose(); this.boardMat.dispose(); this.tex.dispose();
+  }
+}

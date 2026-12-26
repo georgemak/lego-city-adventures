@@ -12,7 +12,7 @@ import { RANK, DESTS, HOUSES } from './stops.js';
 import { POOL, LINES, Passenger } from './passengers.js';
 import { TaxiRules } from './rules.js';
 import { Stunts } from './stunts.js';
-import { TaxiHud, Beacon } from './hud.js';
+import { TaxiHud, Beacon, StopSign } from './hud.js';
 
 const FARES = 3;
 // Easy tuning from the brief (a 7-year-old is driving)
@@ -31,7 +31,7 @@ export default class TaxiDash extends Mission {
     this.rnd = mulberry32(this.seed);
     this.taxi = new Taxi(g); this.taxi.place(RANK.x, RANK.z, RANK.yaw);
     this.hud = new TaxiHud(g);
-    this.pickBeacon = new Beacon(g.scene, PICK, TUNE.ring); this.dropBeacon = new Beacon(g.scene, DROP, TUNE.ring);
+    this.pickBeacon = new Beacon(g.scene, PICK, TUNE.ring); this.dropBeacon = new Beacon(g.scene, DROP, TUNE.ring); this.sign = new StopSign(g.scene, PICK);
     this.rules = new TaxiRules(g, this.taxi); this.stunts = new Stunts(g, this.taxi);
     this.passenger = null; this.leaving = [];
     this.fares = []; this.records = []; this.usedPlaces = new Set(); this.usedPeople = new Set();
@@ -69,7 +69,6 @@ export default class TaxiDash extends Mission {
 
   update(dt) {
     const g = this.game, input = g.input;
-    if (input.homePressed) { g.missions.stop(); return; } // H: stop the mission (main then takes the hero home)
     this._vehicleKey(input);
     if (this.driving) g.audio.engine(true, this.taxi.speed, this.taxi.turbo);
     this.lineCD -= dt;
@@ -113,7 +112,7 @@ export default class TaxiDash extends Mission {
     if (this.passenger) { this.passenger.dispose(); this.passenger = null; }
     const P = (this.passenger = new Passenger(g, f.who));
     P.place(f.pick.px, f.pick.pz, Math.atan2(f.pick.x - f.pick.px, f.pick.z - f.pick.pz)); P.waving = true;
-    this.pickBeacon.set(f.pick.x, f.pick.z); this.dropBeacon.hide();
+    this.pickBeacon.set(f.pick.x, f.pick.z); this.dropBeacon.hide(); this.sign.set(f.pick, f.who.icon);
     this.pickPos.set(f.pick.x, 1.5, f.pick.z); this.dropPos.set(f.drop.x, 1.5, f.drop.z);
     g.ui.setWaypoint({ pos: this.pickPos, label: `${f.who.icon} ${f.who.name}`, color: PICK });
     this.left = (20 + f.pickDist / 11) * TUNE.timerMul * this.assist;
@@ -152,7 +151,7 @@ export default class TaxiDash extends Mission {
     const g = this.game, t = this.taxi, f = this.fare;
     this.passenger.show(false); g.audio.door(); t.setBusy(true);
     this.left = (f.rush ? 8 + f.dropDist / 15 : 20 + f.dropDist / 10) * TUNE.timerMul * this.assist;
-    this.pickBeacon.hide(); this.dropBeacon.set(f.drop.x, f.drop.z);
+    this.pickBeacon.hide(); this.sign.hide(); this.dropBeacon.set(f.drop.x, f.drop.z);
     g.ui.setWaypoint({ pos: this.dropPos, label: `${f.drop.icon} ${f.drop.name.replace(/^the /, '')}`, color: DROP });
     this.route = null; this.routeT = 0; this.stage = 'toDropoff';
     if (f.rush) {
@@ -250,11 +249,11 @@ export default class TaxiDash extends Mission {
     if (kind === 'delivery') { t.door(_w); P.place(_w.x, _w.z, t.yaw - Math.PI / 2); P.show(true); }
     P.waving = false; P.calling = false; P.walkTo(P.pos.x + Math.sin(t.yaw) * 25, P.pos.z + Math.cos(t.yaw) * 25, 2.2);
     this.leaving.push({ p: P, t: 8 }); this.passenger = null;
-    t.setBusy(false); this.pickBeacon.hide(); this.dropBeacon.hide(); g.ui.setWaypoint(null); this.hud.timer(null); this.route = null;
+    t.setBusy(false); this.pickBeacon.hide(); this.dropBeacon.hide(); this.sign.hide(); g.ui.setWaypoint(null); this.hud.timer(null); this.route = null;
     this.hud.card(`<h2>OOPS!</h2><div>${reason}</div><div class="hint">💡 ${hint}</div>`
       + `<div class="keys">Press <b>F</b> to try again · <b>H</b> to stop</div>`, '#ff5a1f');
     g.audio.tone(330, 0.25, { to: 160, type: 'triangle', vol: 0.18 });
-    g.audio.speak(`Oops! ${reason}`, 1.2, 1);
+    g.audio.speak(`Oops! ${reason}`, 1.2, 1, true);
     this.stage = 'failed'; this.failKind = kind; this.cardT = 0;
   }
 
@@ -348,7 +347,7 @@ export default class TaxiDash extends Mission {
       p.car = g.car;
     }
     g.ui.setWaypoint(null); g.ui.setPrompt('');
-    this.taxi.dispose(); this.hud.dispose(); this.pickBeacon.dispose(); this.dropBeacon.dispose();
+    this.taxi.dispose(); this.hud.dispose(); this.pickBeacon.dispose(); this.dropBeacon.dispose(); this.sign.dispose();
     if (this.passenger) this.passenger.dispose();
     for (const l of this.leaving) l.p.dispose();
     this.passenger = null; this.leaving.length = 0;

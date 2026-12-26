@@ -135,16 +135,16 @@ export default class FireRescue extends Mission {
   // ---------------------------------------------------------------- talking
   say(who, text, now = false) {
     text = named(text, this.game.save.name || 'friend');
-    if (now) { this.queue.length = 0; this._speak(who, text); }
+    if (now) { this.queue.length = 0; this._speak(who, text, true); }
     else if (this.sayT > 0 || this.queue.length) this.queue.push([who, text]);
     else this._speak(who, text);
   }
   // say something only once per call
   once(key, who, text) { if (this.lines.has(key)) return; this.lines.add(key); this.say(who, text); }
-  _speak(who, text) {
+  _speak(who, text, now = false) {
     const secs = 1.3 + text.length * 0.06;
     this.sayT = secs; this.hud.say(who, text, secs + 0.6);
-    this.game.audio.speak(text, who.pitch, 1);
+    this.game.audio.speak(text, who.pitch, 1, now);
   }
 
   // ---------------------------------------------------------------- calls
@@ -226,7 +226,6 @@ export default class FireRescue extends Mission {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     const g = this.game, input = g.input, t = this.truck;
-    if (input.homePressed) { g.missions.stop(); return; } // H ends the mission; the game then takes the hero home
     this.st += dt;
     if ((this.sayT -= dt) <= 0 && this.queue.length) this._speak(...this.queue.shift());
     this._vehicleKey(input);
@@ -240,7 +239,8 @@ export default class FireRescue extends Mission {
     this.ext.update(dt, input.action && this.onFoot && !this._nearHydrant(), this.fires, this.L.turnTo);
     if (this.ext.has && !this.onFoot && this.game.player.state === 'drive') this.ext.stow();
     const near = this.call && Math.hypot(t.pos.x - this.call.stop.x, t.pos.z - this.call.stop.z) < T.active;
-    const grow = fighting && near && !this.filling && this.stage !== 'alarm';
+    // call 1 is practice: the bin waits for the extinguisher, and never grows big enough to lose
+    const grow = fighting && near && !this.filling && this.stage !== 'alarm' && (this.ci > 0 || (this.ext.has && this.fires.danger < 0.9));
     this.fires.update(dt, g.camera, { grow, rate: this.L.grow, spreadAfter: this.L.spreadAfter, water: this.L.water, foam: this.L.foam });
     for (const e of this.fires.events) this._fireEvent(e);
     this._fill(dt, input);
@@ -369,9 +369,10 @@ export default class FireRescue extends Mission {
 
   // what to do right now, in a few words
   _objective() {
-    const c = this.call, r = this.rescue, p = this.game.player;
+    const c = this.call, r = this.rescue, p = this.game.player, help = r && r.calling && r.state === 'waiting'; // the rescue clock is running
     let o;
     if (r && r.state === 'riding') o = 'Lower the ladder all the way — S and Shift';
+    else if (help) o = this.hoseOn ? `Bring the basket to the ${r.kind === 'cat' ? 'kitty' : 'window'}` : `${r.kind === 'cat' ? '🐱' : '🙋'} Rescue first!`;
     else if (this.fires.allOut && r && !r.saved) o = r.kind === 'cat' ? 'Get the kitty down with the ladder' : 'Rescue the worker with the ladder';
     else if (this.filling) o = 'Filling the tank…';
     else if (this.tank.empty && c.hose) o = 'Fill up at the blue hydrant';
@@ -380,9 +381,8 @@ export default class FireRescue extends Mission {
     else if (this.driving) o = 'Press F for the water cannon';
     else if (this.ext.has) o = 'Hold F to spray the fire';
     else o = 'Get in the truck and use the water cannon';
-    if (r && r.calling && !r.saved && this.hoseOn && this.fires.allOut) o = 'Bring the basket to the window';
-    this._obj(o);
-    if (c.n === 1 && !this.ext.has && this.onFoot) this.spot.set(...this._lockerXZ()); else if (!this.filling && this.tank.low && this.onFoot && c.hose) { const h = this.hydrants.nearest(p.pos); if (h) this.spot.set(h.x, h.z); else this.spot.hide(); } else this.spot.hide();
+    this._obj(o); this._wp(help ? r.pos : null, r && r.kind === 'cat' ? '🐱 Kitty' : '🙋 Help!', '#ffd21f');
+    if (c.n === 1 && !this.ext.has && this.onFoot) this.spot.set(...this._lockerXZ()); else if (!help && !this.filling && this.tank.low && this.onFoot && c.hose) { const h = this.hydrants.nearest(p.pos); if (h) this.spot.set(h.x, h.z); else this.spot.hide(); } else this.spot.hide();
   }
   _lockerXZ() { this.truck.lockerSpot(_o); return [_o.x, _o.z]; }
 
@@ -534,7 +534,14 @@ export default class FireRescue extends Mission {
     t.setAim(this.aim.yaw, this.aim.pitch, this.aim.ext, this.aim.tilt);
     this.camPos.copy(g.camera.position); t.mouthPos(this.camLook);
     g.ui.setPrompt(''); g.audio.tone(300, 0.25, { to: 520, type: 'triangle', vol: 0.12 });
-    this.hud.keys([['Mouse', 'aim'], ['A/D', 'turn'], ['W/S', 'ladder up/down'], ['Space', 'longer'], ['Shift', 'shorter'], ['F', 'spray'], ['C', 'back to driving']]);
+    this.hud.keys(this._hoseKeys());
+  }
+  // only the keys taught so far: aim and spray (call 2), the ladder (call 3), Shift once someone rides it down (call 4)
+  _hoseKeys() {
+    const n = this.call.n, r = this.rescue, list = [['Mouse', 'aim'], ['A/D', 'turn']];
+    if (n >= 3) list.push(['W/S', 'ladder up/down'], ['Space', 'longer']);
+    if (n >= 5 || (r && r.state !== 'waiting')) list.push(['Shift', 'shorter']);
+    return list.concat([['F', 'spray'], ['C', 'back to driving']]);
   }
 
   // back to the driver's seat (drive: sit back in; otherwise just stop riding the ladder)
@@ -580,7 +587,7 @@ export default class FireRescue extends Mission {
 
   _boarded() {
     const r = this.rescue, g = this.game;
-    g.audio.hup(); this.hud.hold(null);
+    g.audio.hup(); this.hud.hold(null); this.hud.keys(this._hoseKeys()); // now with Shift for the way down
     this.say(r.kind === 'cat' ? CAST.cat : CAST.worker, r.kind === 'cat' ? 'Purrr!' : 'Thank you!', true);
     this.say(RADIO, 'Now lower the ladder all the way down — S and Shift!');
   }

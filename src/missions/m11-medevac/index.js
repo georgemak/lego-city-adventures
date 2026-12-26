@@ -20,6 +20,7 @@ const ADA = { name: 'Dr. Ada', face: '👩🏾‍⚕️', color: '#1fb8a6', pitc
 const NOOR = { name: 'Nurse Noor', face: '🧑‍⚕️', color: '#069d9f', pitch: 1.3 };
 const DISPATCH = { name: 'Dispatch', face: '📻', color: '#e8352c', pitch: 1.0 };
 const MATHS_AFTER = new Set([1, 3]);               // a question after this many patients are safe
+const TILT = 0.85;                                 // the camera's tilt (radians) coming in to land or winch
 const SAVED = new Map();                           // comfort scores so far, kept for a retry from a checkpoint
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
@@ -39,7 +40,7 @@ export default class AirAmbulance extends SideQuest {
     this.noor = this._actor('nurse', ROOF_DOOR.x, ROOF_DOOR.z, this.roofY); this.noor.face(PAD.x, PAD.z);
     this.beacon = new Beacon(g.scene, '#ffd21f', 6); this.own(this.beacon);
     this.ring = groundRing(g.scene, 6, 0x35e06a); this.ring.visible = false;
-    this.scene = null; this.patient = null; this.parent = null; this.comfort = 100; this.callT = 0;
+    this.scene = null; this.patient = null; this.parent = null; this.comfort = 100; this.callT = 0; this.look = 0;
     this.mapDraw((ctx, ui) => {
       const c = CALLS[this.k];
       if (c && this.stage === 'call') mapIcon(ctx, ui, c.x, c.z, c.icon, '#ffd21f', 7);
@@ -58,6 +59,7 @@ export default class AirAmbulance extends SideQuest {
     this._meters();
   }
 
+  get checkpoint() { const k = Math.min(this.k, CALLS.length - 1); return k > 0 ? 'call' + (k + 1) : 'start'; }
   get flying() { const p = this.game.player; return p.state === 'drive' && p.car === this.heli; }
 
   _actor(look, x, z, y) { const a = new Actor(this.game, look, { x, z }); if (y != null) { a._ground = () => y; a.place(x, z); } this.extras.push(a); return a; }
@@ -71,6 +73,13 @@ export default class AirAmbulance extends SideQuest {
     const g = this.game, h = this.heli;
     for (const a of this.extras) a.update(dt);
     if (this.patient) this.patient.update(dt);
+    // coming in to land or winch, the camera tilts down so the ring shows round the helicopter (mouse-look still wins);
+    // over the boat it also looks further down, past the tail, at the boat
+    const to = this.stage === 'toHospital' ? { x: PAD.x, y: this.roofY, z: PAD.z } : this.stage === 'call' || this.stage.startsWith('winch') ? CALLS[this.k] : null;
+    const near = !!to && this.flying && !h.landed && Math.hypot(h.pos.x - to.x, h.pos.z - to.z) < 40 && h.pos.y - to.y < 30, k = 1 - Math.exp(-2 * dt);
+    if (near && g.cam.idle > 0.6) g.cam.pitch += (TILT - g.cam.pitch) * k;
+    this.look += ((near && to.kind === 'winch' ? 6 : 0) - this.look) * k;
+    if (this.look > 0.05) { const t = g.cam.target; g.camera.lookAt(t.x, t.y + 0.4 - this.look, t.z); }
     if (this.scene && this.scene.boat) { const b = this.scene.boat; b.rotation.z = Math.sin(this.t * 1.7) * 0.05; b.position.y = Math.sin(this.t * 1.3) * 0.1; }
     // bumps hurt the patient
     if (this.patientAboard || this.stage === 'winchUp') {
@@ -143,7 +152,7 @@ export default class AirAmbulance extends SideQuest {
     this.objective(d > 60 ? `${c.icon} Fly to the ${c.name.toLowerCase()} past the pier` : !over ? '⛵ Hover with the winch (on your right) over the boat' : !low ? (alt >= 26 ? '⬇️ Lower! Under 25 m over the water' : '⬆️ A little higher!') : '🪝 Press F to lower the basket');
     this.game.ui.setPrompt(over && low ? '🪝 Press <b>F</b> to lower the basket' : '');
     if (over && low && this.input.actionPressed) {
-      this.game.ui.setPrompt(''); this.hud.card(null); this.beacon.hide();
+      this.game.ui.setPrompt(''); this.hud.card(null); this.beacon.hide(); this.waypoint(null); // its label would cover the boat
       this.say(ADA, 'Lowering the basket. Hold steady!');
       this.go('winchDown');
     }
@@ -271,7 +280,7 @@ export default class AirAmbulance extends SideQuest {
     kit.celebrate('FLYING DOCTOR!', `All ${CALLS.length} patients safe · comfort ${Math.round(avg)}%${first ? ' · Sticker: Flying Doctor 🚁' : ''}`, '#069d9f', this.heli.pos);
     this.say(ADA, 'Everyone is safe and sound. What a team, {name}!');
     SAVED.clear();
-    this.win({ stars, coins: 20 });
+    this.win({ stars, coins: 20, note: `Comfort ${Math.round(avg)}%${stars < 3 ? ` · Fly gently for ${stars === 2 ? '85' : '60'}% and ${'⭐'.repeat(stars + 1)}` : ''}` });
   }
 
   _fail() {

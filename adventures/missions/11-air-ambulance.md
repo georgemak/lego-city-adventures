@@ -6,7 +6,7 @@
 | Hero | **Flight Medic {name}** — flies the air ambulance; **Dr. Ada** the flight doctor rides along, **Nurse Noor** waits on the hospital roof, **Dispatch** on the radio |
 | Vehicle | a second helicopter, the **air ambulance**: `new HeliVehicle(game, { look: 'medic' })` (same flying as the police one, see below) |
 | Starts at | `hospitalHelipad` (the round pad with the H on the hospital's taller wing, (179, 168), 27.9 m up) |
-| Requires | `m3` (Ambulance Rescue) |
+| Requires | `m3` (Ambulance Rescue) and `sq-heli` (Sky Tour, the flying lesson) |
 | Length | 8–12 minutes (four calls) |
 | Uses | `SideQuest` from `sq-kit` (HUD, speech, `kit.addVehicle`/`removeVehicle`/`enter`, celebrate, coins, stickers), the `Actor` figures of Mission 4, the yellow `Beacon` of Taxi Dash, `game.quiz` for the maths moments |
 
@@ -26,6 +26,7 @@ bridge full of traffic and a prison on an island. The kid flies, Dr. Ada does th
 | Look | White cabin and tail boom, a teal `#069d9f` belly and fin, teal stripes, a teal **star of life** on both sides of the cabin, **AIR AMBULANCE** in teal along both sides of the tail boom. Same shape as the police helicopter (rounded cabin, bubble canopy, skids, two-blade rotor). |
 | Winch | on the right-hand side over the door: a steel arm, a dark pulley, a thin cable and an orange **rescue basket** (1.0 × 1.5 m, railings, a sling). `model.winch.set(len)` lets the cable out (at least 0.5 m). |
 | Flying | as the police helicopter: W/S forward and back, A/D turn, Space up, Shift down, C gets out only on the ground. The key bar adds **F winch**. |
+| Landing camera | within 40 m of where to land or winch, and under 30 m above it, the chase camera tilts down (pitch 0.85) so the ring shows round the helicopter; over the boat it also looks 6 m lower, past the tail, at the boat, and the pointer is cleared once the basket goes down. Mouse-look still wins. |
 | Bumps | a BONK (hitting a building) costs the patient 10 comfort, a hard landing 8 ("Bumpy landing!"), but only while a patient is aboard or riding the basket. |
 
 ## The calls
@@ -75,4 +76,4 @@ minimap. Dispatch reads the call out.
 | `src/missions/m11-medevac/index.js` | the mission (stages, landing and winch rules, comfort, handover, maths, win/fail) |
 | `src/missions/m11-medevac/scenes.js` | the four calls, the new looks (Dr. Ada, Nurse Noor, Lily and her mum, Captain Sal, Dev), the scene props (sailing boat, cars, cones, climbing frame) |
 | `src/vehicles/heli.js` | the `medic` look and the winch (`buildHeliModel(look)`, `new HeliVehicle(game, { look })`) |
-| `tools/checks/m11.js` | start on the roof, the park (outside the ring does nothing), a bump, the handover and fee, the winch (only over the boat, pauses when drifting), the bridge and island landings, the maths moments, the win, a retry from call 3 |
+| `tools/checks/m11.js` | start on the roof, the landing camera (the ring and the boat on screen), the park (outside the ring does nothing), a bump, the handover and fee, the winch (only over the boat, pauses when drifting), the bridge and island landings, the maths moments, the win, a retry from call 3 |

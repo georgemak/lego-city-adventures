@@ -6,6 +6,7 @@
 //   - dirt on the hero's car, cleaned at the car wash
 //   - "ambient" updates for scenery that moves even when no quest runs (Frank flipping sausages, car-wash brushes)
 //   - extra icons on the minimap, and the side-quest HUD (hud.js)
+//   - starting side quests at their counters in free play (spot())
 // REQUEST(WP-A/WP-B): replace the hooks with garage.update / ui markers / player.speedMul … when those exist.
 import * as THREE from 'three';
 import { Mission } from '../mission.js';
@@ -28,6 +29,7 @@ class Kit {
     this.mapDraws = new Set(); // fn(g, ui) drawn over the minimap
     this.buffs = new Map();    // kind → { mul, t, secs, icon, label, color, onEnd }
     this.gravMul = 1;
+    this.spots = []; this.freeT = 0; // where side quests start in free play (spot())
     this.wasDriving = false; this.prevState = game.player.state;
     this.shineT = 0; this.tintT = 0; this.sparkT = 0;
     this._hookCar(); this._hookEngine(); this._hookMap(); this._mudSpots();
@@ -77,6 +79,7 @@ class Kit {
       const v = this.nearest(p.pos);
       if (v) g.ui.setPrompt(`🔑 Press <b>C</b> to ${v.verb || 'drive'} the ${v.label || 'vehicle'}!`);
     }
+    this._spots(dt, input);
     for (const v of this.extras) v.update(dt, input);
     // a vehicle with its own controls shows them in the key bar
     if (p.state === 'drive' && p.car && p.car.keys && g.ui.keys && g.ui.keys.innerHTML !== p.car.keys) g.ui.keys.innerHTML = p.car.keys;
@@ -115,10 +118,32 @@ class Kit {
     g.cam.yaw = v.yaw + Math.PI; g.cam.pitch = 0.3; g.cam.idle = 1;
   }
 
+  // ---------------------------------------------------------------- starting side quests in the world
+  // In free play, standing at a quest's counter (or driving into its lane, drive: true) offers it, and F starts it.
+  // The quest's first frame sees the same F, so one press also orders. cant() may return why not (no coins).
+  spot(id, at, r, text, { drive = false, cant = null } = {}) { this.spots.push({ id, at, r, text, drive, cant }); }
+  _spots(dt, input) {
+    const g = this.g, p = g.player;
+    if (g.missions.active || g.quiz.active) { this.freeT = 0; return; }
+    if ((this.freeT += dt) < 1) return; // not at once: the F that closed a results card must not start the next one
+    const at = p.state === 'drive' ? p.car.pos : p.pos;
+    for (const s of this.spots) {
+      if ((p.state === 'drive') !== s.drive || Math.hypot(at.x - s.at.x, at.z - s.at.z) > s.r || at.y > 4) continue; // not flying over it
+      const why = s.cant && s.cant();
+      g.ui.setPrompt(why || s.text);
+      if (!why && input.actionPressed) g.missions.start(s.id);
+      return;
+    }
+  }
+
   // ---------------------------------------------------------------- buffs
-  // kind 'speed' (run faster) or 'jump' (jump higher). A new buff of the same kind refreshes the old one.
+  // kind 'speed' (run faster) or 'jump' (jump higher). The same kind again (a hot dog after an ice cream) doesn't add
+  // up, so jumps stay sane: the bigger boost wins, and it lasts the longer of the two times.
   buff(kind, mul, secs, { icon = '⭐', label = '', color = '#ffe14d', onEnd = null } = {}) {
-    this.buffs.set(kind, { mul, t: secs, secs, icon, label, color, onEnd });
+    const old = this.buffs.get(kind);
+    const t = Math.max(secs, old ? old.t : 0);
+    if (old && old.mul > mul) { old.t = t; old.secs = Math.max(old.secs, t); return; }
+    this.buffs.set(kind, { mul, t, secs: t, icon, label, color, onEnd });
   }
   hasBuff(kind) { return this.buffs.has(kind); }
   _buffs(dt) {
@@ -220,12 +245,43 @@ export class SideQuest extends Mission {
     this.kit = getKit(this.game); this.hud = this.kit.hud;
     this.hud.coins(this.game.save.coins || 0);
     this._draws = []; this._ambient = []; this._wp = null; this.lockAt = null;
-    this.stage = ''; this.st = 0;
+    this.stage = ''; this.st = 0; this._result = null; this._coins0 = this.game.save.coins || 0;
     this.start(checkpoint);
   }
   start() {}
 
-  _tick(dt) { this.st += dt; super._tick(dt); if (this.lockAt) this._lock(); }
+  // The end: the result is saved at once, then a card shows the stars, the coins earned since the start and an
+  // optional note while the closing line plays. F, or a few seconds, ends the quest.
+  win(result = {}) {
+    if (this._result) return;
+    const g = this.game, earned = (g.save.coins || 0) + (result.coins || 0) - this._coins0;
+    g.missions.record(this.meta.id, result);
+    this._result = result; this._resultT = 0; this.lockAt = null;
+    for (const d of this._draws) this.kit.mapDraws.delete(d);
+    for (const f of this._ambient) this.kit.ambient.delete(f);
+    this.objective(''); this.waypoint(null); this.hud.coins(g.save.coins || 0);
+    this.hud.results({ title: this.meta.title, color: this.meta.color, stars: result.stars, coins: earned, note: result.note });
+  }
+
+  _tick(dt) {
+    if (this._result) { // only the card is left; the quest's own update is over, its figures still move
+      this._resultT += dt;
+      for (const o of this._owned) if (o.update) o.update(dt);
+      if ((this._resultT > 0.8 && this.input.actionPressed) || this._resultT > 8) this.game.missions.stop();
+      return;
+    }
+    this.st += dt; super._tick(dt); if (this.lockAt) this._lock(); this._strand(dt);
+  }
+
+  // A hero who got out on a roof and stepped off can't climb back to the helicopter: after a few seconds down
+  // below it, they are put back beside it.
+  _strand(dt) {
+    const h = this.heli, p = this.game.player;
+    if (!h || p.state === 'drive' || !h.landed || h.pos.y - p.pos.y < 6) { this.strandT = 0; return; }
+    if ((this.strandT = (this.strandT || 0) + dt) < 4) return;
+    this.strandT = 0; p.teleport(h.exitSpot(_v));
+    this.game.fx.sparkle(_v, 0x7fd4ff, 16); this.hud.toast('Back to the helicopter!', '#2c7be8');
+  }
   go(stage) { this.stage = stage; this.st = 0; }
   say(who, text, secs) { this.kit.say(who, text, secs); }
   objective(text) { this.hud.objective(text); }

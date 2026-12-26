@@ -18,6 +18,7 @@ export default class CarWash extends SideQuest {
     const kit = getKit(game);
     wash = buildCarWash(game);
     wash.busy = 0; // 0 idle … 1 washing: how hard the brushes and fans work
+    kit.spot('sq-carwash', PAY, 4, '🫧 Press <b>F</b> to wash your car!', { drive: true, cant: () => (game.save.coins || 0) < PRICE && freeUsed && `🫧 A wash is ${PRICE} 🪙` });
     let t = 0;
     kit.ambient.add((dt) => {
       const p = game.player.pos; t += dt;
@@ -32,7 +33,7 @@ export default class CarWash extends SideQuest {
   start() {
     this.paid = false; this.green = false; this.cust = null; this.blocked = false; this.foam = [];
     this.st8 = STATIONS.map((s) => ({ ...s, state: 'todo', max: 0 }));
-    this.lastPos = null; this.speed = 0; this.fxT = 0;
+    this.lastPos = null; this.speed = 0; this.fxT = 0; this.slipped = false; // missed a spot once, even if redone
     this.waypoint({ x: LANE, z: TUNNEL.z0 - 20 }, '🫧 Car wash', '#2c9be8');
     this.go('arrive');
   }
@@ -128,7 +129,7 @@ export default class CarWash extends SideQuest {
         if (inside) { s.max = Math.max(s.max, this.speed); this._effects(s, v, dt); }
         else if (z >= s.z1) {
           if (s.max <= LIMIT) { s.state = 'done'; g.audio.hello(STATIONS.indexOf(STATIONS.find((x) => x.id === s.id))); this.toast(`${s.icon} ${s.label} ✓`, '#2c9be8'); }
-          else { s.state = 'missed'; g.audio.tone(150, 0.4, { type: 'square', vol: 0.14 }); this.toast('Too fast — you missed a spot!', '#e8352c'); }
+          else { s.state = 'missed'; this.slipped = true; g.audio.tone(150, 0.4, { type: 'square', vol: 0.14 }); this.toast('Too fast — you missed a spot!', '#e8352c'); }
         } else s.state = 'todo'; // backed out the way you came
       }
     }
@@ -179,7 +180,7 @@ export default class CarWash extends SideQuest {
     const first = kit.sticker('sparklyClean');
     kit.celebrate('SPARKLY CLEAN!', first ? 'Sticker: Sparkly Clean ✨' : 'Shiny as new!', '#7fd4ff', v.pos);
     this.say(ATTENDANT, before > 0.3 ? 'Wow, it was SO muddy! Now look at it shine!' : 'Shiny as new! Taxi passengers love a clean car.');
-    this.win({ stars: this.st8.some((s) => s.max > LIMIT) ? 2 : 3, coins: 0 });
+    this.win({ stars: this.slipped ? 2 : 3, coins: 0 });
   }
 
   end() {

@@ -6,6 +6,7 @@ import { ISLAND } from './city/prison-island.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; // a best time on the select cards
 const KEYS_FOOT = '<b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>C</b> car · <b>Q/E</b> turn · <b>H</b> back to start · <b>P</b> pause';
 const KEYS_CAR = '<b>W/S</b> drive · <b>A/D</b> steer · <b>Shift</b> turbo · <b>Space</b> handbrake · <b>B</b> horn · <b>C</b> get out · <b>H</b> back to start · <b>P</b> pause';
 export const SHIRTS = ['#e8352c', '#ff7a1a', '#ffd21f', '#35b85a', '#2c7be8', '#8a4be8', '#ff5fa2', '#20242e'];
@@ -44,6 +45,7 @@ export class UI {
         <div class="card">
           <h1 class="small">PAUSED</h1>
           <button id="resumeBtn">KEEP PLAYING</button>
+          <button id="cpBtn" class="wide hidden">↺ Back to the checkpoint</button><button id="againBtn" class="wide hidden">⏮ Start the adventure again</button><button id="leaveBtn" class="wide hidden">🚪 Leave the adventure</button>
           <button id="advBtn" class="wide">🗺️ Choose an adventure</button>
           <div class="opts">
             <button id="optMusic"></button><button id="optVoice"></button><button id="optQuality"></button><button id="optTime"></button><button id="optFull">⛶ Full screen</button><button id="optHome">🏠 Back to the start</button><button id="optAge"></button>
@@ -96,6 +98,7 @@ export class UI {
     for (const id of ['optMusic', 'optVoice', 'optQuality', 'optTime', 'optFull', 'optHome', 'optAge']) $('#' + id).onclick = () => this.onOption && this.onOption(id);
     // adventure select
     $('#advBtn').onclick = () => this.onAdventures && this.onAdventures();
+    for (const [id, what] of [['cpBtn', 'checkpoint'], ['againBtn', 'again'], ['leaveBtn', 'leave']]) $('#' + id).onclick = () => this.onAdventure && this.onAdventure(what);
     $('#selBack').onclick = () => this.onSelectBack && this.onSelectBack();
     $('#freeBtn').onclick = () => this.onFreePlay && this.onFreePlay();
     this.select.addEventListener('focusin', (e) => { const b = e.target.closest('.nav'); if (b) this._selInfo(b); });
@@ -110,7 +113,7 @@ export class UI {
   }
 
   // ---------- adventure select ----------
-  // cards: [{ meta, locked, reason, ready, done, stars, hero }] from MissionManager.card()
+  // cards: [{ meta, locked, reason, ready, done, stars, best, resume, hero }] from MissionManager.card()
   showSelect(cards, coins) {
     this.selCards = cards;
     $('#selCoins').textContent = `🪙 ${coins}`;
@@ -118,8 +121,8 @@ export class UI {
       const m = c.meta, b = document.createElement('button');
       b.className = 'tile nav' + (c.locked ? ' locked' : '') + (c.done ? ' done' : '');
       b.dataset.id = m.id; b.style.setProperty('--c', m.color);
-      const stars = c.done ? '⭐'.repeat(c.stars) + '☆'.repeat(3 - c.stars) : '';
-      const badge = c.locked ? '🔒' : !c.ready ? '<span class="soon">SOON</span>' : c.done ? '✅' : '';
+      const stars = c.done ? '⭐'.repeat(c.stars) + '☆'.repeat(3 - c.stars) + (c.best ? ` ⏱️${mmss(c.best)}` : '') : '';
+      const badge = c.locked ? '🔒' : !c.ready ? '<span class="soon">SOON</span>' : c.resume ? '⏩' : c.done ? '✅' : ''; // ⏩ carries on from a checkpoint
       b.innerHTML = `${m.n ? `<span class="num">${m.n}</span>` : ''}<span class="badge">${badge}</span>`
         + `<span class="ico">${m.icon}</span><span class="t">${m.title}</span><span class="stars">${stars}</span>`;
       b.onclick = () => { if (c.locked) this._selLocked(b, c); else if (this.onPick) this.onPick(m.id); };
@@ -136,7 +139,8 @@ export class UI {
     const info = $('#selInfo'), c = this.selCards.find((x) => x.meta.id === b.dataset.id);
     if (!c) { info.innerHTML = b.dataset.id === 'free' ? '🏙️ <b>Free Play</b> — drive, run and jump anywhere you like.' : ''; return; }
     const m = c.meta;
-    const state = c.locked ? `🔒 ${c.reason}` : !c.ready ? '🚧 Coming soon — pick it to see where it starts!' : c.done ? '✅ Done! Play again for more stars.' : '▶ Ready to play!';
+    const best = c.best ? ` Best time ${mmss(c.best)}.` : '';
+    const state = c.locked ? `🔒 ${c.reason}` : !c.ready ? '🚧 Coming soon — pick it to see where it starts!' : c.resume ? '⏩ Carries on from where you stopped. (Pause, then “Start the adventure again” to begin anew.)' : c.done ? `✅ Done!${best} Play again for more stars.` : '▶ Ready to play!';
     info.innerHTML = `${m.icon} <b>${m.title}</b> · You are <b>${c.hero}</b><br>${m.blurb}<br><span class="state">${state}</span>`;
   }
 
@@ -181,6 +185,9 @@ export class UI {
   setPrompt(text) { if (text === this.promptText) return; this.promptText = text; this.prompt.innerHTML = text; this.prompt.classList.toggle('on', !!text); }
   setDriving(on) { if (on === this.driving) return; this.driving = on; this.keys.innerHTML = on ? KEYS_CAR : KEYS_FOOT; }
   setHint(text) { if (text === this.hintText) return; this.hintText = text; this.hint.innerHTML = text || ''; this.hint.classList.toggle('on', !!text); }
+  // the pause menu's adventure buttons: null hides them, restart shows "back to the checkpoint" too
+  setAdventure(a) { $('#cpBtn').classList.toggle('hidden', !(a && a.restart)); $('#againBtn').classList.toggle('hidden', !a); $('#leaveBtn').classList.toggle('hidden', !a); }
+
   showBanner(big, sub = '', secs = 3.2, color = '#ffe14d') {
     this.banner.querySelector('.big').textContent = big; this.banner.querySelector('.sub').textContent = sub;
     this.banner.style.setProperty('--c', color); this.banner.classList.remove('on'); void this.banner.offsetWidth; this.banner.classList.add('on'); this.bannerT = secs;

@@ -103,11 +103,26 @@ module.exports = async (page, assert, shot) => {
     const how = G.missions.start('sq-quiz'); G.setMode('play'); G.step(3);
     G.player.teleport({ x: 14, y: 0.5, z: 28.2 }); G.player.pos.set(14, 0.2, 28.2); G.step(20);
     G.input.pressed.add('KeyF'); G.step(1);
-    for (let i = 0; i < 600 && G.missions.active; i++) G.step(1);
-    return { how, done: !G.missions.active, prog: s.progress['sq-quiz'], coins: s.coins, sticker: (s.stickers || []).includes('mathsStar') };
+    const card = () => !!document.querySelector('#sqhud .results.on'), finish = () => { const shown = card(); G.step(50); G.input.pressed.add('KeyF'); G.step(2); return shown && !G.missions.active; }; // the results card, then F
+    for (let i = 0; i < 600 && !card(); i++) G.step(1);
+    return { how, done: finish(), prog: s.progress['sq-quiz'], coins: s.coins, sticker: (s.stickers || []).includes('mathsStar') };
   });
   assert(r.how === 'started' && r.done && r.prog && r.prog.stars === 3, 'Brick Quiz: ten questions answered, three stars');
   assert(r.coins === 30 && r.sticker, 'ten coins and the Maths Star sticker (' + r.coins + ' coins)');
+
+  // ---- the kiosk for a 4-year-old: five questions, still three stars when all are right
+  r = await ev(() => {
+    const G = window.__game, s = G.g.save; s.coins = 20; G.quiz.setAge(4);
+    G.missions.start('sq-quiz'); G.step(3); const m = G.missions.active;
+    G.player.teleport({ x: 14, y: 0.5, z: 28.2 }); G.player.pos.set(14, 0.2, 28.2); G.step(20); const prompt = G.ui.promptText;
+    G.input.pressed.add('KeyF'); G.step(1);
+    for (let i = 0; i < 600 && !m._result; i++) G.step(1);
+    const out = { prompt, rounds: m.rounds, asked: m.n, stars: m._result && m._result.stars, coins: s.coins };
+    G.step(50); G.input.pressed.add('KeyF'); G.step(2); G.quiz.setAge(7);
+    return out;
+  });
+  assert(r.rounds === 5 && r.asked === 5 && r.prompt.includes('5 questions'), 'age 4: Brick Quiz asks five questions (' + r.asked + ')');
+  assert(r.stars === 3 && r.coins === 25, 'five right first time: three stars and five coins (' + r.coins + ' coins)');
 
   // ---- the money question at Frank's, answered on the card
   r = await ev(() => {

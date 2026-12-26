@@ -40,5 +40,4 @@ export const PLACES = Object.fromEntries([
 // Ways through the city that more than one adventure drives: crossings [avenue, street] in order.
 export const ROUTES = {
   m4Transport: [[3, 15], [3, 12], [6, 12], [6, 5], [1, 5], [1, 1]], // police station gate → prison gate (Mission 4; Mission 5's van)
-  m9Tour: [[5, 12], [5, 10], [3, 10], [3, 5], [8, 5], [8, 1], [9, 1], [9, 21], [4, 21], [4, 13], [7, 13], [7, 11], [4, 11], [4, 12]], // the tour bus loop from Tower Square (Mission 9)
 };

@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { SideQuest } from '../sq-kit/index.js';
 import { mapIcon, groundRing } from '../sq-kit/bits.js';
-import { policeHeli, PAD } from '../sq-heli/index.js';
-import { mulberry32 } from '../../util.js';
+import { policeHeli, PAD, buildHoop, RADIUS } from '../sq-heli/index.js';
+import { mulberry32, angleDiff } from '../../util.js';
 import { Searchlight } from './searchlight.js';
 import { FUGITIVES, Fugitive, pickRoof } from './fugitives.js';
 
@@ -18,6 +18,7 @@ const AREA = NORMAL ? 90 : 70;           // the search circle's radius
 const HINT = 150;                        // Easy: the ❗ over a fugitive shows when the helicopter is this close
 const CHIEF = { name: 'Chief Marlow', face: '👮', color: '#4f86ff', pitch: 0.8 };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const _v = new THREE.Vector3();
 
 export default class BigBreakOut extends SideQuest {
   static checkpoints = ['start'];
@@ -34,6 +35,13 @@ export default class BigBreakOut extends SideQuest {
     this.rnd = mulberry32(1010); this.k = -1; this.f = null; this.caught = 0; this.time = 0; this.lock = 0; this.started = false;
     this.area = null; this.areaT = 0; this.ring = null;
     this.roof = pickRoof(g.world, FUGITIVES[4].near);
+    // never flown the Sky Tour: first one hoop, up high ahead and to the right of the pad, while the Chief says the controls
+    this.hoop = null;
+    if (!g.missions.isDone('sq-heli')) {
+      const hoop = (this.hoop = buildHoop(g.scene)); this.own({ dispose: () => g.scene.remove(hoop.g) });
+      hoop.g.position.set(PAD.x + 30, 16, PAD.z - 30); hoop.g.rotation.y = Math.PI * 0.75; // fly through it away from the pad
+      this.hoopN = new THREE.Vector3(1, 0, -1).normalize(); this.prevD = null; this.wstep = 0;
+    }
     this.mapDraw((ctx, ui) => {
       const a = this.area;
       if (a) {
@@ -42,6 +50,7 @@ export default class BigBreakOut extends SideQuest {
         ctx.beginPath(); ctx.arc(x, z, r, 0, 7); ctx.fill(); ctx.stroke();
         mapIcon(ctx, ui, a.x, a.z, '🔍', '#ffffff', 6);
       }
+      if (this.stage === 'warmup') mapIcon(ctx, ui, this.hoop.g.position.x, this.hoop.g.position.z, '⭕', '#ffd21f', 6);
       mapIcon(ctx, ui, PAD.x, PAD.z, '🅷', '#ffffff', 5);
     });
     g.ui.showBanner('THE BIG BREAK-OUT', 'Hop in the police helicopter!', 3.2, '#0055bf');
@@ -67,8 +76,10 @@ export default class BigBreakOut extends SideQuest {
       case 'board':
         this.objective('🚁 Hop in the police helicopter (C)');
         this.waypoint(h.pos, '🚁 Helicopter', '#0055bf');
-        if (this.flying) { this.started = true; this._next(); }
+        if (this.flying && this.hoop) { this.go('warmup'); this.waypoint(this.hoop.g.position, '⭕ Warm-up hoop', '#ffd21f'); this.say(CHIEF, 'First, a warm-up through the hoop! Hold Space to go up.'); }
+        else if (this.flying) { this.started = true; this._next(); }
         break;
+      case 'warmup': this._warmup(); break;
       case 'hunt': this._hunt(dt); break;
       case 'gotcha':
         if (this.f.finished) this._next();
@@ -83,6 +94,24 @@ export default class BigBreakOut extends SideQuest {
         if (this.st > 0.8 && this.input.actionPressed) { g.missions.start(this.meta.id); return; }
         break;
     }
+  }
+
+  // the warm-up hoop: up, turn, forward, each said once when it is the next thing to do; the hunt's clock waits
+  _warmup() {
+    const g = this.game, h = this.heli, hoop = this.hoop, c = hoop.g.position, n = this.hoopN;
+    hoop.g.scale.setScalar(1 + Math.sin(this.t * 5.5) * 0.04);
+    if (!this.flying) { this.objective('🚁 Get back in the helicopter (C)'); return; }
+    const high = h.pos.y > c.y - 6, facing = Math.abs(angleDiff(h.yaw, Math.atan2(c.x - h.pos.x, c.z - h.pos.z))) < 0.35, step = !high ? 0 : !facing ? 1 : 2;
+    if (step > this.wstep) { this.wstep = step; this.say(CHIEF, step === 1 ? 'Good! Now press A or D to turn, until the hoop is in front of you.' : 'Now hold W to fly forward, through the hoop!'); }
+    this.objective(['⬆️ Warm-up: hold Space to go up', '↪️ Turn with A or D to face the hoop', '⬆️ Hold W to fly through the hoop'][step]);
+    const q = _v.set(h.pos.x, h.pos.y + 1.6, h.pos.z).sub(c), d = q.dot(n);
+    if (this.prevD != null && Math.sign(d) !== Math.sign(this.prevD) && q.addScaledVector(n, -d).length() < RADIUS + 0.5) {
+      g.audio.coin(4); g.fx.confetti(c, 70); g.fx.pop('DING!', _v.copy(c).setY(c.y + RADIUS + 2), '#ffd21f', 3.4);
+      hoop.g.visible = false; this.hoop = null;
+      this.say(CHIEF, "Great flying, pilot! Now let's catch those prisoners!");
+      this.started = true; this._next(); return;
+    }
+    this.prevD = d;
   }
 
   // the next fugitive: the Chief's call and a search circle round where they were last seen
@@ -165,7 +194,7 @@ export default class BigBreakOut extends SideQuest {
     const first = kit.sticker('skyCop');
     kit.celebrate('SKY COP!', `All 5 caught in ${clock(t)}${first ? ' · Sticker: Sky Cop 🚁' : ''}`, '#4f86ff', this.heli.pos);
     this.say(CHIEF, 'All five prisoners are back behind bars. You are a real Sky Cop, {name}!');
-    this.win({ stars, coins: 25 });
+    this.win({ stars, coins: 25, note: `All 5 caught in ${clock(t)}${stars < 3 ? ` · Under ${stars === 2 ? '6:00' : '9:00'} for ${'⭐'.repeat(stars + 1)}` : ''}` });
   }
 
   _fail() {

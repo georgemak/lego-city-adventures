@@ -35,8 +35,13 @@ export const DESTS = Object.fromEntries([
   dest('site', 'the Building Site', '🏗️', kerb('s', 16, bx(7) + 32, 1)),
 ].map((d) => [d.id, d]));
 
-// a front door in the middle of every side of every ordinary block (not the park, not a landmark)
-const DOORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'white'];
+// what a passenger names their taxi stop after: the places above, plus a few for the corners far from all of them
+const MARKS = Object.values(DESTS).map((d) => ({ name: d.name, x: d.px, z: d.pz })).concat([['prison', 'Brick Rock Prison'],
+  ['depot', 'the City Depot'], ['iceCream', 'the ice-cream van'], ['northBridge', 'the North Bridge'], ['southBridge', 'the South Bridge']]
+  .map(([id, name]) => ({ name, ...PLACES[id].pos })));
+
+// a taxi stop in the middle of every side of every ordinary block (not the park, not a landmark), named after the
+// nearest landmark: no ordinary building has a door to look for
 function houses() {
   const skip = new Set(['4,12']); // the Big Tower
   for (const p of Object.values(PLACES)) if (p.block) skip.add(p.block.join(','));
@@ -48,10 +53,10 @@ function houses() {
       ['n', stEdge(i, j), kerb('s', j, cx, 1)], ['s', stEdge(i, j + 1), kerb('s', j + 1, cx, -1)],
       ['w', aveEdge(i, j), kerb('a', i, cz, 1)], ['e', aveEdge(i + 1, j), kerb('a', i + 1, cz, -1)],
     ];
-    faces.forEach(([f, ok, k], n) => {
+    faces.forEach(([f, ok, k]) => {
       if (!ok || named.some((d) => Math.hypot(d.x - k.x, d.z - k.z) < 40)) return;
-      const door = DOORS[(i * 7 + j * 3 + n * 5) % DOORS.length];
-      out.push({ id: `h${i}.${j}${f}`, name: `the ${door} door`, icon: '🏠', ...k });
+      const d = (m) => Math.hypot(m.x - k.px, m.z - k.pz), m = MARKS.reduce((a, b) => (d(b) < d(a) ? b : a));
+      out.push({ id: `h${i}.${j}${f}`, name: `the taxi stop ${d(m) < 120 ? 'by' : 'near'} ${m.name}`, icon: '🏠', ...k });
     });
   }
   return out;

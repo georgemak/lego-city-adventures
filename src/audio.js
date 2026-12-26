@@ -38,9 +38,9 @@ export class AudioSys {
     this._timer = setInterval(() => this._schedule(), 90);
   }
 
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.9; if (m && window.speechSynthesis) speechSynthesis.cancel(); }
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.9; if (m) this.hush(); }
   setMusic(on) { this.musicOn = on; if (this.music) this.music.gain.value = on ? 0.5 : 0; }
-  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); if (window.speechSynthesis) speechSynthesis.cancel(); }
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); this.hush(); }
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
 
   tone(freq, dur, o = {}) {
@@ -135,19 +135,45 @@ export class AudioSys {
   }
   firework() { this.tone(300, 0.35, { to: 1400, vol: 0.12 }); this.noise(0.5, { f: 1200, to: 200, type: 'lowpass', vol: 0.35, delay: 0.35 }); }
 
-  speak(text, pitch = 1, rate = 1) {
+  // A line waits for the one being spoken instead of cutting it off. At most two lines wait (the oldest is dropped),
+  // so the voice never falls far behind the game. `now` is for what must be heard at once (a fail, an answer):
+  // it stops the line being spoken and drops the waiting ones.
+  speak(text, pitch = 1, rate = 1, now = false) {
     if (!this.voiceOn || this.muted || !window.speechSynthesis) return;
+    const line = { text: text.replace(/[^\w\s.,!?'-]/g, ''), pitch, rate }, q = this._lines || (this._lines = []);
+    if (now) { q.length = 0; this._say(line, true); return; }
+    if (!this._talking) { this._say(line, false); return; }
+    if (q.some((l) => l.text === line.text) || this._talking.text === line.text) return;
+    q.push(line); if (q.length > 2) q.shift();
+  }
+  hush() {
+    if (this._lines) this._lines.length = 0;
+    this._talking = null; clearTimeout(this._sayTimer);
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+  _say(line, cut) {
     try {
       const ss = window.speechSynthesis;
-      ss.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?'-]/g, ''));
+      if (cut) ss.cancel();
+      const u = new SpeechSynthesisUtterance(line.text);
       if (!this._voice) {
         const vs = ss.getVoices();
         this._voice = vs.find((v) => /en[-_]US/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
       }
       if (this._voice) u.voice = this._voice;
-      u.pitch = pitch; u.rate = rate; u.volume = 0.95;
+      u.pitch = line.pitch; u.rate = line.rate; u.volume = 0.95;
+      const me = { u, text: line.text };
+      const done = () => {
+        if (this._talking !== me) return; // a line cut off by `now` or hush()
+        this._talking = null; clearTimeout(this._sayTimer);
+        const next = this._lines.shift();
+        if (next && this.voiceOn && !this.muted) this._say(next, false);
+      };
+      u.onend = u.onerror = done;
+      clearTimeout(this._sayTimer); // some browsers never send onend: hand on the queue after a generous guess
+      this._sayTimer = setTimeout(done, ((2 + line.text.length / 9) / line.rate) * 1000);
+      this._talking = me;
       ss.speak(u);
-    } catch (e) { /* speech not available */ }
+    } catch (e) { this._talking = null; /* speech not available */ }
   }
 }

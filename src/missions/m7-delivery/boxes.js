@@ -7,14 +7,39 @@ import * as THREE from 'three';
 import { makeCanvas, canvasTex } from '../../textures.js';
 import { emojiSprite } from '../sq-kit/bits.js';
 
+// what the shops can order (index.js picks each run's orders from these); older emoji, so every computer draws them
 export const PICTURES = {
+  // the toy shop's toys
   raceCar: { label: 'race car', emoji: '🏎️' },
+  robot: { label: 'robot', emoji: '🤖' },
+  ball: { label: 'ball', emoji: '⚽' },
+  train: { label: 'train', emoji: '🚂' },
+  dino: { label: 'dinosaur', emoji: '🦖' },
+  puzzle: { label: 'puzzle', emoji: '🧩' },
+  // the building site's tools and bricks
   excavator: { label: 'excavator', emoji: null }, // drawn by hand: there is no digger emoji
+  bricks: { label: 'bricks', emoji: '🧱' },
+  hammer: { label: 'hammer', emoji: '🔨' },
+  spanner: { label: 'spanner', emoji: '🔧' },
+  toolbox: { label: 'toolbox', emoji: '🧰' },
+  // the car wash shop's cleaning things
   sponge: { label: 'sponge', emoji: '🧽' },
+  soap: { label: 'soap', emoji: '🧼' },
+  shampoo: { label: 'shampoo', emoji: '🧴' },
+  broom: { label: 'broom', emoji: '🧹' },
+  // Pip's birthday presents
   spaceship: { label: 'spaceship', emoji: '🚀' },
   teddy: { label: 'teddy', emoji: '🧸' },
   party: { label: 'party', emoji: '🎉' },
+  present: { label: 'present', emoji: '🎁' },
+  balloon: { label: 'balloon', emoji: '🎈' },
+  unicorn: { label: 'unicorn', emoji: '🦄' },
+  crown: { label: 'crown', emoji: '👑' },
+  // the fire station's big box
   fireTruck: { label: 'fire truck', emoji: '🚒' },
+  extinguisher: { label: 'fire extinguisher', emoji: '🧯' },
+  helmet: { label: 'helmet', emoji: '⛑️' },
+  siren: { label: 'siren', emoji: '🚨' },
   crate: { label: 'empty crate', emoji: '📦' },
 };
 export const SMALL = 0.5, BIG = 0.9;

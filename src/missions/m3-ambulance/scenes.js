@@ -1,5 +1,5 @@
-// The five calls of Mission 3. Each has two places it can happen (seeded), the patients with what hurts and how to help,
-// and the little scene built around them (a skate spot, a fallen ladder, dropped bikes …).
+// The four calls of Mission 3. Each has two places it can happen (seeded), the patients with what hurts and how to help,
+// and the little scene built around them (a hot-dog table, a fallen ladder, dropped bikes …).
 import * as THREE from 'three';
 import { ax, sz, bz } from '../../world.js';
 import { M, part, group, box, cyl, sphere, torus, addOutline } from '../../models.js';
@@ -11,17 +11,6 @@ const mat = (c) => { if (!mats.has(c)) mats.set(c, M(c, { roughness: 0.7 })); re
 // a scene prop group on the ground at (x, z), built by fn(group)
 function prop(scene, x, z, ry, fn, y = G) { const g = group(scene, x, y, z); g.rotation.y = ry; fn(g); addOutline(g, 0.03); return g; }
 
-function skateSpot(scene, x, z) {
-  const ramp = (px, pz, ry) => prop(scene, px, pz, ry, (g) => {
-    const s = part(g, box(2.6, 0.12, 2.6), mat(0x8a93a3), 0, 0.55, 0); s.rotation.x = -0.42;
-    for (const sx of [-1.2, 1.2]) part(g, box(0.1, 1.0, 2.4), mat(0x5a6270), sx, 0.45, 0);
-  });
-  return [
-    ramp(x - 6, z - 3, 0.2), ramp(x - 6, z + 4, Math.PI + 0.2),
-    prop(scene, x - 3, z + 0.5, 0.3, (g) => { for (const sx of [-1.4, 1.4]) part(g, cyl(0.06, 0.06, 1.0, 8), mat(0xc9ced6), sx, 0.5, 0); part(g, cyl(0.05, 0.05, 3.2, 8), mat(0xe8352c), 0, 1.0, 0).rotation.z = Math.PI / 2; }),
-    prop(scene, x + 1.4, z - 0.4, 0.6, (g) => { part(g, box(0.5, 0.07, 1.5), mat(0x8a4be8), 0, 0.16, 0); for (const px of [-0.2, 0.2]) for (const pz of [-0.5, 0.5]) part(g, cyl(0.08, 0.08, 0.06, 8), mat(0xffd21f), px, 0.08, pz).rotation.z = Math.PI / 2; }),
-  ];
-}
 function ladder(scene, x, z, ry) {
   return [
     prop(scene, x, z, ry, (g) => {
@@ -54,7 +43,6 @@ function pierStall(scene, x, z) {
 // look helpers
 const SK = { light: 0xffe2c8, tan: 0xf2c296, brown: 0xb07a4e, dark: 0x8a5a3a };
 const P = {
-  skater: { shirt: 0x8a4be8, pants: 0x3a3f55, skin: SK.light, hair: 0xe8662c, hat: 'helmet', helmetColor: 0xe8452c },
   cleaner: { shirt: 0x2c9be8, pants: 0x3a3f55, skin: SK.brown, hair: 0x1d1530, hat: 'cap', capColor: 0x2c9be8 },
   champ: { shirt: 0xf2a6c4, pants: 0x5a3c28, skin: SK.tan, hair: 0x5a3c28, scale: 1.12, apron: 0xfff2dc },
   cyclistA: { shirt: 0xffd21f, pants: 0x20242e, skin: SK.dark, hair: 0x1d1530, hat: 'helmet', helmetColor: 0x35b85a },
@@ -63,14 +51,20 @@ const P = {
 };
 
 // treat: type 'hold' (secs) | 'press' (times) | 'beat' (times); label on the button; icon; line = what they say
+// gift: a little present while Sam gets the stretcher (one F, a bit more heart); what = for Sam's line, line = their thanks
+const TEDDY = { what: 'a teddy', label: 'Give a teddy', icon: '🧸' }, JUICE = { what: 'a juice box', label: 'Give a juice box', icon: '🧃' };
+const STICKER = { what: 'a brave sticker', label: 'Give a brave sticker', icon: '🦁' }; // a lion, not a star: stars are the score
+// The hot dogs come first: the shortest drive (about 350 m), so the first call is for learning the siren and the care
+// routine (extraTime: more heart for that). The later calls are longer drives.
 export const CALLS = [
   {
-    id: 'skater', title: 'Skater down!', icon: '🛹', intro: 'A skater scraped a knee at {place}.', extraTime: 30,
+    id: 'hotdogs', title: 'Too many hot dogs!', icon: '🌭', intro: 'The hot-dog champion has a tummy ache at {place}.', extraTime: 30,
     places: [
-      { label: 'the skate spot in the park', stop: kerb('a', 3, -180, 1), spot: [{ x: -108, z: -180 }], decor: (s) => skateSpot(s, -100, -180) },
-      { label: 'the park\'s north path', stop: kerb('s', 5, -20, 1), spot: [{ x: -20, z: -446 }], decor: (s) => skateSpot(s, -14, -438) },
+      { label: "Frank's Hot Dog Hut", stop: kerb('s', 10, 8, -1), spot: [{ x: 5, z: -57 }], decor: (s) => contest(s, 5, -60) },
+      { label: 'the park gate', stop: kerb('s', 10, -14, -1), spot: [{ x: -16, z: -57 }], decor: (s) => contest(s, -16, -60) },
     ],
-    patients: [{ who: 'Zip the skater', pitch: 1.4, look: P.skater, pose: 'sit', hurt: 'Ow, ow! My knee!', thanks: 'That feels better! Thanks!', treat: { type: 'hold', secs: 1.5, label: 'Bandage the knee', icon: '🩹' } }],
+    patients: [{ who: 'Hungry Hugo', pitch: 0.85, look: P.champ, pose: 'belly', hurt: 'I ate eleven hot dogs… ooooh.', thanks: '*BUUURP!* Oh! Much better!', treat: { type: 'press', times: 3, label: 'Give some water', icon: '💧' }, burp: true,
+      gift: { ...TEDDY, line: 'A teddy! Hugs make tummies better.' } }],
   },
   {
     id: 'ladder', title: 'Ladder tumble', icon: '🪜', intro: 'A window cleaner slipped off a ladder at {place}.',
@@ -78,15 +72,8 @@ export const CALLS = [
       { label: 'the warehouse', stop: kerb('a', 2, bz(8) + 32, -1), spot: [{ x: -221.6, z: bz(8) + 34 }], decor: (s) => ladder(s, -222.4, bz(8) + 30.5, 0.1) },
       { label: 'the fire station', stop: kerb('a', 2, bz(11) + 32, -1), spot: [{ x: -221.6, z: bz(11) + 36 }], decor: (s) => ladder(s, -222.4, bz(11) + 31, 0.1) },
     ],
-    patients: [{ who: 'Wally the window cleaner', pitch: 0.9, look: P.cleaner, pose: 'sit', hurt: 'Yikes, my ankle went all twisty!', thanks: 'Much better! You are a star!', treat: { type: 'hold', secs: 2, label: 'Splint the ankle', icon: '🦶' } }],
-  },
-  {
-    id: 'hotdogs', title: 'Too many hot dogs!', icon: '🌭', intro: 'The hot-dog champion has a tummy ache at {place}.',
-    places: [
-      { label: "Frank's Hot Dog Hut", stop: kerb('s', 10, 8, -1), spot: [{ x: 5, z: -57 }], decor: (s) => contest(s, 5, -60) },
-      { label: 'the park gate', stop: kerb('s', 10, -14, -1), spot: [{ x: -16, z: -57 }], decor: (s) => contest(s, -16, -60) },
-    ],
-    patients: [{ who: 'Hungry Hugo', pitch: 0.85, look: P.champ, pose: 'belly', hurt: 'I ate eleven hot dogs… ooooh.', thanks: '*BUUURP!* Oh! Much better!', treat: { type: 'press', times: 3, label: 'Give some water', icon: '💧' }, burp: true }],
+    patients: [{ who: 'Wally the window cleaner', pitch: 0.9, look: P.cleaner, pose: 'sit', hurt: 'Yikes, my ankle went all twisty!', thanks: 'Much better! You are a star!', treat: { type: 'hold', secs: 2, label: 'Splint the ankle', icon: '🦶' },
+      gift: { ...STICKER, line: 'A sticker for being brave? Wow, thanks!' } }],
   },
   {
     id: 'bikes', title: 'Bike bump', icon: '🚲', intro: 'Two cyclists bumped into each other at {place}. Two patients!',
@@ -95,8 +82,10 @@ export const CALLS = [
       { label: 'the street near Pip\'s house', stop: kerb('s', 4, 262, -1), spot: [{ x: 250, z: sz(4) - 5.4 }, { x: 246, z: sz(4) - 2.6 }], decor: (s) => bikes(s, 252, sz(4) - 4), block: { x: 250, z: sz(4), r: 18 } },
     ],
     patients: [
-      { who: 'Bella the cyclist', pitch: 1.2, look: P.cyclistA, pose: 'sit', hurt: 'My elbow is scraped!', thanks: 'Thank you, Medic!', treat: { type: 'hold', secs: 1.5, label: 'Bandage the elbow', icon: '🩹' } },
-      { who: 'Benny the cyclist', pitch: 0.95, look: P.cyclistB, pose: 'sit', hurt: 'My helmet saved me, but my head is sore.', thanks: 'Ahh, that is cool!', treat: { type: 'press', times: 2, label: 'Ice pack', icon: '🧊' } },
+      { who: 'Bella the cyclist', pitch: 1.2, look: P.cyclistA, pose: 'sit', hurt: 'My elbow is scraped!', thanks: 'Thank you, Medic!', treat: { type: 'hold', secs: 1.5, label: 'Bandage the elbow', icon: '🩹' },
+        gift: { ...JUICE, line: 'Juice! Yum, I feel better.' } },
+      { who: 'Benny the cyclist', pitch: 0.95, look: P.cyclistB, pose: 'sit', hurt: 'My helmet saved me, but my head is sore.', thanks: 'Ahh, that is cool!', treat: { type: 'press', times: 2, label: 'Ice pack', icon: '🧊' },
+        gift: { ...STICKER, line: 'A brave sticker! I will put it on my helmet!' } },
     ],
   },
   {
@@ -105,6 +94,7 @@ export const CALLS = [
       { label: 'the pier', stop: kerb('s', 21, 6, 1), spot: [{ x: 10, z: 895 }], decor: (s) => pierStall(s, 12, 894) },
       { label: 'the pier', stop: kerb('s', 21, -8, 1), spot: [{ x: -4, z: 895 }], decor: (s) => pierStall(s, 12, 894) },
     ],
-    patients: [{ who: 'Dizzy Dora', pitch: 1.15, look: P.rider, pose: 'dizzy', hurt: 'Everything is spinning!', thanks: 'It stopped spinning. Thank you!', treat: { type: 'beat', times: 3, label: 'Breathe in… and out…', icon: '🌬️' } }],
+    patients: [{ who: 'Dizzy Dora', pitch: 1.15, look: P.rider, pose: 'dizzy', hurt: 'Everything is spinning!', thanks: 'It stopped spinning. Thank you!', treat: { type: 'beat', times: 3, label: 'Breathe in… and out…', icon: '🌬️' },
+      gift: { ...TEDDY, line: 'A teddy to hug! I feel all cosy now.' } }],
   },
 ];
