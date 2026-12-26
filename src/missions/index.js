@@ -16,6 +16,7 @@ import M8 from './m8-fire/index.js';
 import M9, { CityTourSouth as M9S } from './m9-tour/index.js';
 import M10 from './m10-breakout/index.js';
 import M11 from './m11-medevac/index.js';
+import M12 from './m12-trail/index.js';
 import CarWash from './sq-carwash/index.js';
 import HotDog from './sq-hotdog/index.js';
 import IceCream from './sq-icecream/index.js';
@@ -36,7 +37,7 @@ export const ADVENTURES = [
     blurb: 'Drive Rusty Rivers safely to Brick Rock Prison.', cls: M4 },
   { id: 'm5', kind: 'mission', n: 5, title: 'The Great Escape', icon: '🏍️', color: '#b0243a', hero: 'Raven', start: 'diner', requires: ['m4'],
     blurb: 'Free Rusty from the police van and sneak past the patrols.', cls: M5 },
-  { id: 'm6', kind: 'mission', n: 6, title: 'Jailbreak Patrol', icon: '🚨', color: '#e8352c', hero: 'Officer {name}', start: 'policeStation', requires: ['m5'],
+  { id: 'm6', kind: 'mission', n: 6, title: 'Jailbreak Patrol', icon: '🚨', color: '#e8352c', hero: 'Officer {name}', start: 'policeStation', requires: ['m12'],
     blurb: 'The villains broke out! Catch them before the bridges.', cls: M6 },
   { id: 'm7', kind: 'mission', n: 7, title: 'Special Delivery', icon: '📦', color: '#ff8a1f', hero: 'Courier {name}', start: 'warehouse', requires: ['m1'],
     blurb: 'Lift the gate and wheel boxes to shops all over town.', cls: M7 },
@@ -50,6 +51,8 @@ export const ADVENTURES = [
     blurb: 'Five prisoners escaped! Find them from the police helicopter with the searchlight.', cls: M10 },
   { id: 'm11', kind: 'mission', n: 11, title: 'Air Ambulance', icon: '🚑', color: '#069d9f', hero: 'Flight Medic {name}', start: 'hospitalHelipad', requires: ['m3', 'sq-heli'],
     blurb: 'Fly the air ambulance: land at accidents, winch a sailor up, and fly patients to the hospital roof.', cls: M11 },
+  { id: 'm12', kind: 'mission', n: 12, title: 'The Brick Trail', icon: '🔍', color: '#d9822b', hero: 'Detective {name}', start: 'policeStation', requires: ['m4'],
+    blurb: 'Rusty got away! Find the clues, ask who saw her, and follow the orange bricks.', cls: M12 },
 
   // ---------- side quests: open from the start ----------
   { id: 'sq-carwash', kind: 'side', title: 'Bubbles Car Wash', icon: '🫧', color: '#2c9be8', hero: '{name}', start: 'carWash', requires: [],

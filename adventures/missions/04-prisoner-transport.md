@@ -6,7 +6,7 @@
 | Hero | **Officer {name}** — costume `police` |
 | Vehicle | `policeVan` model (reference `police-prisoner-van.webp`), `policeVan` profile, siren on **R** |
 | Starts at | `policeStation` beacon (inside the yard) |
-| Requires | `m1` · unlocks `m5` |
+| Requires | `m1` · unlocks `m5` and `m12` |
 | Length | 6–8 minutes |
 | Uses | garage, landmarks (police barrier, prison gate), places (`ROUTES.m4Transport`), roads.polyline (GPS), rules (siren pass), npc (Rusty, Chief, guards, Raven cameo), items (poster, cuffs), ui (rattle meter) |
 

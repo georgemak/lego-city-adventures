@@ -6,7 +6,7 @@
 | Hero | **Officer {name}** — costume `police` + lime hi-vis vest |
 | Vehicle | `policeCar` model (reference `police-station-helicopter-garbage-truck.png`), `policeCar` profile, siren on **R** |
 | Starts at | `policeStation` beacon |
-| Requires | `m5` |
+| Requires | `m12` (The Brick Trail; The Great Escape can be skipped) |
 | Length | 6–9 minutes |
 | Target player | **a 7-year-old must be able to win on Easy** — the timing below is built and tested for that |
 | Uses | garage, ai (`AIDriver` route mode for villains, `eta()`), npc (Flo on foot), places (`ROUTES.m6*`, bridges), rules (patrol stage), ui (counters, markers with ETA labels), props (`clearArea` at the bridge gates) |

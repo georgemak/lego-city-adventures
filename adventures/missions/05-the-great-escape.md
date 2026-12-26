@@ -6,7 +6,7 @@
 | Hero | **Raven** — a special hero, costume `raven` (the player's name is not used; Raven is a character) |
 | Vehicle | `motorbike` model (reference `police-prisoner-van.webp`), `motorbike` profile; chain + hook on **Action** |
 | Starts at | `diner` beacon (Rocket Diner, block (7,11)) |
-| Requires | `m4` · unlocks `m6` |
+| Requires | `m4` · unlocks nothing: it can be skipped (Jailbreak Patrol needs The Brick Trail, `m12`) |
 | Length | 6–9 minutes |
 | Uses | garage, ai (`AIDriver` route / patrol / chase, `Vision`), places (`ROUTES.m4Transport`, `m5Patrol*`, `safehouse`), landmarks (safehouse door), ui (markers with **cones** and routes, meters), items (chainHook, barrier) |
 
@@ -17,7 +17,7 @@
 > watch out for the police cars!"
 
 The kid switches sides for one adventure: Raven rides a dark-red motorbike with a chain and hook. It's a cheeky
-cartoon caper (nobody gets hurt), and Mission 6 shows how the police round everyone up again.
+cartoon caper (nobody gets hurt), and Mission 12 (The Brick Trail) shows how the police track her down again.
 
 ## Setup
 

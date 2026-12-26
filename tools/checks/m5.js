@@ -219,13 +219,14 @@ module.exports = async (page, assert, shot) => {
     T.G.step(70); T.press('KeyF'); T.G.step(3);
     return { chased, free, stage, card, stars, seat, coins: (g.save.coins || 0) - coins, done: g.missions.isDone('m5'), sticker: (g.save.stickers || []).includes('ravensHelmet'),
       active: !!g.missions.active, home: Math.hypot(g.player.pos.x, g.player.pos.z - 27), car: g.player.car === g.car, shirt: g.player.model.mA.color.getHexString(),
-      shut: !door.isOpen, kids: g.scene.children.length - T.kids, m6: g.missions.get('m6').requires.every((q) => g.missions.isDone(q)) };
+      shut: !door.isOpen, kids: g.scene.children.length - T.kids, m6: g.missions.lockReason(g.missions.get('m6')) };
   });
   assert(!r.chased.open && r.chased.k === 0 && r.chased.chasing === 1, 'the garage door stays shut during a chase');
   assert(r.free.open && r.free.k === 1, 'with nobody chasing it rolls up');
   assert(r.stage === 'arrive' && r.card.includes('SAFE AND SOUND') && !r.seat, 'riding in wins: Rusty hops off and the results show');
   assert(r.stars === 2 && r.coins === 30 && r.done && r.sticker, 'spotted once: two stars, 30 coins and Raven\'s Helmet; m5 saved');
-  assert(!r.active && r.home < 3 && r.car && r.shirt !== '20242e' && r.m6, 'F finishes: home in the own clothes and car, Jailbreak Patrol unlocked');
+  assert(!r.active && r.home < 3 && r.car && r.shirt !== '20242e', 'F finishes: home in the own clothes and car');
+  assert(r.m6 === 'Finish The Brick Trail first!', `The Great Escape is optional: Jailbreak Patrol waits for The Brick Trail (${r.m6})`);
   assert(r.shut && r.kids === 0, 'the garage shuts and nothing is left in the world (' + r.kids + ' extra objects)');
   await shot('m5_done.png');
 

@@ -115,6 +115,17 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | Sailing boat | (−120, 990), past the pier | water −2 | M11 call 2 (winch) |
 | M10 search areas | Rusty: the causeway blocks x 294–444, z −798…−714 · Burt: the sea at (600, −560) r 70 · Flo: the duck-pond loop x ±70, z −400…−210 · Max: avenues 3–6 × streets 12–15 · Sid: the nearest big roof (16–60 m up) to (−220, 250) | — | M10 |
 
+### The Brick Trail spots (M12)
+
+| Spot | Where | Used by |
+| --- | --- | --- |
+| Torn-off van door | (134.2, −186) on avenue 6's east kerb, across from the park; police car stop (134.4, −166) | M12 place 1 |
+| Clues (one of three spots each, seeded) | tyre mark on the northbound lane (130.6, −176) / (129.4, −172) / (131.4, −180) · red tie on the east pavement (138, −194) / (138, −160) / (138.5, −150) · brick bag on the park's pavement (114, −186) / (114, −198) / (113.6, −170) | M12 |
+| Witnesses | Frank at the hot dog hut's counter (20, −58.4) · Milo on the car wash's north pavement (64, −29.5) · police car stop (48, −50.4) on street 10 · the cook outside the Rocket Diner (223.5, 76), police car stop (201.6, 82) on avenue 7 | M12 places 2–3 |
+| Brick trail | street 20's south pavement, z ≈ 809.6, x 228 → 330 (5–8 of x 228, 240, 252, 264, 276, 310, 320, 330), police car stop (236, 806.4) | M12 place 4 |
+| Old Garage raid | the hero at the door (336, 809.6); Rusty (332, 825) and Raven (335.5, 825.5) inside, the motorbike at (342, 828), the brick pile (320–327, 839–846) | M12 |
+| Brick Rock cells | two barred cells against the cell block, west of its door: x −356…−344, z −846.8…−842.6; the hero and the Chief in the yard (−341, −835.8) | M12 ending |
+
 `STOPS`: the named places above plus generated **house stops** — the middle of every block face that lies on a
 drivable road and is not a landmark block (`{ id: 'h-5-13-n', name: 'Green door', x, z, yaw }`), each with a random
 door colour for flavour. `randomStop()` picks from these by road distance.
