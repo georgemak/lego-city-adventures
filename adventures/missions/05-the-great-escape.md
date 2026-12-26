@@ -6,18 +6,18 @@
 | Hero | **Raven** — a special hero, costume `raven` (the player's name is not used; Raven is a character) |
 | Vehicle | `motorbike` model (reference `police-prisoner-van.webp`), `motorbike` profile; chain + hook on **Action** |
 | Starts at | `diner` beacon (Rocket Diner, block (7,11)) |
-| Requires | `m4` · unlocks `m6` |
+| Requires | `m4` · unlocks nothing: it can be skipped (Jailbreak Patrol needs The Brick Trail, `m12`) |
 | Length | 6–9 minutes |
 | Uses | garage, ai (`AIDriver` route / patrol / chase, `Vision`), places (`ROUTES.m4Transport`, `m5Patrol*`, `safehouse`), landmarks (safehouse door), ui (markers with **cones** and routes, meters), items (chainHook, barrier) |
 
 ## Story
 
-> **Rusty (on a walkie-talkie, pitch 1.2):** "Psst… Raven! It's me, Rusty! They're driving me to Brick Rock Prison
-> in the police van. Get me out before we reach the prison — then take me to the secret garage on the other side of
-> town. And watch out for the police cars!"
+> **Rusty (on a walkie-talkie, pitch 1.2):** "Psst… Raven! It's me, Rusty! They're driving me back to Brick Rock
+> Prison in the police van. Get me out before we reach the prison — then take me to the secret garage on the other side of town. And
+> watch out for the police cars!"
 
 The kid switches sides for one adventure: Raven rides a dark-red motorbike with a chain and hook. It's a cheeky
-cartoon caper (nobody gets hurt), and Mission 6 shows how the police round everyone up again.
+cartoon caper (nobody gets hurt), and Mission 12 (The Brick Trail) shows how the police track her down again.
 
 ## Setup
 
@@ -92,8 +92,10 @@ the garage → the door rolls down → win.
 
 ## Win
 
-Inside the safehouse: Rusty jumps off and does a happy dance, *"Thanks, Raven! Now let's lie low…"*
-Results card. The last line teases Mission 6: the police radio crackles *"All units, there's trouble at the prison…"*
+Inside the safehouse: Rusty jumps off and does a happy dance, *"Thanks, Raven! Now let's lie low…"*, and Big Burt
+and Sticky Flo cheer from inside the garage (heard, not seen): *"Woo-hoo! Rusty's back!"* · *"Hooray! Now look at
+all our bricks!"*
+Results card. The last line teases Mission 12: the police radio crackles *"All units, the police van is empty! We need a detective…"*
 
 ## Fail and retry
 

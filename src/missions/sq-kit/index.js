@@ -219,8 +219,9 @@ class Kit {
 
   // ---------------------------------------------------------------- little helpers for quests
   say(who, text, secs) {
+    text = text.replace(/\{name\}/g, this.g.save.name || 'friend'); // the speech box shows the name too, not only the voice
     this.hud.say(who, text, secs || Math.min(7, 2 + text.length / 16));
-    this.g.audio.speak(text.replace(/\{name\}/g, this.g.save.name || 'friend'), who.pitch || 1, who.rate || 1);
+    this.g.audio.speak(text, who.pitch || 1, who.rate || 1);
   }
   pay(n) {
     const s = this.g.save;

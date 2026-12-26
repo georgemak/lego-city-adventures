@@ -49,7 +49,7 @@ export const CALLS = [
 ];
 
 // ---------------------------------------------------------------- scene props
-function sailboat() {
+export function sailboat() {
   const root = new THREE.Group(), body = group(root);
   const white = M(0xf6f8fb), blue = M(0x2c7be8), wood = M(0xb98a5a), dark = M(0x20242e);
   part(body, box(2.2, 0.9, 5), white, 0, 0.15, 0);

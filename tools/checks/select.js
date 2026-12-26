@@ -1,7 +1,7 @@
 // The adventure select screen: PLAY! leads to it, Free Play starts the city, locked missions stay shut, a coming-soon
 // mission points the way there, finishing Driving Lessons unlocks the next ones (the City Tour as two cards, North and
-// South), the helicopter missions also need Sky Tour, keys move between the cards, and the screen also opens from the
-// pause menu.
+// South), the helicopter missions also need Sky Tour, Build It! needs Special Delivery, keys move between the cards,
+// and the screen also opens from the pause menu.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   // run.cjs starts in play mode: go back to the start menu and press PLAY!
@@ -17,8 +17,8 @@ module.exports = async (page, assert, shot) => {
     };
   });
   assert(r.mode === 'select' && r.shown && r.hud, 'PLAY! opens the adventure select screen, HUD hidden');
-  assert(r.missions === 12 && r.side === 7, `12 missions and 7 side quests listed (${r.missions}, ${r.side})`);
-  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9,m9s,m10,m11', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
+  assert(r.missions === 15 && r.side === 7, `15 missions and 7 side quests listed (${r.missions}, ${r.side})`);
+  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9,m9s,m10,m11,m12,m13,m14', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
   assert(r.coins.includes('20'), 'a new game starts with 20 coins: ' + r.coins);
   await shot('select.png');
 
@@ -81,7 +81,7 @@ module.exports = async (page, assert, shot) => {
       coins: g.save.coins, saved: JSON.parse(localStorage.getItem('brickcity.test') || '{}').progress,
     };
   });
-  assert(r.locked.join() === 'm5,m6,m10,m11', 'after Driving Lessons only The Great Escape, Jailbreak Patrol and the two helicopter missions stay locked: ' + r.locked.join());
+  assert(r.locked.join() === 'm5,m6,m10,m11,m12,m13,m14', 'after Driving Lessons only the police chapter after Prisoner Transport, the two helicopter missions, Build It! and Harbour Patrol stay locked: ' + r.locked.join());
   assert(r.tours.join() === '9N City Tour North,9S City Tour South' && r.next === 1 && !r.locked.includes('m9') && !r.locked.includes('m9s'), `the City Tour is two open cards side by side (${r.tours.join(' / ')})`);
   assert(r.stars === '⭐⭐☆' && r.coins === 35, `stars and coins are kept (${r.stars}, ${r.coins} coins)`);
   assert(r.saved && r.saved.m1 && r.saved.m1.done, 'progress is saved');
@@ -98,6 +98,28 @@ module.exports = async (page, assert, shot) => {
   });
   assert(r.m10 === 'Finish Jailbreak Patrol and Sky Tour first!' && !r.m3only && r.reason === 'Finish Sky Tour first!' && r.both, `Air Ambulance and The Big Break-Out need Sky Tour too (${r.m10} / ${r.reason})`);
   assert(r.oldSave, 'an old save that already finished Air Ambulance keeps it open');
+
+  // Prisoner Transport opens The Great Escape and The Brick Trail; Jailbreak Patrol needs The Brick Trail, so the
+  // villain's mission can be skipped
+  r = await ev(() => {
+    const M = window.__game.missions, m5 = M.get('m5'), m6 = M.get('m6'), m12 = M.get('m12'), out = { m12: M.lockReason(m12), m6: M.lockReason(m6) };
+    M.record('m4', { stars: 1 }); out.after4 = [M.isUnlocked(m5), M.isUnlocked(m12), M.isUnlocked(m6)].join();
+    M.record('m12', { stars: 2 }); out.after12 = M.isUnlocked(m6) && !M.isDone('m5');
+    delete M.save.progress.m4; delete M.save.progress.m12;
+    M.save.progress.m6 = { done: true, stars: 2 }; out.oldSave = M.isUnlocked(m6); delete M.save.progress.m6; // finished when it needed The Great Escape
+    return out;
+  });
+  assert(r.m12 === 'Finish Prisoner Transport first!' && r.m6 === 'Finish The Brick Trail first!', `The Brick Trail needs Prisoner Transport, Jailbreak Patrol needs The Brick Trail (${r.m12} / ${r.m6})`);
+  assert(r.after4 === 'true,true,false' && r.after12, `after Prisoner Transport, The Great Escape and The Brick Trail open; The Brick Trail alone opens Jailbreak Patrol (${r.after4})`);
+  assert(r.oldSave, 'an old save that already finished Jailbreak Patrol keeps it open');
+
+  // Build It! opens after Special Delivery
+  r = await ev(() => {
+    const M = window.__game.missions, m13 = M.get('m13'), out = { reason: M.lockReason(m13) };
+    M.record('m7', { stars: 1 }); out.open = M.isUnlocked(m13); delete M.save.progress.m7;
+    return out;
+  });
+  assert(r.reason === 'Finish Special Delivery first!' && r.open, `Build It! needs Special Delivery (${r.reason})`);
 
   // keys: down moves from Free Play to a mission card, Space picks it
   r = await ev(() => {

@@ -68,7 +68,7 @@ export function pickRoof(world, near) {
 }
 
 // ---------------------------------------------------------------- boats
-function boatModel(hull, trim, police = false) {
+export function boatModel(hull, trim, police = false) {
   const root = new THREE.Group(), body = group(root);
   const h = M(hull), t = M(trim), dark = M(0x20242e), glass = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.5, roughness: 0.1 });
   part(body, box(2.2, 0.8, 4.4), h, 0, 0.2, -0.2);

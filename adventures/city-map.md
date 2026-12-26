@@ -90,7 +90,7 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | `depot` | City Depot | (8,8) x 304..368, z −200..−136 | gate (302.4, −168, π) | Gus's window (360, −150) | recycling yard with a gate, a dump pit (344, −168), sorting bins, Gus's little office | C |
 | `pipsHouse` | Pip's House | (7,4) x 220..284, z −536..−472 | (218.4, −504, π) | garden (226, −504) | colourful house with a front garden (party in SQ balloons, delivery in M7) | C |
 | `toyShop` | Tiny Bricks Toy Shop | north face of (5,13) | (84, 218.4, π/2) | door (84, 222) | shop front with a roller shutter | M7 |
-| `buildingSite` | Building site | north face of (7,16) | (252, 470.4, π/2) | gate (252, 476) | fence, sand pile, little excavator | M7 |
+| `buildingSite` | Building site | north face of (7,16) | (252, 470.4, π/2) | gate (252, 476) | fence, sand pile, little excavator. M13 digs here: the digger at (248, 487.5), its sand pile at (247.2, 492.1), the dump truck at (251.8, 483.6) facing the gate, the hero at (246.6, 483.6) | M7, M13 |
 | `hotDog` | Frank's Hot Dog Hut | park south pavement (20, −60) | — | counter (20, −57) | hut with a giant hot-dog on the roof | SQ hot dog |
 | `iceCream` | Scoops ice-cream van | kerb of street 21 (−30, 890.4, π/2) | — | hatch (−30, 893) faces the promenade | parked van, open hatch, jingle | SQ ice cream (van model by D) |
 | `balloons` | Bella's Balloons | south shore of the pond (0, −284) | — | cart (0, −284) | cart with a huge bunch of balloons | SQ balloons |
@@ -101,7 +101,21 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | `tower` | The Big Tower | (4,12) centre (0, 168) | — | — | exists today | — |
 | `pond` | Duck Pond | (0, −322) r 30 | — | — | exists today (big duck) | — |
 | `pier` | Pier & Ferris wheel | entrance (0, 896) | — | — | exists today (on foot only; cars stay on the island) | — |
-| `skatePark` | Skate spot | park west lawn (−80, −180) | — | — | ramps and rails (M3 call 1) | M3 |
+
+### Build It! plots (M13)
+
+Three plots on the west half of the park's big lawn (the treeless circle round (0, −142), y 0.24); build *i* stands
+on plot *i* mod 3 and stays there (`save.builds`). Around each plot (x, z):
+
+| Plot | Where | Builds |
+| --- | --- | --- |
+| 1 | (−24, −120) | 🛝 playground |
+| 2 | (−24, −142) | 🗿 statue |
+| 3 | (−24, −164) | 🌉 little bridge |
+| the truck's ring | (x + 9, z + 10), r 5 | where the dump truck tips |
+| the mobile crane | (x − 8, z − 4) | the hook reaches x − 4 … x + 4, z − 15 … z + 4.6 |
+| three pallets | (x + 1.5, z − 7 / − 10.2 / − 13.4) | red, blue, yellow (shuffled) |
+| the crane camera | (x + 12.5, 9.5, z − 2.6), looking west | |
 
 ### Helicopter spots (M10, M11)
 
@@ -114,6 +128,33 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | Park lawn | (60, −150), climbing frame at (52, −138) | 0.24 | M11 call 1 (ring 9 m) |
 | Sailing boat | (−120, 990), past the pier | water −2 | M11 call 2 (winch) |
 | M10 search areas | Rusty: the causeway blocks x 294–444, z −798…−714 · Burt: the sea at (600, −560) r 70 · Flo: the duck-pond loop x ±70, z −400…−210 · Max: avenues 3–6 × streets 12–15 · Sid: the nearest big roof (16–60 m up) to (−220, 250) | — | M10 |
+
+### The Brick Trail spots (M12)
+
+| Spot | Where | Used by |
+| --- | --- | --- |
+| Torn-off van door | (134.2, −186) on avenue 6's east kerb, across from the park; police car stop (134.4, −166) | M12 place 1 |
+| Clues (one of three spots each, seeded) | tyre mark on the northbound lane (130.6, −176) / (129.4, −172) / (131.4, −180) · red tie on the east pavement (138, −194) / (138, −160) / (138.5, −150) · brick bag on the park's pavement (114, −186) / (114, −198) / (113.6, −170) | M12 |
+| Witnesses | Frank at the hot dog hut's counter (20, −58.4) · Milo on the car wash's north pavement (64, −29.5) · police car stop (48, −50.4) on street 10 · the cook outside the Rocket Diner (223.5, 76), police car stop (201.6, 82) on avenue 7 | M12 places 2–3 |
+| Brick trail | street 20's south pavement, z ≈ 809.6, x 228 → 330 (5–8 of x 228, 240, 252, 264, 276, 310, 320, 330), police car stop (236, 806.4) | M12 place 4 |
+| Old Garage raid | the hero at the door (336, 809.6); Rusty (332, 825) and Raven (335.5, 825.5) inside, the motorbike at (342, 828), the brick pile (320–327, 839–846) | M12 |
+| Brick Rock cells | two barred cells against the cell block, west of its door: x −356…−344, z −846.8…−842.6; the hero and the Chief in the yard (−341, −835.8) | M12 ending |
+
+### On the water (M14)
+
+The sea is at `WATER_Y` (−2). The police boat stops wherever the ground is above it: the island with its promenade
+(|x| ≤ 394, |z| ≤ 898), Prison Island (x 452..510, z −832..−764), the causeway (x 388..458, z −805..−791) and the
+swimming pier, and at walls in the water (the jetty, bridge piers).
+
+| Spot | Where | Level (y) | Used by |
+| --- | --- | --- | --- |
+| Prison Island jetty | the red jetty on the island's west face, x 446..452, z −830..−808; the police boat moors at (442, −811.5) facing west, the hero steps on and off at (448, −811.5) | 0.5 | M14 start and finish (hop out within 9 m) |
+| Guard Gus | on the jetty at (449.5, −823); walks Burt to (466, −814) on the island | 0.5 | M14 finish |
+| Buoy course | five red-and-green buoy pairs 12 m apart: (422, −812), (414, −850), (414, −890), (394, −926), (354, −940) | water | M14 step 1 |
+| Swimming pier | **new**, off the north promenade: deck x 306..312, z −920..−898, ladder and lifeguard flag at its sea end; Lifeguard Lou at (307.4, −917.6); the swimmer is dropped at (309, −925) | 0.5 | M14 step 2 |
+| Bella's mooring | **new**, a yellow mooring buoy at (326, −915); her sailing boat ties up at (329.5, −915) | water | M14 step 3 |
+| Burt's circuit | a circle round (482, −882), r 36, off Prison Island's north shore; Finn the shark swims round inside it at r 13 while M14 runs (otherwise his own circle round (428, −832), r 9) | water | M14 step 4 |
+| The way home | from the bay the pointer goes round the island's north-west corner at (436, −846), then into the jetty | water | M14 finish |
 
 `STOPS`: the named places above plus generated **house stops** — the middle of every block face that lies on a
 drivable road and is not a landmark block (`{ id: 'h-5-13-n', name: 'Green door', x, z, yaw }`), each with a random
