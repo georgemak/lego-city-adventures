@@ -51,6 +51,9 @@ const P = {
 };
 
 // treat: type 'hold' (secs) | 'press' (times) | 'beat' (times); label on the button; icon; line = what they say
+// gift: a little present while Sam gets the stretcher (one F, a bit more heart); what = for Sam's line, line = their thanks
+const TEDDY = { what: 'a teddy', label: 'Give a teddy', icon: '🧸' }, JUICE = { what: 'a juice box', label: 'Give a juice box', icon: '🧃' };
+const STICKER = { what: 'a brave sticker', label: 'Give a brave sticker', icon: '🦁' }; // a lion, not a star: stars are the score
 // The hot dogs come first: the shortest drive (about 350 m), so the first call is for learning the siren and the care
 // routine (extraTime: more heart for that). The later calls are longer drives.
 export const CALLS = [
@@ -60,7 +63,8 @@ export const CALLS = [
       { label: "Frank's Hot Dog Hut", stop: kerb('s', 10, 8, -1), spot: [{ x: 5, z: -57 }], decor: (s) => contest(s, 5, -60) },
       { label: 'the park gate', stop: kerb('s', 10, -14, -1), spot: [{ x: -16, z: -57 }], decor: (s) => contest(s, -16, -60) },
     ],
-    patients: [{ who: 'Hungry Hugo', pitch: 0.85, look: P.champ, pose: 'belly', hurt: 'I ate eleven hot dogs… ooooh.', thanks: '*BUUURP!* Oh! Much better!', treat: { type: 'press', times: 3, label: 'Give some water', icon: '💧' }, burp: true }],
+    patients: [{ who: 'Hungry Hugo', pitch: 0.85, look: P.champ, pose: 'belly', hurt: 'I ate eleven hot dogs… ooooh.', thanks: '*BUUURP!* Oh! Much better!', treat: { type: 'press', times: 3, label: 'Give some water', icon: '💧' }, burp: true,
+      gift: { ...TEDDY, line: 'A teddy! Hugs make tummies better.' } }],
   },
   {
     id: 'ladder', title: 'Ladder tumble', icon: '🪜', intro: 'A window cleaner slipped off a ladder at {place}.',
@@ -68,7 +72,8 @@ export const CALLS = [
       { label: 'the warehouse', stop: kerb('a', 2, bz(8) + 32, -1), spot: [{ x: -221.6, z: bz(8) + 34 }], decor: (s) => ladder(s, -222.4, bz(8) + 30.5, 0.1) },
       { label: 'the fire station', stop: kerb('a', 2, bz(11) + 32, -1), spot: [{ x: -221.6, z: bz(11) + 36 }], decor: (s) => ladder(s, -222.4, bz(11) + 31, 0.1) },
     ],
-    patients: [{ who: 'Wally the window cleaner', pitch: 0.9, look: P.cleaner, pose: 'sit', hurt: 'Yikes, my ankle went all twisty!', thanks: 'Much better! You are a star!', treat: { type: 'hold', secs: 2, label: 'Splint the ankle', icon: '🦶' } }],
+    patients: [{ who: 'Wally the window cleaner', pitch: 0.9, look: P.cleaner, pose: 'sit', hurt: 'Yikes, my ankle went all twisty!', thanks: 'Much better! You are a star!', treat: { type: 'hold', secs: 2, label: 'Splint the ankle', icon: '🦶' },
+      gift: { ...STICKER, line: 'A sticker for being brave? Wow, thanks!' } }],
   },
   {
     id: 'bikes', title: 'Bike bump', icon: '🚲', intro: 'Two cyclists bumped into each other at {place}. Two patients!',
@@ -77,8 +82,10 @@ export const CALLS = [
       { label: 'the street near Pip\'s house', stop: kerb('s', 4, 262, -1), spot: [{ x: 250, z: sz(4) - 5.4 }, { x: 246, z: sz(4) - 2.6 }], decor: (s) => bikes(s, 252, sz(4) - 4), block: { x: 250, z: sz(4), r: 18 } },
     ],
     patients: [
-      { who: 'Bella the cyclist', pitch: 1.2, look: P.cyclistA, pose: 'sit', hurt: 'My elbow is scraped!', thanks: 'Thank you, Medic!', treat: { type: 'hold', secs: 1.5, label: 'Bandage the elbow', icon: '🩹' } },
-      { who: 'Benny the cyclist', pitch: 0.95, look: P.cyclistB, pose: 'sit', hurt: 'My helmet saved me, but my head is sore.', thanks: 'Ahh, that is cool!', treat: { type: 'press', times: 2, label: 'Ice pack', icon: '🧊' } },
+      { who: 'Bella the cyclist', pitch: 1.2, look: P.cyclistA, pose: 'sit', hurt: 'My elbow is scraped!', thanks: 'Thank you, Medic!', treat: { type: 'hold', secs: 1.5, label: 'Bandage the elbow', icon: '🩹' },
+        gift: { ...JUICE, line: 'Juice! Yum, I feel better.' } },
+      { who: 'Benny the cyclist', pitch: 0.95, look: P.cyclistB, pose: 'sit', hurt: 'My helmet saved me, but my head is sore.', thanks: 'Ahh, that is cool!', treat: { type: 'press', times: 2, label: 'Ice pack', icon: '🧊' },
+        gift: { ...STICKER, line: 'A brave sticker! I will put it on my helmet!' } },
     ],
   },
   {
@@ -87,6 +94,7 @@ export const CALLS = [
       { label: 'the pier', stop: kerb('s', 21, 6, 1), spot: [{ x: 10, z: 895 }], decor: (s) => pierStall(s, 12, 894) },
       { label: 'the pier', stop: kerb('s', 21, -8, 1), spot: [{ x: -4, z: 895 }], decor: (s) => pierStall(s, 12, 894) },
     ],
-    patients: [{ who: 'Dizzy Dora', pitch: 1.15, look: P.rider, pose: 'dizzy', hurt: 'Everything is spinning!', thanks: 'It stopped spinning. Thank you!', treat: { type: 'beat', times: 3, label: 'Breathe in… and out…', icon: '🌬️' } }],
+    patients: [{ who: 'Dizzy Dora', pitch: 1.15, look: P.rider, pose: 'dizzy', hurt: 'Everything is spinning!', thanks: 'It stopped spinning. Thank you!', treat: { type: 'beat', times: 3, label: 'Breathe in… and out…', icon: '🌬️' },
+      gift: { ...TEDDY, line: 'A teddy to hug! I feel all cosy now.' } }],
   },
 ];

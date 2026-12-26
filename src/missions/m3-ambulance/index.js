@@ -1,7 +1,8 @@
 // Mission 3, Ambulance Rescue (adventures/missions/03-ambulance-rescue.md): four calls from Dr. Patch. Drive with the
 // siren on, stop at the scene, check and treat the patient, let Sam wheel the stretcher, then bring them smoothly to
 // the hospital. A heart meter slowly drains (treating adds to it); bumps cost comfort smileys. With the siren on you may
-// cross a red light, slowly. The last call is at night. H stops the mission.
+// cross a red light, slowly. While Sam gets the stretcher the hero may give a little present (F) for a bit more heart.
+// The last call is at night. H stops the mission.
 // Helpers borrowed from earlier missions: roads (Taxi Dash), red lights (Driving Lessons), beacons (Taxi Dash).
 import * as THREE from 'three';
 import { Mission } from '../mission.js';
@@ -10,6 +11,7 @@ import { HOSPITAL, buildHospital } from '../../city/landmarks/hospital.js';
 import { field } from '../m2-taxi/roads.js';
 import { CityRules } from '../m1-driving/rules.js';
 import { Beacon } from '../m2-taxi/hud.js';
+import { emojiSprite } from '../sq-kit/bits.js';
 import { Ambulance } from './ambulance.js';
 import { Person, Stretcher, CAST, dressHero } from './people.js';
 import { Traffic } from './traffic.js';
@@ -17,7 +19,7 @@ import { CALLS } from './scenes.js';
 import { Hud } from './hud.js';
 
 // Easy tuning from the brief (a 7-year-old is driving)
-const TUNE = { sceneR: 14, bayR: 9, stopSpeed: 1, heartBase: 40, heartDiv: 9, treat: 30, careMul: 0.35, slowSiren: 14, crash: 6, crashHeart: 8, leftDist: 120 };
+const TUNE = { sceneR: 14, bayR: 9, stopSpeed: 1, heartBase: 40, heartDiv: 9, treat: 30, gift: 10, careMul: 0.35, slowSiren: 14, crash: 6, crashHeart: 8, leftDist: 120 };
 const RED = '#ff4d3f', GREEN = '#35e06a', TEAL = '#069d9f';
 const BAY = HOSPITAL.bay, BAY_POS = new THREE.Vector3(BAY.x, 1.5, BAY.z);
 const STAGES_DRIVE = new Set(['toScene', 'toHospital']);
@@ -46,7 +48,7 @@ export default class AmbulanceRescue extends Mission {
     this._hookCar();
     this.records = []; this.pats = []; this.stretchers = []; this.decor = []; this.seq = null; this.route = null; this.routeT = 0;
     this.heart = 100; this.heartRate = 0; this.comfort = 3; this.aboard = false; this.crashT = 0; this.lineCD = 0; this.sirenTold = 0;
-    this.wasDriving = false; this.heli = null; this.nightOn = false; this.retries = 0; this.grab = null; this.loadAsk = null;
+    this.wasDriving = false; this.heli = null; this.nightOn = false; this.retries = 0; this.grab = null; this.loadAsk = null; this.giftOpen = false;
     const i = checkpoint && checkpoint.startsWith('call') ? clamp(parseInt(checkpoint.slice(4), 10) - 1, 0, CALLS.length - 1) : 0;
     this.callIdx = i;
     this.hud.heart(null);
@@ -183,15 +185,16 @@ export default class AmbulanceRescue extends Mission {
     this.pats = c.patients.map((p, k) => {
       const spot = this.place.spot[k] || this.place.spot[0], person = new Person(g, p.look);
       person.place(spot.x, spot.z, Math.atan2(this.stop.x - spot.x, this.stop.z - spot.z)); person.pose = p.pose;
-      return { def: p, person, phase: 'check', k: 0, beat: 0 };
+      return { def: p, person, phase: 'check', k: 0, beat: 0, given: false, mark: emojiSprite(p.gift.icon, 1.3) };
     });
     this.stretchers = this.pats.map(() => new Stretcher(g));
     this.decor = (this.place.decor ? this.place.decor(g.scene) : []).filter(Boolean);
+    for (const pt of this.pats) { pt.mark.visible = false; g.scene.add(pt.mark); this.decor.push(pt.mark); } // the present, over their head
     this.traffic.unblock();
     if (this.place.block) { const b = this.place.block; this.traffic.block(b.x, b.z, b.r); }
     this.beacon.set(this.stop.x, this.stop.z); this.bayBeacon.hide();
     a.openDoors(false); a.frozen = false; a.setSiren(true); this.traffic.active = true;
-    this.pi = 0; this.grab = null; this.seq = null;
+    this.pi = 0; this.grab = null; this.seq = null; this.giftOpen = false;
     g.ui.setWaypoint({ pos: this._stopV(), label: `✚ ${c.icon} ${c.title}`, color: RED });
     this.route = null; this.routeT = 0;
     this.hud.objective(`Drive to ${this.place.label}`); this.hud.counter(`🚑 Call ${i + 1}/${CALLS.length}`);
@@ -294,14 +297,42 @@ export default class AmbulanceRescue extends Mission {
     if (pt.def.burp) { g.audio.tone(130, 0.5, { to: 60, type: 'sawtooth', vol: 0.16 }); g.fx.pop('BUUURP!', _v.set(pt.person.pos.x, pt.person.pos.y + 3, pt.person.pos.z), '#b8f0c8', 3); }
     this.hud.say({ name: pt.def.who, icon: '😊', color: '#2c9b5a', pitch: pt.def.pitch }, pt.def.thanks, 3.5);
     this.pi++;
-    if (this.pi >= this.pats.length) { this.seq = this._wheelSeq(); this.stage = 'wheel'; this.hud.objective('Sam is getting the stretcher'); }
+    if (this.pi >= this.pats.length) { this.seq = this._wheelSeq(); this.stage = 'wheel'; this.giftOpen = true; this.hud.objective('Sam is getting the stretcher'); }
+  }
+
+  // While Sam fetches the stretcher: a present for each patient, one F each. Never needed; it only adds a bit of heart.
+  // It ends when the hero's own stretcher job starts (grab it, or push it in), so it never makes the wait longer.
+  _gift(input) {
+    const pl = this.game.player, open = this.giftOpen && pl.state !== 'drive';
+    let near = null, nd = 4.2;
+    for (const pt of this.pats) {
+      const r = pt.person.fig.root.position, on = open && !pt.given && pt.person.visible, d = Math.hypot(pl.pos.x - r.x, pl.pos.z - r.z);
+      pt.mark.visible = on;
+      if (on) pt.mark.position.set(r.x, r.y + (pt.person.onTop ? 1.3 : 2.3) + Math.sin(this.t * 4) * 0.12, r.z);
+      if (on && d < nd) { near = pt; nd = d; }
+    }
+    if (!this.giftOpen) return;
+    const left = near || (open && this.pats.find((pt) => !pt.given && pt.person.visible));
+    this.hud.objective(left ? left.def.gift.label + '!' : 'Sam is getting the stretcher');
+    this.hud.act(near && { icon: near.def.gift.icon, label: `Press <b>F</b>: ${near.def.gift.label}`, p: 0 });
+    if (near && input.actionPressed) this._gave(near);
+  }
+  _gave(pt) {
+    const g = this.game, gf = pt.def.gift, r = pt.person.fig.root.position;
+    pt.given = true; pt.mark.visible = false; this.heart = Math.min(100, this.heart + TUNE.gift);
+    this.hud.act(null); g.audio.coin(4);
+    g.fx.sparkle(_v.set(r.x, r.y + 1.4, r.z), 0xff8fb3, 10);
+    g.fx.pop(`${gf.icon} ❤️ +`, _v.set(r.x, r.y + 2.4, r.z), '#ff8fb3', 2.4);
+    this.hud.say({ name: pt.def.who, icon: '😊', color: '#2c9b5a', pitch: pt.def.pitch }, gf.line, 3.5);
   }
 
   // ---------------------------------------------------------------- the stretcher (Sam does the walking)
-  _wheel(dt) {
+  _wheel(dt, input) {
     if (this._drain(dt, TUNE.careMul) || this._leftBehind()) return;
     this._stageHeart();
+    if (this.loadAsk || this.grab) this.giftOpen = false; // the hero's stretcher job is next: presents are over
     if (this.loadAsk) this._askLoad();
+    this._gift(input);
   }
 
   *_wheelSeq() {
@@ -312,7 +343,7 @@ export default class AmbulanceRescue extends Mission {
       const rear = a.rear(new THREE.Vector3(), 3.9);
       sam.walkTo(rear.x, rear.z, 4.2); while (!sam.arrived) yield;
       st.lift = 0; st.show(true); st.set(rear.x, rear.z, Math.atan2(pt.person.pos.x - rear.x, pt.person.pos.z - rear.z));
-      if (k === 0) this.hud.say(CAST.sam, 'I\'ll get the stretcher!', 3);
+      if (k === 0) { const w = this.pats.filter((p) => !p.given).map((p) => p.def.gift.what).join(' and '); this.hud.say(CAST.sam, 'I\'ll get the stretcher!' + (w && this.giftOpen ? ` You can give them ${w}.` : ''), 4); }
       yield* this._roll(st, sam, pt.person.pos.x, pt.person.pos.z, 3, 1.5);
       pt.person.onTop = st; pt.person.pose = 'lie'; yield* this._wait(0.6);
       sam.pose = 'stand';
@@ -422,7 +453,7 @@ export default class AmbulanceRescue extends Mission {
   _handoverStart() {
     const g = this.game, a = this.amb;
     a.frozen = true; a.setSiren(false); this.aboard = false; this.bayBeacon.hide(); g.ui.setWaypoint(null); this.route = null; this.hud.objective('');
-    this.records.push({ who: this._whoText(), heart: this.heart, comfort: this.comfort, icon: this.call.icon });
+    this.records.push({ who: this._whoText(), heart: this.heart, comfort: this.comfort, icon: this.call.icon, gifts: this.pats.filter((pt) => pt.given).map((pt) => pt.def.gift.icon).join('') });
     a.openDoors(true);
     g.audio.fanfare(); g.fx.confetti(_v.set(BAY.x, 3, BAY.z), 60);
     this.stage = 'handover'; this.seq = this._handoverSeq();
@@ -472,7 +503,7 @@ export default class AmbulanceRescue extends Mission {
     const allGood = r.every((x) => x.heart >= 40 && x.comfort === 3), avg = r.reduce((s, x) => s + x.heart, 0) / Math.max(1, r.length);
     this.stars = allGood ? 3 : avg >= 25 ? 2 : 1;
     this.coins = 20 + 5 * this.stars;
-    const rows = r.map((x) => `<tr><td>${x.icon} ${x.who}</td><td class="n">❤️ ${Math.round(x.heart)}%</td><td class="n">${'😊'.repeat(x.comfort)}${'😟'.repeat(3 - x.comfort)}</td></tr>`).join('');
+    const rows = r.map((x) => `<tr><td>${x.icon} ${x.who} ${x.gifts}</td><td class="n">❤️ ${Math.round(x.heart)}%</td><td class="n">${'😊'.repeat(x.comfort)}${'😟'.repeat(3 - x.comfort)}</td></tr>`).join('');
     this.hud.card(`<h2>LIFESAVER!</h2><div class="stars">${'⭐'.repeat(this.stars)}${'☆'.repeat(3 - this.stars)}</div><table>${rows}</table><div class="coins">🪙 +${this.coins}</div><div class="keys">Press <b>F</b> to finish</div>`, TEAL);
     this.stage = 'results'; this.cardT = 0;
   }
@@ -494,7 +525,8 @@ export default class AmbulanceRescue extends Mission {
   _fail(kind) {
     if (this.stage === 'failed') return;
     const g = this.game, f = { empty: ['The air ambulance had to help this time.', 'Turn on the siren with R. Cars move out of your way!'], left: ['Don\'t forget your ambulance!', 'Stay close to it while you help the patient.'] }[kind];
-    this.amb.frozen = true; this.seq = null; this.grab = null; this.loadAsk = null; this.aboard = false;
+    this.amb.frozen = true; this.seq = null; this.grab = null; this.loadAsk = null; this.aboard = false; this.giftOpen = false;
+    for (const pt of this.pats) pt.mark.visible = false;
     this.hud.act(null); g.ui.setWaypoint(null); this.route = null; this.beacon.hide(); this.bayBeacon.hide();
     if (kind === 'empty') this._callHeli();
     this.hud.card(`<h2>OOPS!</h2><div>${f[0]}</div><div class="hint">💡 ${f[1]}</div><div class="keys">Press <b>F</b> to try again · <b>H</b> to stop</div>`, '#ff5a1f');
