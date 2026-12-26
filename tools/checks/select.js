@@ -110,4 +110,12 @@ module.exports = async (page, assert, shot) => {
   assert(r.first === 'freeBtn' && /^m\d+$/.test(r.id || ''), `arrow down moves from Free Play (${r.first}) to a mission card (${r.id})`);
   assert(r.mode === 'play' && r.picked === r.id, 'Space picks the card in focus');
   await ev(() => { const g = window.__game; g.missions.stop(); g.save.progress = {}; g.save.coins = 20; });
+
+  // an adventure left at a checkpoint says it carries on from there
+  r = await ev(() => {
+    const g = window.__game; g.save.progress = { m1: { done: true, stars: 3 }, m7: { cp: 'd2' } }; g.setMode('select');
+    const info = (id) => { g.ui._selInfo(document.querySelector(`#select .tile[data-id="${id}"]`)); return document.getElementById('selInfo').textContent; };
+    const out = { m7: info('m7'), m9: info('m9'), badge: document.querySelector('#select .tile[data-id="m7"] .badge').textContent }; g.save.progress = {}; g.setMode('menu'); return out;
+  });
+  assert(r.m7.includes('Carries on from where you stopped') && !r.m9.includes('Carries on') && r.badge === '⏩', 'a saved checkpoint shows on the select screen (⏩ on the tile): ' + r.m7);
 };
