@@ -5,9 +5,10 @@
 // Faces +Z with the wheels on y = 0, so the right-hand side is −X.
 // parts: sideGate (the hinge: rotation.z 0 shut … −GATE_OPEN open), shelfSlots (8 spots for small boxes: 4 columns ×
 // 2 shelves, index = column × 2 + shelf, column 0 at the back), bigSlot (the floor spot for one big box, by the cab),
-// handTruckMount (the clip on the back: +Z of the mount points away from the van), cargo (the cargo box's group).
+// handTruckMount (the clip on the back: +Z of the mount points away from the van), cargo (the cargo box's group),
+// gateLever (the big red lever at the front right corner that works the side gate: rotation.x LEVER.shut … LEVER.open).
 import * as THREE from 'three';
-import { M, part, group, box, cyl, torus, addOutline } from '../../models.js';
+import { M, part, group, box, cyl, torus, sphere, addOutline } from '../../models.js';
 import { makeCanvas, canvasTex } from '../../textures.js';
 
 export const GATE_OPEN = (110 * Math.PI) / 180;               // how far the side gate swings up
@@ -15,6 +16,7 @@ export const SLOT_COLUMNS = [-2.1, -1.5, -0.9, -0.3];          // z of the shelf
 export const SLOT_SHELVES = [1.33, 2.02];                      // y of a small box's centre on the lower and upper shelf
 export const SLOT_X = -0.78;                                   // x of the boxes on the shelves
 export const BIG_SLOT = { x: -0.6, y: 1.5, z: 0.5 };           // the big box stands on the floor by the cab
+export const LEVER = { x: -1.32, y: 1.3, z: 2.12, shut: -1.25, open: 0.35 }; // its pivot; lying back when shut, up when open
 const YELLOW = 0xf2cd37, BLACK = 0x1b2a34, WOOD = 0xd9b27c, BLUE = 0x7fd0ff;
 
 // the red 2×2 brick seen from above, with "BRICK BOX" beside it: our own logo
@@ -104,6 +106,13 @@ export function buildDeliveryVan() {
   const gatePanel = part(sideGate, new THREE.BoxGeometry(0.08, 1.6, 3.5), [mosaic, outside, outside, outside, outside, outside], 0, -0.8, 0);
   decal(sideGate, logo, 2.2, 0.82, -0.05, -0.65, 0, -Math.PI / 2);
   part(sideGate, box(0.06, 0.08, 0.5), black, -0.06, -1.42, 1.2); // the handle
+  // ---- the gate lever on the cab's right side, by the front corner: a black box, a thick arm and a big red knob
+  const red = M(0xe8352c, { roughness: 0.3 });
+  part(body, box(0.14, 0.48, 0.44), black, LEVER.x + 0.1, LEVER.y, LEVER.z);
+  const gateLever = group(body, LEVER.x, LEVER.y, LEVER.z); gateLever.rotation.x = LEVER.shut;
+  part(gateLever, cyl(0.15, 0.15, 0.14, 14), grey).rotation.z = Math.PI / 2;
+  part(gateLever, box(0.13, 0.7, 0.13), dark, 0, 0.35, 0);
+  part(gateLever, sphere(0.23, 18, 14), red, 0, 0.78, 0);
   // ---- the clip for the hand truck on the back
   const handTruckMount = group(body, 0, 0.18, -2.62); handTruckMount.rotation.y = Math.PI;
 
@@ -121,7 +130,7 @@ export function buildDeliveryVan() {
   }
   return {
     root, body, wheels,
-    parts: { sideGate, gatePanel, shelfSlots, bigSlot, handTruckMount, cargo },
+    parts: { sideGate, gatePanel, shelfSlots, bigSlot, handTruckMount, cargo, gateLever },
     lights: { head: [] }, dims: { w: 2.3, l: 5.0, h: 2.7 }, seat: new THREE.Vector3(0.5, 0.66, 1.4),
   };
 }

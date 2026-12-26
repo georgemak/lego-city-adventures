@@ -1,10 +1,11 @@
 // The delivery van the courier drives: PlayerCar's driving under the deliveryVan model, a little heavier and slower
-// (22 m/s, turbo 28), with the side gate that lifts like a wing and the shelves full of picture boxes.
+// (22 m/s, turbo 28), with the side gate that lifts like a wing (worked by the big lever at the front corner) and the
+// shelves full of picture boxes.
 // REQUEST(WP-B): becomes a Vehicle with the 'deliveryVan' profile.
 import * as THREE from 'three';
 import { PlayerCar } from '../../car.js';
 import { clamp, damp, smooth } from '../../util.js';
-import { buildDeliveryVan, GATE_OPEN, SLOT_COLUMNS } from '../../vehicles/models/delivery-van.js';
+import { buildDeliveryVan, GATE_OPEN, SLOT_COLUMNS, LEVER } from '../../vehicles/models/delivery-van.js';
 
 const TOP = 22, TURBO = 28, ACCEL = 0.74;   // m/s, m/s, and how much of the car's pull the loaded van has
 const HALF = [1.2, 2.55], HEIGHT = 2.7;     // the solid box people on foot bump into
@@ -107,7 +108,12 @@ export class DeliveryVan extends PlayerCar {
     this.gateK = this.gateWant > this.gateK ? Math.min(1, this.gateK + step) : Math.max(0, this.gateK - step);
     this._poseGate();
   }
-  _poseGate() { this.gate = smooth(this.gateK); this.model.parts.sideGate.rotation.z = -this.gate * GATE_OPEN; }
+  // the lever snaps over in the first quarter of the gate's move
+  _poseGate() {
+    this.gate = smooth(this.gateK); this.model.parts.sideGate.rotation.z = -this.gate * GATE_OPEN;
+    const f = smooth(this.gateWant ? Math.min(1, this.gateK * 4) : Math.max(0, 1 - (1 - this.gateK) * 4));
+    this.model.parts.gateLever.rotation.x = LEVER.shut + (LEVER.open - LEVER.shut) * f;
+  }
 
   // ---- the shelves
   putOnShelf(parcel, slot) {

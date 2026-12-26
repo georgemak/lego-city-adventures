@@ -35,7 +35,7 @@ export class MissionManager {
   // everything the select screen shows for one adventure
   card(meta) {
     const p = this.progress(meta.id);
-    return { meta, locked: !this.isUnlocked(meta), reason: this.lockReason(meta), ready: this.isReady(meta), done: !!(p && p.done), stars: (p && p.stars) || 0, best: (p && p.best) || 0, hero: this.heroName(meta) };
+    return { meta, locked: !this.isUnlocked(meta), reason: this.lockReason(meta), ready: this.isReady(meta), done: !!(p && p.done), stars: (p && p.stars) || 0, best: (p && p.best) || 0, resume: !!this.savedCheckpoint(meta.id), hero: this.heroName(meta) };
   }
 
   // 'started' | 'preview' (coming soon: the pointer shows where it will start) | 'locked'

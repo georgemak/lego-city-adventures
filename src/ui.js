@@ -113,7 +113,7 @@ export class UI {
   }
 
   // ---------- adventure select ----------
-  // cards: [{ meta, locked, reason, ready, done, stars, best, hero }] from MissionManager.card()
+  // cards: [{ meta, locked, reason, ready, done, stars, best, resume, hero }] from MissionManager.card()
   showSelect(cards, coins) {
     this.selCards = cards;
     $('#selCoins').textContent = `🪙 ${coins}`;
@@ -122,7 +122,7 @@ export class UI {
       b.className = 'tile nav' + (c.locked ? ' locked' : '') + (c.done ? ' done' : '');
       b.dataset.id = m.id; b.style.setProperty('--c', m.color);
       const stars = c.done ? '⭐'.repeat(c.stars) + '☆'.repeat(3 - c.stars) + (c.best ? ` ⏱️${mmss(c.best)}` : '') : '';
-      const badge = c.locked ? '🔒' : !c.ready ? '<span class="soon">SOON</span>' : c.done ? '✅' : '';
+      const badge = c.locked ? '🔒' : !c.ready ? '<span class="soon">SOON</span>' : c.resume ? '⏩' : c.done ? '✅' : ''; // ⏩ carries on from a checkpoint
       b.innerHTML = `${m.n ? `<span class="num">${m.n}</span>` : ''}<span class="badge">${badge}</span>`
         + `<span class="ico">${m.icon}</span><span class="t">${m.title}</span><span class="stars">${stars}</span>`;
       b.onclick = () => { if (c.locked) this._selLocked(b, c); else if (this.onPick) this.onPick(m.id); };
@@ -140,7 +140,7 @@ export class UI {
     if (!c) { info.innerHTML = b.dataset.id === 'free' ? '🏙️ <b>Free Play</b> — drive, run and jump anywhere you like.' : ''; return; }
     const m = c.meta;
     const best = c.best ? ` Best time ${mmss(c.best)}.` : '';
-    const state = c.locked ? `🔒 ${c.reason}` : !c.ready ? '🚧 Coming soon — pick it to see where it starts!' : c.done ? `✅ Done!${best} Play again for more stars.` : '▶ Ready to play!';
+    const state = c.locked ? `🔒 ${c.reason}` : !c.ready ? '🚧 Coming soon — pick it to see where it starts!' : c.resume ? '⏩ Carries on from where you stopped. (Pause, then “Start the adventure again” to begin anew.)' : c.done ? `✅ Done!${best} Play again for more stars.` : '▶ Ready to play!';
     info.innerHTML = `${m.icon} <b>${m.title}</b> · You are <b>${c.hero}</b><br>${m.blurb}<br><span class="state">${state}</span>`;
   }
 

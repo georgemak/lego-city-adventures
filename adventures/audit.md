@@ -112,13 +112,13 @@ once. They are ranked by harm to a 7-year-old.
 | --- | --- | --- | --- | --- |
 | 1 | Driving Lessons | 4–5 min | Traffic rear-ends you at a red; one knocked slalom cone loses a star | The held light turning red as you arrive, "PERFECT STOP!" |
 | 2 | Taxi Dash | 5–6 min | Normal fares are silent drives with only penalties; pickups at "the blue door" that doesn't exist | The RUSH fare reveal |
-| 3 | Ambulance Rescue | 13–16 min | Too long for one sitting; the same drive back to the bay five times | Call 5 at night with the breathing rhythm |
+| 3 | Ambulance Rescue | 10–13 min (was 13–16 with five calls) | Still the same drive back to the bay at every call; the hospital handover is watch-only | The last call, at night, with the breathing rhythm |
 | 4 | Prisoner Transport | 4.5–6 min | The siren makes smooth driving pointless; Rusty runs slower than you walk | The van door bursting open |
 | 5 | The Great Escape | 3.5–5 min | Stealth can be skipped by riding straight; the hook doesn't work on a stopped van | Rusty's leap onto the pillion |
 | 6 | Jailbreak Patrol | 4–5 min | Two minutes of patrol that teaches only "press R" | Rolling up beside Flo with the siren |
 | 7 | Special Delivery | 15–18 min | The same 12 steps five times; one key both picks boxes and shuts the gate | Wobbling presents up Pip's garden path |
 | 8 | Fire Rescue | 8–11 min | The tutorial fire grows while you park and can fail call 1 | Call 5 at night with fireworks |
-| 9 | City Sights Tour | about 12 min | The timetable makes you wait silently at three stops | The first stop's ticket bubbles |
+| 9 | City Tour North and South (was one City Sights Tour) | about 6–7 min each, two 3.0 km loops (was 5.2 km, about 12 min) | The timetable makes you wait silently at three stops | The first stop's ticket bubbles |
 | 10 | The Big Break-Out | 6–9 min | No flying instructions, and a silent 1.4 km first flight | Landing on the roof to pick up Sid |
 | 11 | Air Ambulance | 8–12 min | Comfort never drops, so everyone gets 3 stars | The winch rescue over the boat |
 | sq | Sky Tour | 6–10 min | Teaches only "up"; never required before the flying missions | The climb to the tower hoop |

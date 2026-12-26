@@ -1,5 +1,6 @@
 // Mission 3, Ambulance Rescue: the siren (R), traffic pulling over, the red-light rule, the care routine with the
-// stretcher, an empty heart and its retry, two patients, the night call, the win, and a clean quit.
+// stretcher, the present while Sam gets the stretcher, an empty heart and its retry, two patients, the night call, the
+// four calls and an old five-call save, the win, and a clean quit.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   await ev(() => {
@@ -145,8 +146,17 @@ module.exports = async (page, assert, shot) => {
     return { phase: m.pats[0].phase, stage: m.stage, heart: m.heart, h0 };
   });
   assert(r.phase === 'done' && r.stage === 'wheel' && r.heart > r.h0 + 20, 'check and treat the patient: the heart goes up (' + r.h0.toFixed(0) + ' → ' + r.heart.toFixed(0) + ')');
-  r = await ev(() => { const T = window.__m3, stage = T.load(); const m = T.m(); return { stage, aboard: m.aboard, comfort: m.comfort, doors: m.amb.doorsTo }; });
-  assert(r.stage === 'getBack' && r.aboard && r.comfort === 3, 'Sam wheels the stretcher, the hero pushes it in (stage ' + r.stage + ', aboard ' + r.aboard + ')');
+  // while Sam gets the stretcher: a teddy floats over the patient and is on the F button; F gives it for a bit more heart
+  r = await ev(() => {
+    const T = window.__m3, m = T.m(), pt = m.pats[0], q = (s) => document.querySelector(s); T.G.step(2);
+    const before = { open: m.giftOpen, mark: pt.mark.visible, lab: q('#m3hud .act').classList.contains('on') && q('#m3hud .lab').textContent, obj: q('#m3hud .obj').textContent };
+    const h0 = m.heart; T.press('KeyF'); T.G.step(2);
+    return { before, dh: m.heart - h0, given: pt.given, mark: pt.mark.visible, act: q('#m3hud .act').classList.contains('on'), stage: m.stage, talk: q('#m3hud .talk').textContent };
+  });
+  assert(r.before.open && r.before.mark && r.before.lab === 'Press F: Give a teddy' && r.before.obj.includes('teddy'), 'while Sam gets the stretcher a teddy floats over the patient and F offers it ' + JSON.stringify(r.before));
+  assert(r.given && r.dh > 9 && !r.mark && !r.act && r.stage === 'wheel' && r.talk.includes('teddy'), 'F gives the teddy: heart +' + r.dh.toFixed(0) + ', the icon goes, Sam carries on');
+  r = await ev(() => { const T = window.__m3, stage = T.load(); const m = T.m(); return { stage, aboard: m.aboard, comfort: m.comfort, doors: m.amb.doorsTo, closed: !m.giftOpen && m.pats.every((p) => !p.mark.visible) }; });
+  assert(r.stage === 'getBack' && r.aboard && r.comfort === 3 && r.closed, 'Sam wheels the stretcher, the hero pushes it in; present time is over (stage ' + r.stage + ', aboard ' + r.aboard + ')');
   await shot('m3_loaded.png');
   r = await ev(() => {
     const T = window.__m3, m = T.m(), a = m.amb;
@@ -155,10 +165,10 @@ module.exports = async (page, assert, shot) => {
     a.place(134.4, 168, Math.PI); T.G.step(6);
     const hand = m.stage; const rec = m.records[0];
     const next = T.stepUntil(() => m.callIdx === 1 && m.stage === 'toScene', 1500);
-    return { stage, hand, heart: rec && rec.heart, rec: !!rec, next, idx: m.callIdx, comfort: rec && rec.comfort };
+    return { stage, hand, heart: rec && rec.heart, rec: !!rec, next, idx: m.callIdx, comfort: rec && rec.comfort, gifts: rec && rec.gifts };
   });
   assert(r.stage === 'toHospital', 'back in the ambulance: off to the hospital with the patient aboard');
-  assert(r.hand === 'handover' && r.rec, 'stopping in the bay hands the patient over (heart frozen at ' + (r.heart || 0).toFixed(0) + ')');
+  assert(r.hand === 'handover' && r.rec && r.gifts === '🧸', 'stopping in the bay hands the patient over (heart frozen at ' + (r.heart || 0).toFixed(0) + ', presents ' + r.gifts + ')');
   assert(r.next, 'call 2 starts after the hand-over');
 
   // let the heart run out on a call: fail card, F retries the same call with a full heart
@@ -171,38 +181,64 @@ module.exports = async (page, assert, shot) => {
   assert(r.failed && r.card, 'an empty heart shows the fail card');
   assert(r.idx2 === r.idx && r.heart > 99 && r.stage === 'toScene' && r.driving && r.pos[0] === 134, 'F retries the same call with a full heart, ambulance back in the bay');
 
-  // call 4: two patients, both treated and both loaded before the doors shut
+  // call 3: two patients, both treated and both loaded before the doors shut
   r = await ev(() => {
     const T = window.__m3; T.g.missions.stop();
-    const m = T.start(4, 'call4'); T.G.step(3);
+    const m = T.start(4, 'call3'); T.G.step(3);
     const stopBlocked = m.traffic.blocks.length, b = m.traffic.blocks[0];
     T.G.step(240); // traffic has had time to reach the accident
     const inside = T.g.props.cars.filter((c) => Math.hypot(c.x - b.x, c.z - b.z) < b.r - 2).length; T.drop();
-    T.care(); const phases = m.pats.map((p) => p.phase);
+    T.care(); const phases = m.pats.map((p) => p.phase), marks = m.pats.filter((p) => p.mark.visible).length;
+    m.heart = 50; for (const pt of m.pats) { const q = pt.person.fig.root.position; T.stand(q.x + 1, q.z + 1); T.press('KeyF'); } // a present for each
+    const gave = m.pats.filter((p) => p.given).length, gain = m.heart - 50;
     const beforeLoad = m.aboard, st = T.load();
-    return { n: m.pats.length, phases, beforeLoad, stage: st, aboard: m.aboard, doors: m.amb.doorsTo, blocks: stopBlocked, inside };
+    return { n: m.pats.length, phases, beforeLoad, stage: st, aboard: m.aboard, doors: m.amb.doorsTo, blocks: stopBlocked, inside, marks, gave, gain };
   });
-  assert(r.n === 2 && r.phases.every((p) => p === 'done') && r.blocks === 1 && r.inside === 0, 'call 4 has two patients and no traffic inside the accident (' + r.phases + ', ' + r.inside + ' cars inside)');
+  assert(r.n === 2 && r.phases.every((p) => p === 'done') && r.blocks === 1 && r.inside === 0, 'call 3 has two patients and no traffic inside the accident (' + r.phases + ', ' + r.inside + ' cars inside)');
+  assert(r.marks === 2 && r.gave === 2 && r.gain > 18, 'two presents to give, one each: heart +' + r.gain.toFixed(0));
   assert(r.stage === 'getBack' && r.aboard && r.doors === 0, 'both are loaded before the doors shut');
   await shot('m3_call4.png');
 
-  // call 5: night, then the player's sky comes back after quitting
+  // call 4, the last: night, then the player's sky comes back after quitting
   r = await ev(() => {
     const T = window.__m3; T.g.missions.stop();
-    const tod0 = T.g.sky.tod; const m = T.start(4, 'call5'); for (let i = 0; i < 400; i++) T.G.step(1);
+    const tod0 = T.g.sky.tod; const m = T.start(4, 'call4'); for (let i = 0; i < 400; i++) T.G.step(1);
     const night = T.g.sky.night, cars = T.g.props.cars.length, b0 = m.traffic.old ? m.traffic.old.n0 : 0;
     T.g.missions.stop(); T.G.step(2);
     return { night, after: T.g.sky.night, tod0, tod1: T.g.sky.tod, cars, b0, cars2: T.g.props.cars.length, hook: Object.prototype.hasOwnProperty.call(T.g.sky, 'update') };
   });
-  assert(r.night > 0.8 && r.cars > r.b0 && r.cars2 === r.b0, 'call 5 turns to night with more traffic (' + r.night.toFixed(2) + ', cars ' + r.b0 + ' → ' + r.cars + ')');
+  assert(r.night > 0.8 && r.cars > r.b0 && r.cars2 === r.b0, 'call 4 turns to night with more traffic (' + r.night.toFixed(2) + ', cars ' + r.b0 + ' → ' + r.cars + ')');
   assert(r.after < 0.2 && !r.hook, 'the sky goes back to the player’s setting after the mission (night ' + r.after.toFixed(2) + ')');
+
+  // four calls: hot dogs first (the tutorial), the night pier call last, one checkpoint each
+  r = await ev(() => {
+    const T = window.__m3, M = T.g.missions, out = [];
+    for (const cp of M.get('m3').cls.checkpoints) {
+      M.stop(); const m = T.start(4, cp); if (m.stage === 'getIn') { T.press('KeyC'); T.G.step(3); }
+      out.push({ cp, back: m.checkpoint, id: m.call.id, night: !!m.call.night && m.nightOn, num: document.querySelector('#m3hud .num').textContent });
+    }
+    M.stop(); return out;
+  });
+  assert(r.map((x) => x.cp).join() === 'start,call2,call3,call4' && r.map((x) => x.id).join() === 'hotdogs,ladder,bikes,wheel' && r.every((x, i) => x.back === x.cp && x.num === `🚑 Call ${i + 1}/4`), 'four calls, one checkpoint each: ' + r.map((x) => `${x.cp} ${x.id} "${x.num}"`).join(', '));
+  assert(r.map((x) => x.night).join() === 'false,false,false,true', 'only the last call is at night (' + r.map((x) => x.night).join() + ')');
+
+  // a save from the five-call mission ('call5') does not crash: picking it starts afresh and drops that checkpoint
+  r = await ev(() => {
+    const T = window.__m3, g = T.g, M = g.missions; M.stop();
+    g.save.progress = { ...(g.save.progress || {}), m3: { done: true, stars: 2, cp: 'call5' } };
+    const saved = M.savedCheckpoint('m3'), m = T.start(4, saved), stage = m.stage; T.G.step(3);
+    const p = g.save.progress.m3; M.stop();
+    const m2 = T.start(4, 'call5'), direct = m2.call.id; M.stop(); delete g.save.progress.m3;
+    return { saved: saved === undefined, stage, cp: p.cp === undefined, kept: p.done && p.stars === 2, direct };
+  });
+  assert(r.saved && r.stage === 'getIn' && r.cp && r.kept && r.direct === 'wheel', 'an old five-call save (call5) starts afresh and forgets that checkpoint; call5 itself falls back to the last call ' + JSON.stringify(r));
 
   // the whole mission: finish every call quickly, then win with the results card
   r = await ev(() => {
     const T = window.__m3, g = T.g, m = T.start(4, 'start'), coins0 = g.save.coins || 0;
     T.press('KeyC'); T.G.step(4);
     const calls = [];
-    for (let k = 0; k < 5 && m.stage !== 'results'; k++) {
+    for (let k = 0; k < 6 && m.stage !== 'finale' && m.stage !== 'results'; k++) {
       T.stepUntil(() => m.stage === 'toScene' && m.driving, 800);
       T.drop(); T.care(); T.load();
       if (g.player.state !== 'drive') T.press('KeyC'); T.G.step(4);
@@ -213,17 +249,18 @@ module.exports = async (page, assert, shot) => {
     T.stepUntil(() => m.stage === 'results', 900);
     const results = m.stage === 'results', stars = m.stars;
     T.G.step(60); T.press('KeyF'); T.G.step(2);
-    return { results, stars, calls, done: !!(g.save.progress.m3 && g.save.progress.m3.done), coins: (g.save.coins || 0) - coins0, sticker: (g.save.stickers || []).includes('lifesaver'), active: !!g.missions.active };
+    return { results, stars, calls, recs: m.records.length, skipped: m.records.every((x) => x.gifts === '') && m.retries === 0, done: !!(g.save.progress.m3 && g.save.progress.m3.done), coins: (g.save.coins || 0) - coins0, sticker: (g.save.stickers || []).includes('lifesaver'), active: !!g.missions.active };
   });
-  assert(r.results && r.stars >= 1, 'all five patients delivered: results card, ' + r.stars + ' stars ' + JSON.stringify(r.calls));
+  assert(r.results && r.stars >= 1 && r.calls.length === 4 && r.recs === 4, 'all four calls done: results card, ' + r.stars + ' stars ' + JSON.stringify(r.calls));
+  assert(r.skipped && r.stars === 3, 'no presents given at all: still no fail and 3 stars (presents are only extra)');
   assert(r.done && !r.active && r.coins >= 25 && r.sticker, 'F finishes: m3 saved as done, coins +' + r.coins + ' and the Lifesaver sticker');
 
   // H stops the mission at any time and undoes everything
   r = await ev(() => {
     const T = window.__m3, g = T.g, orig = g.car.update, proto = Object.getPrototypeOf(g.props)._updateCars, m = T.start(9);
     const hooked = g.car.update !== orig; T.press('KeyC'); T.G.step(5); T.drop(); T.press('KeyC'); T.G.step(10);
-    const amb = m.amb; T.press('KeyH'); T.press('KeyH'); T.G.step(2);
-    return { hooked, active: !!g.missions.active, restored: g.car.update === orig, traffic: g.props._updateCars === proto, ambGone: !amb.root.parent, state: g.player.state, carOk: g.player.car === g.car, hud: !!document.getElementById('m3hud'), people: !m.sam.fig.root.parent };
+    const amb = m.amb, marks = m.pats.map((p) => p.mark); T.press('KeyH'); T.press('KeyH'); T.G.step(2);
+    return { marks: marks.length > 0 && marks.every((s) => !s.parent), hooked, active: !!g.missions.active, restored: g.car.update === orig, traffic: g.props._updateCars === proto, ambGone: !amb.root.parent, state: g.player.state, carOk: g.player.car === g.car, hud: !!document.getElementById('m3hud'), people: !m.sam.fig.root.parent };
   });
-  assert(r.hooked && !r.active && r.restored && r.traffic && r.ambGone && r.carOk && !r.hud && r.people && r.state !== 'drive', 'H stops it: hooks undone, ambulance, people and HUD gone ' + JSON.stringify(r));
+  assert(r.hooked && !r.active && r.restored && r.traffic && r.ambGone && r.carOk && !r.hud && r.people && r.marks && r.state !== 'drive', 'H stops it: hooks undone, ambulance, people, presents and HUD gone ' + JSON.stringify(r));
 };
