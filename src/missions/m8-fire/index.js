@@ -219,7 +219,7 @@ export default class FireRescue extends Mission {
     if (c.n === 1) { this.say(CAST.frank, 'My bin is smoking! Too many hot-dog wrappers!'); this.say(RADIO, 'Get out with C and take the extinguisher from the side locker.'); }
     if (c.n === 2) { this.say(CAST.owner, 'My car! Help!'); this.say(RADIO, 'Stop the truck and press F to use the water cannon.'); }
     if (c.n === 3) { this.say(CAST.cook, 'The kitchen is on fire! Upstairs!'); this.say(RADIO, 'The fire is up high! Raise the ladder with W, and stretch it out with Space.'); }
-    if (c.n === 4) { this.say(CAST.bea, 'Oh no, my warehouse! Please hurry!'); this.say(RADIO, "Water's low — find a blue hydrant!"); }
+    if (c.n === 4) { this.say(CAST.bea, 'Oh no, my warehouse! Please hurry!'); } // the hydrant line comes from _fight, after the rescue
     if (c.n === 5) { this.say(CAST.vendor, 'The fireworks went off too early! Our stalls are burning!'); this.say(RADIO, 'Use everything you learned, firefighter!'); }
   }
 
@@ -354,7 +354,6 @@ export default class FireRescue extends Mission {
     this.dangerT = hot && !this.filling ? this.dangerT + dt : 0;
     this.hud.danger(f.danger, hot);
     if (this.dangerT > this.L.failAfter * this.assist) { this._fail('The fire got too big!', 'Spray the biggest flames first. Fill up at a hydrant when the water runs low!'); return; }
-    if (this.tank.low && c.n > 1) this.once('low', RADIO, "Water's low — find a blue hydrant!");
     // the rescue: they call for help when the truck is close
     const r = this.rescue;
     if (r && !r.calling && !r.saved && r.state === 'waiting' && Math.hypot(t.pos.x - r.at.x, t.pos.z - r.at.z) < 45) {
@@ -362,6 +361,8 @@ export default class FireRescue extends Mission {
       if (r.kind === 'cat') { this.say(CAST.cat, 'Meow! Meow!'); this.say(RADIO, 'A kitty is stuck up the palm tree! Raise the ladder!'); }
       else { this.say(CAST.worker, 'Help! Up here!'); this.say(RADIO, "Someone's at the window! Raise the ladder!"); }
     }
+    // one instruction at a time: the hydrant waits while someone calls for help ("Rescue first!"), and is moot once all is out
+    if (this.tank.low && c.n > 1 && f.burning && !(r && r.calling)) this.once('low', RADIO, "Water's low — find a blue hydrant!");
     this._objective();
     // done?
     if (f.allOut && (!r || r.saved)) { this.clearT += dt; if (this.clearT > 0.8) this._stage('clear'); } else this.clearT = 0;
@@ -457,9 +458,16 @@ export default class FireRescue extends Mission {
   _failed(dt, input) { if (this.st > 0.6 && input.actionPressed) this.begin(this.call ? this.call.id : this.cp); }
 
   _leftTruck() {
-    const p = this.game.player, t = this.truck;
+    const g = this.game, p = g.player, t = this.truck;
     if (this.driving || this.hoseOn) return false;
     if (Math.hypot(p.pos.x - t.pos.x, p.pos.z - t.pos.z) < T.leftTruck) return false;
+    // call 1 is practice: no fail, the hero is brought back to the truck (out of the hero car, if they took it)
+    if (this.ci === 0) {
+      if (p.state === 'drive') { p.exitCar(); g.ui.setDriving(false); }
+      p.teleport(t.exitSpot(_v)); p.yaw = Math.atan2(t.pos.x - p.pos.x, t.pos.z - p.pos.z); g.cam.yaw = p.yaw + Math.PI; g.cam.first = true;
+      g.audio.whoosh(); this.say(RADIO, "Too far, firefighter! Here's your fire truck. Stay close to it!", true);
+      return false;
+    }
     this._fail("Don't forget your fire truck!", 'Stay close to the fire truck. Press C next to it to get in.');
     return true;
   }
