@@ -17,8 +17,8 @@ module.exports = async (page, assert, shot) => {
     };
   });
   assert(r.mode === 'select' && r.shown && r.hud, 'PLAY! opens the adventure select screen, HUD hidden');
-  assert(r.missions === 14 && r.side === 7, `14 missions and 7 side quests listed (${r.missions}, ${r.side})`);
-  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9,m9s,m10,m11,m12,m13', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
+  assert(r.missions === 15 && r.side === 7, `15 missions and 7 side quests listed (${r.missions}, ${r.side})`);
+  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9,m9s,m10,m11,m12,m13,m14', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
   assert(r.coins.includes('20'), 'a new game starts with 20 coins: ' + r.coins);
   await shot('select.png');
 
@@ -81,7 +81,7 @@ module.exports = async (page, assert, shot) => {
       coins: g.save.coins, saved: JSON.parse(localStorage.getItem('brickcity.test') || '{}').progress,
     };
   });
-  assert(r.locked.join() === 'm5,m6,m10,m11,m12,m13', 'after Driving Lessons only the police chapter after Prisoner Transport, the two helicopter missions and Build It! stay locked: ' + r.locked.join());
+  assert(r.locked.join() === 'm5,m6,m10,m11,m12,m13,m14', 'after Driving Lessons only the police chapter after Prisoner Transport, the two helicopter missions, Build It! and Harbour Patrol stay locked: ' + r.locked.join());
   assert(r.tours.join() === '9N City Tour North,9S City Tour South' && r.next === 1 && !r.locked.includes('m9') && !r.locked.includes('m9s'), `the City Tour is two open cards side by side (${r.tours.join(' / ')})`);
   assert(r.stars === '⭐⭐☆' && r.coins === 35, `stars and coins are kept (${r.stars}, ${r.coins} coins)`);
   assert(r.saved && r.saved.m1 && r.saved.m1.done, 'progress is saved');

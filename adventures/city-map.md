@@ -141,6 +141,22 @@ on plot *i* mod 3 and stays there (`save.builds`). Around each plot (x, z):
 | Old Garage raid | the hero at the door (336, 809.6); Rusty (332, 825) and Raven (335.5, 825.5) inside, the motorbike at (342, 828), the brick pile (320–327, 839–846) | M12 |
 | Brick Rock cells | two barred cells against the cell block, west of its door: x −356…−344, z −846.8…−842.6; the hero and the Chief in the yard (−341, −835.8) | M12 ending |
 
+### On the water (M14)
+
+The sea is at `WATER_Y` (−2). The police boat stops wherever the ground is above it: the island with its promenade
+(|x| ≤ 394, |z| ≤ 898), Prison Island (x 452..510, z −832..−764), the causeway (x 388..458, z −805..−791) and the
+swimming pier, and at walls in the water (the jetty, bridge piers).
+
+| Spot | Where | Level (y) | Used by |
+| --- | --- | --- | --- |
+| Prison Island jetty | the red jetty on the island's west face, x 446..452, z −830..−808; the police boat moors at (442, −811.5) facing west, the hero steps on and off at (448, −811.5) | 0.5 | M14 start and finish (hop out within 9 m) |
+| Guard Gus | on the jetty at (449.5, −823); walks Burt to (466, −814) on the island | 0.5 | M14 finish |
+| Buoy course | five red-and-green buoy pairs 12 m apart: (422, −812), (414, −850), (414, −890), (394, −926), (354, −940) | water | M14 step 1 |
+| Swimming pier | **new**, off the north promenade: deck x 306..312, z −920..−898, ladder and lifeguard flag at its sea end; Lifeguard Lou at (307.4, −917.6); the swimmer is dropped at (309, −925) | 0.5 | M14 step 2 |
+| Bella's mooring | **new**, a yellow mooring buoy at (326, −915); her sailing boat ties up at (329.5, −915) | water | M14 step 3 |
+| Burt's circuit | a circle round (482, −882), r 36, off Prison Island's north shore; Finn the shark swims round inside it at r 13 while M14 runs (otherwise his own circle round (428, −832), r 9) | water | M14 step 4 |
+| The way home | from the bay the pointer goes round the island's north-west corner at (436, −846), then into the jetty | water | M14 finish |
+
 `STOPS`: the named places above plus generated **house stops** — the middle of every block face that lies on a
 drivable road and is not a landmark block (`{ id: 'h-5-13-n', name: 'Green door', x, z, yaw }`), each with a random
 door colour for flavour. `randomStop()` picks from these by road distance.

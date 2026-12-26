@@ -18,6 +18,7 @@ import M10 from './m10-breakout/index.js';
 import M11 from './m11-medevac/index.js';
 import M12 from './m12-trail/index.js';
 import M13 from './m13-build/index.js';
+import M14 from './m14-harbour/index.js';
 import CarWash from './sq-carwash/index.js';
 import HotDog from './sq-hotdog/index.js';
 import IceCream from './sq-icecream/index.js';
@@ -56,6 +57,8 @@ export const ADVENTURES = [
     blurb: 'Rusty got away! Find the clues, ask who saw her, and follow the orange bricks.', cls: M12 },
   { id: 'm13', kind: 'mission', n: 13, title: 'Build It!', icon: '🏗️', color: '#ff9f1a', hero: 'Builder {name}', start: 'buildingSite', requires: ['m7'],
     blurb: 'Dig sand with the digger, drive the dump truck to the park, and stack big bricks with the crane.', cls: M13 },
+  { id: 'm14', kind: 'mission', n: 14, title: 'Harbour Patrol', icon: '🚤', color: '#0a6fb8', hero: 'Officer {name}', start: 'prisonIsland', requires: ['m6'],
+    blurb: 'Drive the police boat: buoys, a swimmer, a tow and Big Burt in a speedboat.', cls: M14 },
 
   // ---------- side quests: open from the start ----------
   { id: 'sq-carwash', kind: 'side', title: 'Bubbles Car Wash', icon: '🫧', color: '#2c9be8', hero: '{name}', start: 'carWash', requires: [],
