@@ -1,8 +1,8 @@
 // Mission 9, City Sights Tour, as two adventures: City Tour North (m9) and City Tour South (m9s). On North: meet Gigi,
 // drive the double-decker, open the doors only in a bay (and the bus won't move while they are open), tourists hop on
-// with tickets and pay, hop off at their stop, photos at slow speed (missed when fast), happiness for corners and red
-// lights, "That was our stop!", the timetable, the maths moments with the real counts, a retry from the last stop, the
-// end of the tour. Then each loop whole at the planned speed (its stops, length and planned time, on time, never a
+// with tickets and pay, hop off at their stop, F for a photo near a sight at slow speed (never far from one, never too
+// fast, never with the F that opens or shuts the doors), happiness for corners and red lights, "That was our stop!", the
+// timetable, the maths moments with the real counts, a retry from the last stop, the end of the tour with the photo album. Then each loop whole at the planned speed (its stops, length and planned time, on time, never a
 // silent wait, maths after its own stops), the Diner's clock question by age, a new seed each tour, each loop's own
 // checkpoints, and an old save from the seven-stop tour.   node tools/checks/run.cjs m9
 module.exports = async (page, assert, shot) => {
@@ -68,7 +68,7 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m9, G = T.G, m = T.m(), b = m.bus, Q = G.quiz, asked = [], ask = Q.ask;
     const rows = m._rows(), ok = rows.every((x, i) => x.due % 5 === 0 && (i === 0 || x.due > rows[i - 1].due));
-    b.place(70, -42 - 4.6, -Math.PI / 2); G.step(5); T.press('KeyF'); G.step(3);
+    b.place(30, -42 - 4.6, -Math.PI / 2); G.step(5); T.press('KeyF'); G.step(3); // short of the bay, with no sight in reach
     const outOfBay = b.doorsOpen || m.stage !== 'drive';
     b.place(8, -42 - 7.9, -Math.PI / 2); G.step(3);
     const bay = m._bay(1);
@@ -86,15 +86,20 @@ module.exports = async (page, assert, shot) => {
   assert(r.next === 2, 'next stop: Prison Island Lookout');
   assert(r.asked === 1 && r.fits, `leaving the Park Gate, the maths moment uses the real numbers: ${r.q} ${JSON.stringify(r.counts)}`);
 
-  // photos: slow past a sight takes them, fast misses them; corners, red lights, the happiness floor
+  // photos: near a sight and slow, a prompt, and F snaps it (flash, album, happiness); F with no sight near or too fast
+  // snaps nothing, and fast past a sight misses it. Then corners, red lights, the happiness floor
   r = await ev(() => {
     const T = window.__m9, G = T.G, m = T.m(), b = m.bus;
-    const drive = (x, z, yaw, v, n) => { b.place(x, z, yaw); for (let i = 0; i < n; i++) { b.vel.set(Math.sin(yaw) * v, 0, Math.cos(yaw) * v); b.speed = v; G.step(1); } };
-    const h0 = m.happy, p0 = m.photos;
+    const drive = (x, z, yaw, v, n, f) => { b.place(x, z, yaw); for (let i = 0; i < n; i++) { b.vel.set(Math.sin(yaw) * v, 0, Math.cos(yaw) * v); b.speed = v; if (i === f) G.input.pressed.add('KeyF'); G.step(1); } };
+    const h0 = m.happy;
     drive(-121.4, -330, Math.PI, 6, 60); // up avenue 3, slowly, by the duck pond
-    const photo = m.done.has('duck') && m.photos === p0 + 1, h1 = m.happy;
-    drive(382.6, -150, Math.PI, 15, 360); // up avenue 9 past the City Depot, too fast
-    const missed = m.done.has('depot') && m.photos === p0 + 1;
+    const asks = G.ui.promptText, waits = m.album.length === 0 && !m.done.has('duck'), told = m.hud._last.obj;
+    drive(-121.4, -340, Math.PI, 6, 10, 4); // F
+    const duck = m.album.join() === 'duck' && m.done.has('duck'), flash = !!document.querySelector('#m9hud .flash.on'), h1 = m.happy, after = G.ui.promptText;
+    drive(298.6, -650, Math.PI, 6, 30, 10); // up avenue 8, slowly, no sight in reach: F does nothing
+    const far = { prompt: G.ui.promptText, album: m.album.length, stage: m.stage, doors: b.doorsOpen };
+    drive(382.6, -150, Math.PI, 15, 360, 20); // up avenue 9 past the City Depot, too fast, and F on the way
+    const missed = m.done.has('depot') && m.album.join() === 'duck';
     const calm = () => { for (const k in m.cd) m.cd[k] = 0; b.knocks = 0; b.decel = 0; b.lateral = 0; m.happy = 80; };
     calm(); b.place(130.6, 60, Math.PI); b.lateral = 8; b.vel.set(0, 0, -8); m._rules(0.016); const corner = 80 - m.happy;
     // a red light: rolling east into the crossing of avenue 5 and street 12 while the streets have red
@@ -102,10 +107,12 @@ module.exports = async (page, assert, shot) => {
     const red = 80 - m.happy;
     m.happy = 15; m._mood(-10); const floor = m.happy;
     m.happy = 75; m.inBox = false;
-    return { photo, gained: h1 - h0, missed, corner, red, floor };
+    return { asks, waits, told, duck, flash, after, gained: h1 - h0, far, missed, corner, red, floor };
   });
-  assert(r.photo && r.gained >= 5, `slowly past the giant duck: photos and +5 happiness (${r.photo}, ${r.gained})`);
-  assert(r.missed, 'too fast past the City Depot: the photo is missed');
+  assert(r.waits && /Press <b>F<\/b> for a photo of the Giant Duck!/.test(r.asks || ''), `slowly by the giant duck, no photo by itself, a prompt instead (${r.asks})`);
+  assert(r.duck && r.flash && r.gained === 5 && !r.after, `F snaps the giant duck: a flash, into the album, +5 happiness (${r.duck}, ${r.flash}, +${r.gained})`);
+  assert(!r.far.prompt && r.far.album === 1 && r.far.stage === 'drive' && !r.far.doors, `F far from any sight snaps nothing and opens nothing (${JSON.stringify(r.far)})`);
+  assert(r.missed, 'too fast past the City Depot: F snaps nothing and the photo is missed');
   assert(r.corner === 4, 'a fast corner sends hats flying (−' + r.corner + ')');
   assert(r.red === 10, 'a red light upsets the tourists (−' + r.red + ')');
   assert(r.floor === 20, 'on Easy happiness never drops below 20');
@@ -114,14 +121,22 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const T = window.__m9, G = T.G, m = T.m(), b = m.bus, Q = G.quiz;
     const islanders = m.aboard.filter((t) => t.dest === 2).length;
+    // stopped just short of the island bay: F is the camera, not the doors
+    b.place(335, -798 + 7.9, Math.PI / 2); b.vel.set(0, 0, 0); G.step(3);
+    const short = { prompt: G.ui.promptText }; T.press('KeyF'); G.step(2);
+    Object.assign(short, { island: m.album.includes('island'), stage: m.stage, doors: b.doorsOpen });
     b.place(350 + 45, -798 + 7.9, Math.PI / 2); for (let i = 0; i < 5; i++) { b.vel.set(4, 0, 0); G.step(1); }
     const missed = m.target === 3 && m.missed === 1 && m.aboard.filter((t) => t.dest === 2).length === 0 && m.aboard.filter((t) => t.grumpy).length === islanders;
     const asked = [], ask = Q.ask; Q.ask = function (o, done) { asked.push(o.q); return ask.call(this, o, done); };
-    b.place(378 - 7.9, -400, 0); G.step(3); const red = T.serve();       // Red Bridge: a question
+    // in the Red Bridge bay, with the bridge in reach: F opens the doors, and neither it nor the F that shuts them snaps
+    b.place(378 - 7.9, -400, 0); G.step(3); const bay = { near: (m._nearSight() || {}).id, prompt: G.ui.promptText };
+    const red = T.serve(); bay.snapped = m.album.includes('redBridge'); // Red Bridge: a question
     Q.ask = ask;
     const q = asked[asked.length - 1], c = red.counts;
-    return { islanders, missed, asked: asked.length, q: q && q.text, counts: c, fits: T.fits(q, c), cp: m.cp, stage: m.stage, target: m.target };
+    return { short, bay, islanders, missed, asked: asked.length, q: q && q.text, counts: c, fits: T.fits(q, c), cp: m.cp, stage: m.stage, target: m.target };
   });
+  assert(/photo of Prison Island/.test(r.short.prompt || '') && r.short.island && r.short.stage === 'drive' && !r.short.doors, `stopped short of the island bay, F snaps Prison Island and the doors stay shut (${JSON.stringify(r.short)})`);
+  assert(r.bay.near === 'redBridge' && /open the doors/.test(r.bay.prompt || '') && !r.bay.snapped, `in the Red Bridge bay F is the doors, never a photo, both ways (${JSON.stringify(r.bay)})`);
   assert(r.missed, `driving past Prison Island Lookout: "That was our stop!" and the ${r.islanders} islanders ride on, grumpy`);
   assert(r.asked === 1 && r.fits, `the maths moment at the Red Bridge uses the real numbers: ${r.q} ${JSON.stringify(r.counts)}`);
   assert(r.cp === 'stop4' && r.stage === 'drive' && r.target === 0, `each departure is a checkpoint, and from the Red Bridge the bus goes home (${r.cp}, ${r.stage}, ${r.target})`);
@@ -145,17 +160,20 @@ module.exports = async (page, assert, shot) => {
     b.place(0, 126 + 7.9, Math.PI / 2); G.step(3); T.press('KeyF'); G.step(2);
     T.until(() => m.stage === 'results', 1500);
     const results = m.stage === 'results', h1 = document.querySelector('#m9hud .card.on h1'), left = m.aboard.length;
+    const al = document.querySelector('#m9hud .card.on .album'), album = al && { text: al.firstChild.textContent, photos: [...al.querySelectorAll('.ph:not(.no) small')].map((x) => x.textContent).join(), frames: al.querySelectorAll('.ph.no').length, kept: m.album.join() };
     const coins0 = s.coins; G.step(70); T.press('KeyF'); G.step(5);
-    return { results, left, title: h1 && h1.textContent, done: !G.missions.active, prog: s.progress && s.progress.m9, tip: s.coins - coins0, sticker: (s.stickers || []).includes('tourGuide'), hud: !!document.getElementById('m9hud'), bus: !!b.root.parent };
+    return { album, results, left, title: h1 && h1.textContent, done: !G.missions.active, prog: s.progress && s.progress.m9, tip: s.coins - coins0, sticker: (s.stickers || []).includes('tourGuide'), hud: !!document.getElementById('m9hud'), bus: !!b.root.parent };
   });
   assert(r.results && r.left === 0 && /TOUR/.test(r.title || ''), `back at Tower Square everyone hops off and the tour report shows (${r.title})`);
+  assert(r.album && r.album.kept === 'duck,island' && r.album.text === '📸 Photo album: 2 of 9 sights' && r.album.photos === 'The Giant Duck,Prison Island' && r.album.frames === 7,
+    `the report's photo album shows the photos kept through the retry, with an empty frame for each sight missed (${JSON.stringify(r.album)})`);
   assert(r.done && r.prog && r.tip > 0 && r.sticker, `F finishes: Mission 9 done, a tip, the Tour Guide sticker (${JSON.stringify(r.prog)}, +${r.tip})`);
   assert(!r.hud && !r.bus, 'the tour HUD and the bus are gone afterwards');
 
   // each loop whole at the planned speed (11 m/s, then serve the stop): on time everywhere, Gigi speaks whenever the bus
   // must wait, the maths moments come after the loop's own stops, and on South the Diner's clock question fits a 7-year-old
-  const LOOPS = { m9: { name: 'North', stops: 'tourSquare,tourPark,tourIsland,tourRedBridge', maths: 'tourPark,tourRedBridge' },
-    m9s: { name: 'South', stops: 'tourSquare,tourBlueBridge,tourPier,tourDiner', maths: 'tourBlueBridge,tourDiner' } };
+  const LOOPS = { m9: { name: 'North', stops: 'tourSquare,tourPark,tourIsland,tourRedBridge', maths: 'tourPark,tourRedBridge', sights: 9 },
+    m9s: { name: 'South', stops: 'tourSquare,tourBlueBridge,tourPier,tourDiner', maths: 'tourBlueBridge,tourDiner', sights: 10 } };
   for (const id of Object.keys(LOOPS)) {
     const want = LOOPS[id];
     r = await ev((id) => {
@@ -180,9 +198,9 @@ module.exports = async (page, assert, shot) => {
         if (m.stage === 'serve') { T.press('KeyF'); T.until(() => m.stage === 'drive', 300); }
       }
       Q.ask = ask; m.say = say;
-      const t = asked.find((x) => x.q.kind === 'time'), tt = m.timetable();
+      const t = asked.find((x) => x.q.kind === 'time'), tt = m.timetable(), al = document.querySelector('#m9hud .card.on .album');
       const out = { stops, results: m.stage === 'results', ids: m.stops.map((x) => x.id).join(), cps: m.constructor.checkpoints.length, km: +(total / 1000).toFixed(2),
-        plan: tt[tt.length - 1].due - tt[0].due, maths: asked.map((x) => x.at).join(), time: t && `${t.q.skill} ${t.q.answer}` };
+        plan: tt[tt.length - 1].due - tt[0].due, maths: asked.map((x) => x.at).join(), album: al && al.firstChild.textContent, time: t && `${t.q.skill} ${t.q.answer}` };
       if (id === 'm9s') { Q.setAge(9); Q.ask = function (o) { out.age9 = `${o.q.skill} ${o.q.answer}`; }; m._maths(3, { before: 9, off: 2, on: 1 }, () => {}); Q.ask = ask; Q.setAge(7); }
       G.missions.stop(); G.step(2);
       return out;
@@ -193,6 +211,7 @@ module.exports = async (page, assert, shot) => {
     assert(r.results && n === 4 && r.stops.every((x) => x.on), `at the planned speed the bus is on time at all ${n} stops of ${want.name}: ` + r.stops.map((x) => `${x.s}${x.on ? '✓' : '✗'}`).join(' '));
     assert(r.stops.every((x) => !x.wait || x.told) && Math.max(...r.stops.map((x) => x.wait)) <= 30, `when it is early Gigi says when it leaves, never a silent wait (waits ${r.stops.map((x) => x.wait).join(', ')} s)`);
     assert(r.maths === want.maths, `on ${want.name} Gigi's maths comes after ${want.maths} (${r.maths})`);
+    assert(r.album === `📸 Photo album: 0 of ${want.sights} sights`, `${want.name} has its own ${want.sights} sights, and the F at every door snapped none (${r.album})`);
     if (id === 'm9s') assert(r.time === "oclock 10 o'clock" && r.age9 === 'five 10 to 11', `the Diner's clock question fits the child: o'clock at 7 (${r.time}), the time we are back at 9 (${r.age9})`);
   }
 

@@ -1,8 +1,8 @@
 // Mission 9, City Sights Tour (adventures/missions/09-city-tour.md): two adventures on the menu, City Tour North
 // (this class) and City Tour South (the subclass at the end), each a loop of three stops from Tower Square.
 // Drive the open-top double-decker round the tour stops. At each stop tourists with that stop on their ticket hop
-// off and new ones hop on; slow down at the sights so everyone gets their photos, keep to the timetable on the tour
-// clock, and drive smoothly: crashes, fast corners, hard braking and red lights make the tourists less happy.
+// off and new ones hop on; slow down at the sights and press F for a photo for the album, keep to the timetable on the
+// tour clock, and drive smoothly: crashes, fast corners, hard braking and red lights make the tourists less happy.
 // Easy by default (nothing fails); ?m9=normal for Normal.
 import * as THREE from 'three';
 import { Mission } from '../mission.js';
@@ -44,8 +44,8 @@ export default class CitySightsTour extends Mission {
     const snap = this.snaps[checkpoint];
     if (!snap) { // from the start, at Tower Square
       for (const k in this.snaps) delete this.snaps[k];
-      this.cp = 'start'; this.leg = 0; this.clock = START; this.happy = 70; this.fares = 0; this.done = new Set(); this.sightT = {}; this.fast = new Set();
-      this.perfect = 0; this.onTime = 0; this.photos = 0; this.missed = 0; this.started = false;
+      this.cp = 'start'; this.leg = 0; this.clock = START; this.happy = 70; this.fares = 0; this.done = new Set(); this.fast = new Set();
+      this.perfect = 0; this.onTime = 0; this.album = []; this.missed = 0; this.started = false; this.camTold = false;
       const q = new URLSearchParams(location.search); // new tourists and new maths each tour
       this.seed = this.constructor.seed ?? (Number(q.get('seed')) || (q.has('test') ? 9009 : (Math.random() * 1e9) | 0)); this.rnd = mulberry32(this.seed);
       const s0 = this.stops[0];
@@ -60,8 +60,8 @@ export default class CitySightsTour extends Mission {
       g.ui.showBanner(this.meta.title.toUpperCase(), 'Meet Gigi at the tour stop!', 3.2, '#d63a26');
       this.say(GIGI, 'Hello, driver {name}! Over here, by the tour stop!');
     } else { // back at the stop the bus last left, the same tourists aboard
-      this.cp = checkpoint; Object.assign(this, { leg: snap.leg, clock: snap.clock, happy: snap.happy, fares: snap.fares, perfect: snap.perfect, onTime: snap.onTime, photos: snap.photos, missed: snap.missed, started: true });
-      this.done = new Set(snap.done); this.sightT = {}; this.fast = new Set(); this.seed = snap.seed; this.rnd = mulberry32(snap.seed + snap.leg * 17);
+      this.cp = checkpoint; Object.assign(this, { leg: snap.leg, clock: snap.clock, happy: snap.happy, fares: snap.fares, perfect: snap.perfect, onTime: snap.onTime, album: [...snap.album], missed: snap.missed, started: true });
+      this.done = new Set(snap.done); this.fast = new Set(); this.seed = snap.seed; this.rnd = mulberry32(snap.seed + snap.leg * 17);
       const s = this.stops[snap.leg];
       this.bus.place(s.x, s.z, s.yaw);
       if (p.state === 'drive' && p.car !== this.bus) p.exitCar();
@@ -222,11 +222,16 @@ export default class CitySightsTour extends Mission {
     const late = Math.floor(this.clock) - this.due;
     this.hud.objective(`${st.icon} Drive to <b>${st.name}</b> · by ${words(this.due)}${late > TUNE.onTime ? ' ⏰' : ''}`);
     if (bay.dist < 70) { this.ring.set(st.x, st.z); } else this.ring.hide();
-    if (bay.dist < 40) g.ui.setPrompt(bay.in && b.still ? '🚪 Press <b>F</b> to open the doors' : bay.in ? '🛑 Stop in the bay' : '🟨 Pull into the yellow bay');
+    // F is the doors when the bus stands in the bay, else the camera when a sight is near and the bus slow enough
+    const near = this._nearSight(), snap = near && this.aboard.length && Math.hypot(b.vel.x, b.vel.z) <= TUNE.photo && !(bay.in && b.still) ? near : null, what = snap && snap.name.replace(/^The /, 'the ');
+    if (snap) g.ui.setPrompt(`📸 Press <b>F</b> for a photo of ${what}!`);
+    else if (bay.dist < 40) g.ui.setPrompt(bay.in && b.still ? '🚪 Press <b>F</b> to open the doors' : bay.in ? '🛑 Stop in the bay' : '🟨 Pull into the yellow bay');
     else g.ui.setPrompt('');
+    if (snap && !this.camTold) { this.camTold = true; this.say(GIGI, `Look, ${what}! Press F to take a photo!`); }
     this._rules(dt);
-    this._sights(dt);
-    if (input.actionPressed && b.still) {
+    this._sights();
+    if (input.actionPressed && snap) this._photo(snap);
+    else if (input.actionPressed && b.still) {
       if (bay.in) { this._arrive(s, bay); return; }
       this.hud.objective('🟨 Stop inside the yellow bay to open the doors'); g.audio.tone(330, 0.12, { type: 'square', vol: 0.06 });
     }
@@ -293,7 +298,7 @@ export default class CitySightsTour extends Mission {
     if (this.L.maths.has(s) && this.lastCounts) { this._stage('maths'); this._maths(s, this.lastCounts, (res) => { if (res.right) this._mood(3); go(); }); }
     else go();
   }
-  _snap() { return { seed: this.seed, leg: this.leg, clock: this.clock, happy: this.happy, fares: this.fares, perfect: this.perfect, onTime: this.onTime, photos: this.photos, missed: this.missed, done: [...this.done], aboard: this.aboard.map((t) => ({ look: t.look, dest: t.dest, grumpy: t.grumpy })) }; }
+  _snap() { return { seed: this.seed, leg: this.leg, clock: this.clock, happy: this.happy, fares: this.fares, perfect: this.perfect, onTime: this.onTime, album: [...this.album], missed: this.missed, done: [...this.done], aboard: this.aboard.map((t) => ({ look: t.look, dest: t.dest, grumpy: t.grumpy })) }; }
 
   // a counting question about this stop (game.quiz), fitted to what the player has learnt
   _maths(s, c, done) {
@@ -320,8 +325,8 @@ export default class CitySightsTour extends Mission {
     this.started = false;
     const stars = this.happy >= 85 ? 3 : this.happy >= 60 ? 2 : 1, tip = Math.round(this.happy / 10);
     this.stars = stars; this.tip = tip; this.won = true;
-    const note = `${this.photos} sights photographed · ${this.perfect} perfect stops · ${this.onTime} on time`;
-    this.hud.winCard({ stars, coins: tip, fares: this.fares, note });
+    const note = `${this.perfect} perfect stops · ${this.onTime} on time`, sights = this.L.sights;
+    this.hud.winCard({ stars, coins: tip, fares: this.fares, note, album: this.album.map((id) => sights.find((x) => x.id === id)), total: sights.length });
     g.fx.confetti(_v.copy(b.pos).setY(4.5), 140); g.audio.fanfare(); g.audio.cheer();
     this.hud.objective('🎉 Tour complete!'); this._stage('results');
   }
@@ -375,23 +380,24 @@ export default class CitySightsTour extends Mission {
     for (const s of this.L.sights) if (!this.done.has(s.id) && (!s.home || this.target === 0) && Math.hypot(b.pos.x - s.x, b.pos.z - s.z) < s.r) return s;
     return null;
   }
-  _sights(dt) {
+  // a sight left behind at speed is missed
+  _sights() {
     const g = this.game, b = this.bus, sp = Math.hypot(b.vel.x, b.vel.z);
     if (!this.aboard.length) return;
     for (const s of this.L.sights) {
       if (this.done.has(s.id) || (s.home && this.target !== 0)) continue;
       const d = Math.hypot(b.pos.x - s.x, b.pos.z - s.z);
-      if (d < s.r) {
-        if (sp <= TUNE.photo) { if ((this.sightT[s.id] = (this.sightT[s.id] || 0) + dt) > 0.6) this._photo(s); } else this.fast.add(s.id);
-      } else if (d > s.r + 15 && this.fast.has(s.id)) { this.done.add(s.id); this.fast.delete(s.id); g.fx.pop('TOO FAST FOR PHOTOS!', _v.copy(b.pos).setY(5.5), '#ff7a5a', 2.4); this.say(TOURIST, `Aww, we missed ${s.name}!`, true); }
+      if (d < s.r) { if (sp > TUNE.photo) this.fast.add(s.id); else this.fast.delete(s.id); }
+      else if (d > s.r + 15 && this.fast.has(s.id)) { this.done.add(s.id); this.fast.delete(s.id); g.fx.pop('TOO FAST FOR PHOTOS!', _v.copy(b.pos).setY(5.5), '#ff7a5a', 2.4); this.say(TOURIST, `Aww, we missed ${s.name}!`, true); }
     }
   }
+  // F near a sight: the flash, the shutter's click, and the photo goes in the album
   _photo(s) {
     const g = this.game;
-    this.done.add(s.id); this.fast.delete(s.id); this.photos++; this._mood(5);
+    this.done.add(s.id); this.fast.delete(s.id); this.album.push(s.id); this._mood(5); g.ui.setPrompt('');
     for (const t of this.aboard) if (t.seat.top) { t.head(_v); _v.y += 0.4; g.fx.sparkle(_v, 0xffffff, 4); }
-    g.audio.tone(1500, 0.05, { type: 'square', vol: 0.06 }); g.audio.tone(900, 0.08, { type: 'square', vol: 0.05, delay: 0.06 });
-    g.fx.pop(`📸 ${s.icon} Oooh!`, _v.copy(this.bus.pos).setY(5.6), '#7fd4ff', 2.6);
+    this.hud.flash(); g.audio.noise(0.04, { f: 5200, type: 'highpass', vol: 0.35 }); g.audio.noise(0.05, { f: 2400, q: 2, vol: 0.25, delay: 0.08 });
+    g.fx.pop(`📸 ${s.icon} Say cheese!`, _v.copy(this.bus.pos).setY(5.6), '#7fd4ff', 2.6);
     this.say(GIGI, s.fact);
   }
 

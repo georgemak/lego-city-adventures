@@ -44,6 +44,14 @@ const CSS = `
 #m9hud .card table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 17px; font-weight: 900; }
 #m9hud .card td { padding: 3px 6px; border-bottom: 2px dashed #e3dcc8; text-align: left; } #m9hud .card td.t { text-align: right; color: #2c7be8; }
 #m9hud .card tr.done td { opacity: .45; } #m9hud .card tr.next td { background: #fff3b0; }
+#m9hud .card .album { margin: 6px 0 10px; font-size: 17px; font-weight: 900; }
+#m9hud .card .phs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+#m9hud .card .ph { width: 76px; padding: 4px 3px 5px; border-radius: 8px; background: #fffdf4; border: 3px solid #1d1530; box-shadow: 0 3px 0 #1d1530; transform: rotate(var(--r)); }
+#m9hud .card .ph i { display: block; font-style: normal; font-size: 30px; line-height: 1.2; } #m9hud .card .ph small { display: block; font-size: 11px; line-height: 1.1; }
+#m9hud .card .ph.no { opacity: .35; border-style: dashed; box-shadow: none; }
+#m9hud .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+#m9hud .flash.on { animation: m9flash .5s ease-out; }
+@keyframes m9flash { 0% { opacity: .85; } 100% { opacity: 0; } }
 #m9map { position: absolute; pointer-events: none; }
 `;
 
@@ -68,13 +76,13 @@ export class Hud {
       <div class="top"><div class="box clock"><span class="face"></span><div class="w"><span class="now"></span><small></small></div></div>
         <div class="box happy"><span></span><small>Happy tourists</small></div><div class="box board"></div></div>
       <div class="dash"><div class="speed"><span>0</span> <small>km/h</small></div><div class="photo"></div><div class="doors"></div></div>
-      <div class="card"></div>`;
+      <div class="flash"></div><div class="card"></div>`;
     parent.appendChild(el);
     const q = (s) => el.querySelector(s);
     this.objEl = q('.obj'); this.sayEl = q('.say'); this.faceEl = q('.say .face'); this.whoEl = q('.say b'); this.textEl = q('.say p');
     this.topEl = q('.top'); this.clockFace = q('.clock .face'); this.nowEl = q('.clock .now'); this.dueEl = q('.clock small');
     this.happyEl = q('.happy'); this.happyIcons = q('.happy span'); this.boardEl = q('.board');
-    this.dashEl = q('.dash'); this.numEl = q('.speed span'); this.photoEl = q('.photo'); this.doorsEl = q('.doors'); this.cardEl = q('.card');
+    this.dashEl = q('.dash'); this.numEl = q('.speed span'); this.photoEl = q('.photo'); this.doorsEl = q('.doors'); this.cardEl = q('.card'); this.flashEl = q('.flash');
     this.map = document.createElement('canvas'); this.map.id = 'm9map'; parent.appendChild(this.map); this.mctx = this.map.getContext('2d');
     this.sayT = 0; this.mapT = 0; this._last = {};
   }
@@ -116,9 +124,13 @@ export class Hud {
     const tr = rows.map((r) => `<tr class="${r.done ? 'done' : r.next ? 'next' : ''}"><td>${r.icon} ${r.name}</td><td>${clockSvg(hm(r.due).h, hm(r.due).m, 30)}</td><td class="t">${words(r.due)}</td></tr>`).join('');
     this._card(`<h1>${title}</h1><table>${tr}</table><div class="keys">Press <b>Tab</b> to close</div>`, '#2c7be8');
   }
+  flash() { this.flashEl.classList.remove('on'); void this.flashEl.offsetWidth; this.flashEl.classList.add('on'); }
   failCard(why, hint) { this._card(`<h1>OOPS!</h1><div class="why">${why}</div><div class="hint">💡 ${hint}</div><div class="keys">Press <b>F</b> to try again &nbsp; <b>H</b> to stop</div>`, '#ff5a1f'); }
-  winCard({ stars, coins, fares, note }) {
-    this._card(`<h1>WHAT A TOUR!</h1><div class="why">${note}</div><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>`
+  // the photo album: a little photo for each sight snapped, an empty frame for each one still to find
+  winCard({ stars, coins, fares, note, album, total }) {
+    const ph = album.map((s, i) => `<div class="ph" style="--r:${i % 2 ? 3 : -3}deg"><i>${s.icon}</i><small>${s.name}</small></div>`).join('') + '<div class="ph no"><i>📷</i><small>?</small></div>'.repeat(total - album.length);
+    this._card(`<h1>WHAT A TOUR!</h1><div class="why">${note}</div><div class="album">📸 Photo album: ${album.length} of ${total} sights<div class="phs">${ph}</div></div>`
+      + `<div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>`
       + `<div class="coins">🎟️ fares +${fares} 🪙 &nbsp; 💝 tips +${coins} 🪙 &nbsp; 🗺️ Tour Guide Star</div><div class="keys">Press <b>F</b> to finish</div>`, '#d63a26');
   }
   _card(html, color) { this.cardEl.innerHTML = html; this.cardEl.style.setProperty('--c', color); this.cardEl.classList.add('on'); this.cardOpen = true; }

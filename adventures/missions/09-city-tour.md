@@ -24,7 +24,7 @@ Rocket Diner.
 
 The tour is **hop-on hop-off**: at each stop some tourists climb off to visit a sight and new ones climb on. The kid's
 job is to drive smoothly, stop in the bays, open and close the doors, keep to the timetable, and slow down at the
-sights so everyone gets their photos.
+sights and press F to snap a photo for the tour's album.
 
 ## The tour bus
 
@@ -128,10 +128,22 @@ never costs anything.
 
 ## Sightseeing
 
-- Passing a sight within its radius at the photo speed or slower (35 km/h Easy, 30 km/h Normal) for over half a second: the top-deck tourists raise their cameras (flashes,
-  `fx.sparkle`), say *"Oooh!"*, and Gigi tells the fun fact. +5 happiness, once per sight.
-- Faster: *"Too fast for photos!"* once the bus leaves the sight, and the sight is missed.
+- Photos are taken with **F**. Within a sight's radius, with tourists aboard, at the photo speed or slower (35 km/h
+  Easy, 30 km/h Normal), the prompt says *"📸 Press F for a photo of the Giant Duck!"*. The first time on a tour Gigi
+  says it too: *"Look, the giant duck! Press F to take a photo!"*.
+- F then snaps it: a white camera flash over the screen, a shutter click, the top-deck tourists' camera flashes
+  (`fx.sparkle`), *"📸 Say cheese!"* over the bus, and Gigi tells the fun fact. +5 happiness, once per sight. The
+  photo goes into the album.
+- F is the doors when the bus is stopped inside the bay: then no photo, even with a sight in reach, and the prompt
+  is the door prompt. While the doors are open F only closes them. Anywhere else F near a sight is the camera and
+  never opens the doors.
+- F with no sight in reach, or too fast, snaps nothing.
+- Leaving a sight while too fast: *"Too fast for photos!"*, and the sight is missed. Leaving it slowly without F
+  misses nothing: the sight can still be snapped if the bus comes back.
 - Near a sight the dashboard shows 📷 and its name, turning into *"slow down to 30!"* (35 on Easy) when too fast.
+- **The photo album** on the tour report: a little photo (icon and name) for each sight snapped, in the order taken,
+  an empty frame for each of the loop's other sights, and *"📸 Photo album: 6 of 9 sights"*. The album is kept in
+  the checkpoints.
 
 ## Timetable and telling the time
 
@@ -150,7 +162,7 @@ A meter from 0 to 100, starting at 70, shown as a row of smiley faces.
 
 | Event | Change |
 | --- | --- |
-| A sight photographed (at the photo speed or slower) | +5 |
+| A sight photographed (F, at the photo speed or slower) | +5 |
 | Perfect stop / on time | +3 / +5 |
 | A maths moment right | +3 |
 | Crash or bump into anything | −8 |
@@ -162,7 +174,8 @@ A meter from 0 to 100, starting at 70, shown as a row of smiley faces.
 ## Win
 
 The bus is back at Tower Square with everyone dropped at their stops. The doors open, everyone climbs off and waves,
-Gigi says *"Thank you for touring Brick City!"*, and confetti flies from the top deck.
+Gigi says *"Thank you for touring Brick City!"*, and confetti flies from the top deck. The tour report shows the
+perfect stops, the stops on time, the photo album, the stars and the coins.
 
 ## Fail and retry
 
@@ -222,7 +235,10 @@ Easy is the default; add `?m9=normal` to the URL for Normal.
 3. Stop 1: six tourists board with tickets and coins; the board panel counts them; the top deck fills first.
 4. Scripted drive round each loop (teleport per leg): at each stop exactly the ticketed tourists get off and 2–4 get
    on; never more than 20 aboard; on time at every stop at the planned speed; maths only after the loop's own stops.
-5. A sight passed at 25 km/h gives a photo moment; at 50 km/h it is missed.
+5. At 25 km/h by a sight the prompt asks for F and nothing is snapped by itself; F snaps it (flash, album, +5). F
+   far from a sight or at 50 km/h snaps nothing, and at 50 km/h the sight is missed. F in a bay opens the doors and
+   never snaps; F stopped just short of a bay snaps and never opens the doors. The report's album counts the loop's
+   sights.
 6. A fast corner sends hats flying (−4); a red light costs 10; a perfect stop and an on-time arrival add happiness.
 7. Driving 50 m past the Prison Island Lookout with 🏝️ tourists aboard: "That was our stop!", and they get off at the
    Red Bridge.
