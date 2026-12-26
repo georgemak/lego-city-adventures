@@ -3,7 +3,6 @@
 // get off at the middle door at their stop and wander towards the sight. Gigi the guide rides on the top deck.
 import * as THREE from 'three';
 import { figure } from '../../brick.js';
-import { STOPS } from './stops.js';
 
 export const LOOKS = [
   { shirt: 0xf4f1e4, pants: 0x8cc4f0, hair: 0x1d1530 },                 // leafy-shirt tourist
@@ -30,10 +29,10 @@ function bubble(icon) {
 }
 
 export class Tourist {
-  constructor(scene, look, dest) {
-    this.scene = scene; this.look = look; this.dest = dest; // dest: index into STOPS
+  constructor(scene, look, dest, icon) {
+    this.scene = scene; this.look = look; this.dest = dest; // dest: the stop's place on the tour, icon: its ticket
     this.mesh = new THREE.Mesh(geoFor(look), mat); this.mesh.castShadow = true; this.mesh.scale.setScalar(0.9);
-    this.icon = new THREE.Sprite(bubble(STOPS[dest].icon)); this.icon.scale.setScalar(1.3); this.icon.renderOrder = 6;
+    this.icon = new THREE.Sprite(bubble(icon)); this.icon.scale.setScalar(1.3); this.icon.renderOrder = 6;
     scene.add(this.mesh); scene.add(this.icon);
     this.pos = new THREE.Vector3(); this.target = null; this.state = 'queue'; this.t = Math.random() * 6; this.seat = null; this.grumpy = false;
   }

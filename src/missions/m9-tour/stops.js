@@ -27,18 +27,7 @@ export const STOPS = [
   stop('tourPier', 'Pier & Ferris Wheel', 'Pier', '🎡', 'st', 21, -1, 40),
   stop('tourDiner', 'Rocket Diner', 'Diner', '🚀', 'av', 7, -1, 84),
 ];
-// the crossings [avenue, street] between each stop and the next (the last leg goes home to Tower Square)
-export const LEGS = [[[5, 12], [5, 10]], [[3, 10], [3, 5], [8, 5], [8, 1]], [[9, 1]], [], [[9, 21]], [[4, 21], [4, 13], [7, 13]], [[7, 11], [4, 11], [4, 12]]];
-export const ROUTE = LEGS.flat();
-
-// the lane the bus follows from stop i to the next: centre-line points shifted to the right-hand lane
-export function legLine(i) {
-  const a = STOPS[i], b = STOPS[(i + 1) % STOPS.length];
-  return lane([a.line, ...LEGS[i].map(([v, s]) => ({ x: ax(v), z: sz(s) })), b.line]);
-}
-export const legLength = (i) => lengthOf(legLine(i));
-
-// sights: what Gigi talks about, where photos can be taken (r: how close), leg: only from that leg on
+// sights: what Gigi talks about, where photos can be taken (r: how close), home: only on the way home
 export const SIGHTS = [
   { id: 'carWash', name: 'Bubbles Car Wash', icon: '🫧', x: 84, z: 0, r: 50, fact: 'Bubbles Car Wash! Cars come out so shiny you can see your face in them.' },
   { id: 'start', name: 'The Start Building', icon: '🏠', x: 0, z: 0, r: 50, fact: 'That is the start building, where every Brick City adventure begins!' },
@@ -54,8 +43,26 @@ export const SIGHTS = [
   { id: 'toyShop', name: 'Tiny Bricks Toy Shop', icon: '🧸', x: 84, z: 230, r: 50, fact: 'The Tiny Bricks Toy Shop sells the most amazing brick sets.' },
   { id: 'hospital', name: 'The Hospital', icon: '🏥', x: 168, z: 168, r: 60, fact: 'The hospital, where the doctors and nurses make everyone feel better.' },
   { id: 'diner', name: 'The Rocket Diner', icon: '🚀', x: 252, z: 84, r: 60, fact: 'The Rocket Diner has a real rocket on the roof. The milkshakes are out of this world!' },
-  { id: 'tower', name: 'The Big Tower', icon: '🗼', x: 0, z: 168, r: 95, leg: 6, fact: 'And here is the Big Tower. It is as tall as one hundred and fifty giraffes standing on each other!' },
+  { id: 'tower', name: 'The Big Tower', icon: '🗼', x: 0, z: 168, r: 95, home: true, fact: 'And here is the Big Tower. It is as tall as one hundred and fifty giraffes standing on each other!' },
 ];
+
+// the two tours from Tower Square, each its own adventure on the menu: its stops (in STOPS), the crossings
+// [avenue, street] from each stop to the next (the last leg goes home), the stops after which Gigi asks a maths
+// question, and the sights near its roads
+const loop = (stops, legs, maths, sights) => ({ stops: stops.map((i) => STOPS[i]), legs, maths: new Set(maths), sights: SIGHTS.filter((s) => sights.includes(s.id)) });
+export const LOOPS = {
+  north: loop([0, 1, 2, 3], [[[5, 12], [5, 10]], [[3, 10], [3, 5], [8, 5], [8, 1]], [[9, 1]], [[9, 11], [4, 11], [4, 12]]], [1, 3],
+    ['carWash', 'start', 'duck', 'pip', 'island', 'redBridge', 'depot', 'diner', 'tower']),
+  south: loop([0, 4, 5, 6], [[[9, 12]], [[9, 21]], [[4, 21], [4, 13], [7, 13]], [[7, 11], [4, 11], [4, 12]]], [1, 3],
+    ['hospital', 'diner', 'blueBridge', 'garage', 'wheel', 'scoops', 'toyShop', 'carWash', 'start', 'tower']),
+};
+
+// the lane the bus follows from stop i of a loop to the next: centre-line points shifted to the right-hand lane
+export function legLine(L, i) {
+  const a = L.stops[i], b = L.stops[(i + 1) % L.stops.length];
+  return lane([a.line, ...L.legs[i].map(([v, s]) => ({ x: ax(v), z: sz(s) })), b.line]);
+}
+export const legLength = (L, i) => lengthOf(legLine(L, i));
 
 // ---------- what the stops look like ----------
 const signs = new Map();
@@ -69,7 +76,7 @@ const signTex = (icon) => {
 };
 
 export class StopProps {
-  constructor(scene) {
+  constructor(scene, stops) {
     this.scene = scene; this.group = new THREE.Group(); scene.add(this.group);
     const paint = new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.92, depthWrite: false });
     const pole = new THREE.MeshLambertMaterial({ color: 0x5a5f66 }), roof = new THREE.MeshLambertMaterial({ color: 0xd63a26 });
@@ -78,7 +85,7 @@ export class StopProps {
     const word = new THREE.MeshBasicMaterial({ map: busWord, transparent: true, depthWrite: false });
     this.mats = [paint, pole, roof, glass, bench, word]; this.textures = [busWord];
     const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; this.group.add(m); return m; };
-    for (const s of STOPS) {
+    for (const s of stops) {
       const ry = s.yaw;
       // the bay: a yellow outline 14 × 3.4 m and BUS on the road
       for (const [w, d, al, lat] of [[3.4, 0.25, 7, 0], [3.4, 0.25, -7, 0], [0.25, 14, 0, -1.7], [0.25, 14, 0, 1.7]]) {
@@ -96,9 +103,9 @@ export class StopProps {
       for (const e of [-1.85, 1.85]) { const q = s.out(3.5 + e, 4.2); add(new THREE.BoxGeometry(0.1, 2.5, 0.1), pole, q.x, 1.45, q.z); }
     }
     // the zebra crossing at the pier stop, from the bay to the promenade
-    const pier = STOPS[5], zebra = new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false });
+    const pier = stops.find((s) => s.id === 'tourPier'), zebra = new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false });
     this.mats.push(zebra);
-    for (let k = 0; k < 7; k++) { const p = pier.out(-9.5, -2 - k * 2.6); const m = add(new THREE.PlaneGeometry(3, 1.2).rotateX(-Math.PI / 2), zebra, p.x, 0.04, p.z, pier.yaw + Math.PI / 2); m.renderOrder = 1; }
+    for (let k = 0; pier && k < 7; k++) { const p = pier.out(-9.5, -2 - k * 2.6); const m = add(new THREE.PlaneGeometry(3, 1.2).rotateX(-Math.PI / 2), zebra, p.x, 0.04, p.z, pier.yaw + Math.PI / 2); m.renderOrder = 1; }
   }
   dispose() { this.scene.remove(this.group); this.group.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of this.mats) m.dispose(); for (const t of this.textures) t.dispose(); }
 }

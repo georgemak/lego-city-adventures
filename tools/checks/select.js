@@ -1,6 +1,7 @@
 // The adventure select screen: PLAY! leads to it, Free Play starts the city, locked missions stay shut, a coming-soon
-// mission points the way there, finishing Driving Lessons unlocks the next ones, the helicopter missions also need Sky
-// Tour, keys move between the cards, and the screen also opens from the pause menu.
+// mission points the way there, finishing Driving Lessons unlocks the next ones (the City Tour as two cards, North and
+// South), the helicopter missions also need Sky Tour, keys move between the cards, and the screen also opens from the
+// pause menu.
 module.exports = async (page, assert, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   // run.cjs starts in play mode: go back to the start menu and press PLAY!
@@ -16,8 +17,8 @@ module.exports = async (page, assert, shot) => {
     };
   });
   assert(r.mode === 'select' && r.shown && r.hud, 'PLAY! opens the adventure select screen, HUD hidden');
-  assert(r.missions === 11 && r.side === 7, `11 missions and 7 side quests listed (${r.missions}, ${r.side})`);
-  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9,m10,m11', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
+  assert(r.missions === 12 && r.side === 7, `12 missions and 7 side quests listed (${r.missions}, ${r.side})`);
+  assert(r.locked.join() === 'm2,m3,m4,m5,m6,m7,m8,m9,m9s,m10,m11', 'only Driving Lessons and the side quests are open at first: locked ' + r.locked.join());
   assert(r.coins.includes('20'), 'a new game starts with 20 coins: ' + r.coins);
   await shot('select.png');
 
@@ -73,13 +74,15 @@ module.exports = async (page, assert, shot) => {
   r = await ev(() => {
     const g = window.__game; g.goHome(); g.step(2); // away from the driving school, so the next pick is not "arrived" at once
     g.missions.complete('m1', { stars: 2, coins: 15 }); g.openSelect('pause'); g.step(1);
-    const tiles = [...document.querySelectorAll('#select .tile')];
+    const tiles = [...document.querySelectorAll('#select .tile')], tour = (id) => { const t = document.querySelector(`#select .tile[data-id="${id}"]`); return t && `${t.querySelector('.num').textContent} ${t.querySelector('.t').textContent}`; };
     return {
+      tours: [tour('m9'), tour('m9s')], next: tiles.findIndex((t) => t.dataset.id === 'm9s') - tiles.findIndex((t) => t.dataset.id === 'm9'),
       locked: tiles.filter((t) => t.classList.contains('locked')).map((t) => t.dataset.id), stars: document.querySelector('#select .tile[data-id="m1"] .stars').textContent,
       coins: g.save.coins, saved: JSON.parse(localStorage.getItem('brickcity.test') || '{}').progress,
     };
   });
   assert(r.locked.join() === 'm5,m6,m10,m11', 'after Driving Lessons only The Great Escape, Jailbreak Patrol and the two helicopter missions stay locked: ' + r.locked.join());
+  assert(r.tours.join() === '9N City Tour North,9S City Tour South' && r.next === 1 && !r.locked.includes('m9') && !r.locked.includes('m9s'), `the City Tour is two open cards side by side (${r.tours.join(' / ')})`);
   assert(r.stars === '⭐⭐☆' && r.coins === 35, `stars and coins are kept (${r.stars}, ${r.coins} coins)`);
   assert(r.saved && r.saved.m1 && r.saved.m1.done, 'progress is saved');
   await shot('select_unlocked.png');

@@ -1,7 +1,6 @@
 // The City Sights Tour HUD: what to do and who is talking, the tour clock with the next departure, how happy the
 // tourists are, who is aboard and where they are going, the speed with the photo mark near sights, the timetable,
 // the cards, and the route, stops and sights drawn over the minimap.
-import { STOPS } from './stops.js';
 import { timeWords } from '../../quiz/questions.js';
 
 const CSS = `
@@ -60,8 +59,8 @@ export const hm = (mins) => { const t = ((Math.round(mins) % 720) + 720) % 720; 
 export const words = (mins) => { const { h, m } = hm(mins); return timeWords(h, m); };
 
 export class Hud {
-  constructor(game) {
-    this.game = game;
+  constructor(game, stops) {
+    this.game = game; this.stops = stops;
     this.style = document.createElement('style'); this.style.textContent = CSS; document.head.appendChild(this.style);
     const parent = document.getElementById('hud'), el = (this.root = document.createElement('div'));
     el.id = 'm9hud';
@@ -103,7 +102,7 @@ export class Hud {
   }
   board(aboard, cap) {
     const by = new Map(); for (const t of aboard) by.set(t.dest, (by.get(t.dest) || 0) + 1);
-    const parts = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([d, n]) => `${STOPS[d].icon} ${n}`).join(' · ');
+    const parts = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([d, n]) => `${this.stops[d].icon} ${n}`).join(' · ');
     this._set('board', `${aboard.length}|${parts}`, () => { this.boardEl.innerHTML = `🧍 ${aboard.length}/${cap} aboard<small>${parts || 'nobody yet'}</small>`; });
   }
   dash(on, kmh, photo, fast, doors, limit = 30) {

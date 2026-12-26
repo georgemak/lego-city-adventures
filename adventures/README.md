@@ -31,7 +31,7 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | 6 | `m6` | **Jailbreak Patrol** — catch 4–5 villains before they reach the bridges, timed for a 7-year-old | Officer {name} | police car (`police-station-…png`) | Police station | m5 | [06](missions/06-jailbreak-patrol.md) |
 | 7 | `m7` | **Special Delivery** — lift the van's gate and the shop gates, push boxes on the hand truck, match pictures | Courier {name} | delivery van + hand truck (`delivery-van.webp`) | Warehouse | m1 | [07](missions/07-special-delivery.md) |
 | 8 | `m8` | **Fire Rescue** — 5 fire calls: extinguisher, water cannon on the ladder, hydrant refills, window rescues | Firefighter {name} | fire truck (`fire-truck.webp`) | Fire station | m1 | [08](missions/08-fire-rescue.md) |
-| 9 | `m9` | **City Sights Tour** — drive the open-top double-decker round 7 tour stops: tourists hop on and off with tickets, slow down for photos, keep to a timetable on a clock, counting questions at the stops | Driver {name} | double-decker tour bus (new model) | Tower Square | m1 | [09](missions/09-city-tour.md) |
+| 9 | `m9`, `m9s` | **City Tour North** and **City Tour South** — two loops of 3 tour stops in the open-top double-decker: tourists hop on and off with tickets, slow down for photos, keep to a timetable on a clock, counting questions at the stops | Driver {name} | double-decker tour bus (new model) | Tower Square | m1 | [09](missions/09-city-tour.md) |
 | 10 | `m10` | **The Big Break-Out** — five prisoners escape: fly the police helicopter to each search area, pin them down with the searchlight until the police arrive, land on a roof to pick up the last one | Pilot {name} | police helicopter (`police-station-…png`) | Police helipad | m6 | [10](missions/10-big-break-out.md) |
 | 11 | `m11` | **Air Ambulance** — four calls: land in the park, on the Red Bridge and on Prison Island's roof, winch a sailor off a boat; fly gently back to the hospital roof | Flight Medic {name} | air ambulance (new look of the helicopter, with a winch) | Hospital roof helipad | m3 | [11](missions/11-air-ambulance.md) |
 
@@ -45,7 +45,7 @@ an ice cream, balloons for a party, a helicopter tour and cleaning up the stinky
 | Brick Quiz | `sq-quiz` | ten maths questions at the kiosk on the start plaza, sized to the player's age and progress (adding to times tables and telling the time) | Start plaza | [brick-quiz](side-quests/brick-quiz.md) |
 | Garbage Day | `sq-garbage` | Gus is sick: lift stinky bins with the garbage truck's arm, collect bags, dump at the depot | City Depot | [garbage-day](side-quests/garbage-day.md) |
 
-Unlocks: `m1` first; then `m2`, `m3`, `m4`, `m7`, `m8`, `m9`; `m5` after `m4`; `m6` after `m5`; `m10` after `m6`; `m11`
+Unlocks: `m1` first; then `m2`, `m3`, `m4`, `m7`, `m8`, `m9`, `m9s`; `m5` after `m4`; `m6` after `m5`; `m10` after `m6`; `m11`
 after `m3`; both helicopter missions also need Sky Tour (`sq-heli`), the flying lesson. Side quests are open from
 the start.
 

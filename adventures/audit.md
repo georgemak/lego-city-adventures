@@ -118,7 +118,7 @@ once. They are ranked by harm to a 7-year-old.
 | 6 | Jailbreak Patrol | 4–5 min | Two minutes of patrol that teaches only "press R" | Rolling up beside Flo with the siren |
 | 7 | Special Delivery | 15–18 min | The same 12 steps five times; one key both picks boxes and shuts the gate | Wobbling presents up Pip's garden path |
 | 8 | Fire Rescue | 8–11 min | The tutorial fire grows while you park and can fail call 1 | Call 5 at night with fireworks |
-| 9 | City Sights Tour | about 12 min | The timetable makes you wait silently at three stops | The first stop's ticket bubbles |
+| 9 | City Tour North and South (was one City Sights Tour) | about 6–7 min each, two 3.0 km loops (was 5.2 km, about 12 min) | The timetable makes you wait silently at three stops | The first stop's ticket bubbles |
 | 10 | The Big Break-Out | 6–9 min | No flying instructions, and a silent 1.4 km first flight | Landing on the roof to pick up Sid |
 | 11 | Air Ambulance | 8–12 min | Comfort never drops, so everyone gets 3 stars | The winch rescue over the boat |
 | sq | Sky Tour | 6–10 min | Teaches only "up"; never required before the flying missions | The climb to the tower hoop |
