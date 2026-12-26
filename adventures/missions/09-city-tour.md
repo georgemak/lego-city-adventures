@@ -41,8 +41,7 @@ sights and press F to snap a photo for the tour's album.
 ## The route and the stops
 
 Two loops, each starting and ending at Tower Square, every stop on the kerb of the lane the bus is in. Crossings are
-`[avenue, street]` as in `city-map.md`; they are in `LOOPS` in `stops.js` (`ROUTES.m9Tour` in `places.js` is the old
-single loop). Lengths are along the lane line, times at the planned 11 m/s with 8 s per stop.
+`[avenue, street]` as in `city-map.md`; they are in `LOOPS` in `stops.js`. Lengths are along the lane line, times at the planned 11 m/s with 8 s per stop.
 
 | Loop | Stops | Crossings, leg by leg | Legs | Length | Timetable |
 | --- | --- | --- | --- | --- | --- |
@@ -222,7 +221,7 @@ Easy is the default; add `?m9=normal` to the URL for Normal.
 - `src/missions/m9-tour/stops.js`: the stops, legs of the route, sights and fun facts; bays, poles, shelters, the zebra crossing, queue spots.
 - `src/missions/m9-tour/tourists.js`: the pool of looks, ticket bubbles, walking, seating; Gigi with her microphone.
 - `src/missions/m9-tour/hud.js`: the board panel, happiness smileys, the tour clock, the timetable card, the route on the minimap.
-- `src/city/places.js`: the 7 tour stops and `ROUTES.m9Tour`.
+- `src/city/places.js`: the 7 tour stops.
 - `src/missions/index.js`: two registry entries, `m9` (n: '9N', 🚌, "City Tour North") and `m9s` (n: '9S', 🚌,
   "City Tour South", the class `CityTourSouth`), both hero "Driver {name}", start `tourSquare`, requires `['m1']`.
   North keeps the id `m9`, so saves from the single tour keep their stars there.
