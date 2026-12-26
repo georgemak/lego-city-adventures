@@ -101,7 +101,6 @@ makes the geometry: **C** = WP-C landmark, or the mission/side quest that owns s
 | `tower` | The Big Tower | (4,12) centre (0, 168) | — | — | exists today | — |
 | `pond` | Duck Pond | (0, −322) r 30 | — | — | exists today (big duck) | — |
 | `pier` | Pier & Ferris wheel | entrance (0, 896) | — | — | exists today (on foot only; cars stay on the island) | — |
-| `skatePark` | Skate spot | park west lawn (−80, −180) | — | — | ramps and rails (M3 call 1) | M3 |
 
 ### Build It! plots (M13)
 

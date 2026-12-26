@@ -105,7 +105,6 @@ export default class HarbourPatrol extends SideQuest {
     }
   }
 
-  say(who, text, secs) { super.say(who, text.replace(/\{name\}/g, this.game.save.name || 'Hero'), secs); } // the speech box shows the name too
   get afloat() { const p = this.game.player; return !!this.boat && p.state === 'drive' && p.car === this.boat; }
 
   // the key bar grows as each control is taught
